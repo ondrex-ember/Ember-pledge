@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/bar.schema.json",
+  "title": "Virtuální bar",
+  "description": "Definice vlastních nápojů a virtuální záznamy; položky neslouží k zaznamenání skutečné konzumace.",
+  "type": "object",
+  "properties": {
+    "drinks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Stabilní lokální identifikátor nápoje."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Uživatelský název nápoje."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "beer",
+              "wine",
+              "spirit",
+              "cider",
+              "cocktail",
+              "other"
+            ],
+            "description": "Druh nápoje; anglické identifikátory."
+          },
+          "abv_percent": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Objemové procento alkoholu."
+          },
+          "volume_ml": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Objem jedné definované porce v mililitrech."
+          },
+          "price": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Uživatelem zadaná cena jedné definované porce."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type",
+          "abv_percent",
+          "volume_ml",
+          "price"
+        ],
+        "additionalProperties": false,
+        "description": "Definice vlastního virtuálního nápoje."
+      },
+      "uniqueItems": true,
+      "description": "Uživatelské definice nápojů."
+    },
+    "consumption_log": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Stabilní lokální identifikátor záznamu."
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Čas záznamu v RFC 3339."
+          },
+          "drink_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Odkaz na id definice nápoje ve stejném exportu."
+          },
+          "count": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Počet porcí."
+          },
+          "grams_alcohol_virtual": {
+            "type": "number",
+            "minimum": 0,
+            "readOnly": true,
+            "description": "Odvozená hodnota: count × volume_ml × abv_percent / 100 × 0.789, v gramech ethanolu. Není měřením skutečně požitého alkoholu."
+          },
+          "money_saved": {
+            "type": "number",
+            "minimum": 0,
+            "readOnly": true,
+            "description": "Odvozená orientační částka: count × price; používá měnu definovanou aplikací nebo uživatelem. Není ověřenou úsporou."
+          }
+        },
+        "required": [
+          "id",
+          "timestamp",
+          "drink_id",
+          "count",
+          "grams_alcohol_virtual",
+          "money_saved"
+        ],
+        "additionalProperties": false,
+        "description": "Virtuální záznam spotřeby; odvozené hodnoty vypočítá klient z definice nápoje."
+      },
+      "description": "Virtuální historie započítání nápojů."
+    }
+  },
+  "required": [
+    "drinks",
+    "consumption_log"
+  ],
+  "additionalProperties": false
+}

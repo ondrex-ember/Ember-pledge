@@ -1,0 +1,256 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/profile.schema.json",
+  "title": "Profil uživatele",
+  "description": "Lokální profil bez účtu a synchronizace; všechna osobní pole jsou volitelná.",
+  "type": "object",
+  "properties": {
+    "age": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 130,
+      "description": "Věk v letech; volitelné."
+    },
+    "sex": {
+      "type": "string",
+      "enum": [
+        "female",
+        "male",
+        "intersex",
+        "prefer_not_to_say",
+        "other"
+      ],
+      "description": "Volitelné uživatelské označení; anglické identifikátory."
+    },
+    "weight_kg": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Hmotnost v kilogramech."
+    },
+    "height_cm": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Výška v centimetrech."
+    },
+    "avatar_name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Volitelný zobrazovaný název avatara."
+    },
+    "drinking_history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "beer",
+              "wine",
+              "spirit",
+              "cider",
+              "cocktail",
+              "other"
+            ],
+            "description": "Druh nápoje; identifikátory jsou anglické."
+          },
+          "abv": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Objemový podíl alkoholu v procentech (např. 5 pro 5 %)."
+          },
+          "volume_ml": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Objem jedné obvyklé porce v mililitrech."
+          },
+          "price": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Uživatelem zadaná cena jedné porce v měně nastavené v aplikaci."
+          },
+          "frequency_per_week": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Uživatelem odhadnutá četnost porcí za týden."
+          }
+        },
+        "required": [
+          "type",
+          "abv",
+          "volume_ml",
+          "price",
+          "frequency_per_week"
+        ],
+        "additionalProperties": false,
+        "description": "Záznam o obvyklém užívání nápoje; nejde o zdravotní hodnocení."
+      },
+      "description": "Volitelná uživatelem zadaná historie obvyklého užívání nápojů."
+    },
+    "abstinence_windows_per_period": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Uživatelem zadaná hodnota abstinenčního období."
+          },
+          "period": {
+            "type": "string",
+            "enum": [
+              "week",
+              "month"
+            ],
+            "description": "Jednotka období."
+          }
+        },
+        "required": [
+          "value",
+          "period"
+        ],
+        "additionalProperties": false,
+        "description": "Uživatelem zadaný cíl abstinence."
+      },
+      "description": "Volitelné uživatelem zadané abstinenční cíle pro zvolená období."
+    },
+    "health_factors": {
+      "type": "object",
+      "properties": {
+        "liver_disease": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Volitelné uživatelem zadané označení; null znamená neuvedeno."
+        },
+        "diabetes": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Volitelné uživatelem zadané označení; null znamená neuvedeno."
+        },
+        "smoking": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Volitelné označení, zda uživatel kouří; nejde o klinickou klasifikaci."
+        },
+        "sleep": {
+          "type": "string",
+          "description": "Volitelná poznámka uživatele ke spánku; aplikace ji neinterpretuje jako zdravotní závěr."
+        },
+        "medications": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "Volitelný uživatelem zadaný název; aplikace údaje neposuzuje."
+          },
+          "description": "Volitelný seznam uživatelem zadaných názvů léků."
+        },
+        "other": {
+          "type": "string",
+          "description": "Volný text zadaný uživatelem. Neukládat interpretaci jako zdravotní fakt."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Volitelná uživatelská pole bez klinického vyhodnocování."
+    },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "relapse_mode": {
+          "type": "string",
+          "enum": [
+            "reset_streak",
+            "log_lapse"
+          ],
+          "description": "Způsob zobrazení relapsu: reset počítadla série, nebo zaznamenání uklouznutí bez automatického resetu."
+        },
+        "unit_preference": {
+          "type": "string",
+          "enum": [
+            "metric",
+            "imperial"
+          ],
+          "description": "Preferované zobrazovací jednotky."
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$",
+          "description": "Volitelná měna pro virtuální bar jako kód ISO 4217 (např. CZK); chybí-li, aplikace použije CZK. Přidáno ve verzi schématu 1.1.0."
+        },
+        "warnings": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Globální zapnutí informačních upozornění."
+            },
+            "streak_enabled": {
+              "type": "boolean",
+              "description": "Informační upozornění související s počítadlem série."
+            },
+            "risk_day_enabled": {
+              "type": "boolean",
+              "description": "Zobrazení upozornění při vyplnění dotazníku rizikového dne."
+            },
+            "threshold_days": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "uniqueItems": true,
+              "description": "Uživatelem zvolené hranice pro informační upozornění."
+            }
+          },
+          "required": [
+            "enabled",
+            "streak_enabled",
+            "risk_day_enabled",
+            "threshold_days"
+          ],
+          "additionalProperties": false,
+          "description": "Upozornění a hranice jsou pouze informativní; nejsou zdravotním doporučením."
+        }
+      },
+      "required": [
+        "relapse_mode",
+        "unit_preference",
+        "warnings"
+      ],
+      "additionalProperties": false,
+      "description": "Nastavení aplikace."
+    },
+    "consent": {
+      "type": "object",
+      "description": "Souhlas a potvrzení zobrazeného upozornění.",
+      "properties": {
+        "disclaimer_accepted_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "Čas přijetí místního upozornění/disclaimeru v RFC 3339, nebo null, pokud nebyl přijat."
+        }
+      },
+      "required": [
+        "disclaimer_accepted_at"
+      ],
+      "additionalProperties": false
+    },
+    "abstinence_started_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Volitelné (od 1.3.0). Čas poslední sklenice zadaný uživatelem (RFC 3339). Kotva hodinového průběhu v záložce Tělo; pozdější záznam relapsu ji posouvá."
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}

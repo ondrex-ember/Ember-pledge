@@ -1,0 +1,235 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/timeline.schema.json",
+  "title": "Timeline document schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "string"
+    },
+    "source_file": {
+      "type": "string"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "language": {
+      "type": "string"
+    },
+    "disclaimers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "hour",
+              "day",
+              "month",
+              "year"
+            ]
+          },
+          "index": {
+            "type": "integer"
+          },
+          "offset_hours": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "source_heading_raw": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "milestone": {
+            "type": "boolean"
+          },
+          "source_status": {
+            "type": "string",
+            "enum": [
+              "unverified"
+            ]
+          },
+          "source_heading_line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "source_lines": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "systems": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "warning_flags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "unit",
+          "index",
+          "offset_hours",
+          "title",
+          "source_heading_raw",
+          "text",
+          "milestone",
+          "source_status",
+          "source_heading_line",
+          "source_lines"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "recovery_systems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "heading": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [
+          "heading",
+          "columns",
+          "rows"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "references_raw": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "source_sections_raw": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source_lines": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "integer",
+                "minimum": 1
+              }
+            ],
+            "items": false,
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_lines",
+          "text"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "source_integrity": {
+      "type": "object",
+      "properties": {
+        "source_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "source_line_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "source_character_count_normalized": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "source_line_character_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "represented_source_line_character_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "source_sha256",
+        "source_line_count",
+        "source_character_count_normalized",
+        "source_line_character_count",
+        "represented_source_line_character_count"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "source_file",
+    "generated_at",
+    "language",
+    "disclaimers",
+    "entries",
+    "recovery_systems",
+    "references_raw",
+    "source_sections_raw",
+    "source_integrity"
+  ],
+  "additionalProperties": false
+}

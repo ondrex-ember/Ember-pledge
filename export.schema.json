@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/export.schema.json",
+  "title": "Exportní obálka",
+  "description": "Verzovaný lokální export pro zálohu a import. Kontrolní součet SHA-256 se počítá nad RFC 8785 (JCS) kanonickým JSON exportu bez položky checksum.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "description": "Verze schématu exportu ve formátu major.minor.patch."
+    },
+    "exported_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Čas vytvoření exportu v RFC 3339."
+    },
+    "app_version": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Verze aplikace vytvářející export."
+    },
+    "profile": {
+      "$ref": "./profile.schema.json"
+    },
+    "records": {
+      "$ref": "./records.schema.json"
+    },
+    "bar": {
+      "$ref": "./bar.schema.json"
+    },
+    "checksum": {
+      "type": "object",
+      "properties": {
+        "algorithm": {
+          "const": "sha256",
+          "description": "Algoritmus kontrolního součtu."
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "Hexadecimální SHA-256 přes kanonický JSON celého exportu bez checksum."
+        }
+      },
+      "required": [
+        "algorithm",
+        "value"
+      ],
+      "additionalProperties": false,
+      "description": "Kontrolní součet integrity vypočtený nad exportem serializovaným dle RFC 8785 (JCS) po odebrání položky checksum."
+    }
+  },
+  "required": [
+    "schema_version",
+    "exported_at",
+    "app_version",
+    "profile",
+    "records",
+    "bar",
+    "checksum"
+  ],
+  "additionalProperties": false,
+  "$comment": "Migrace: před importem ověřit schema_version a checksum (SHA-256 nad RFC 8785/JCS kanonickým JSON bez položky checksum). Přidání volitelných polí lze v rámci kompatibilní verze; změna významu/struktury vyžaduje zvýšení major. Implementace importu musí obsahovat explicitní migrace major verzí a původní export ponechat beze změny až do úspěšného importu."
+}

@@ -1,0 +1,68 @@
+# Ember Pledge — PWA (test build)
+
+Local-first PWA for alcohol-abstinence support. Plain HTML/CSS/JS with ES modules, zero runtime dependencies.
+Product requirements: `docs/MRD.md`. Data contracts: `docs/DATA_README.md` and the `*.schema.json` files in this folder.
+
+## Layout
+
+```
+index.html, styles.css, manifest.webmanifest, sw.js
+core/                  core.mjs, core.test.mjs, SPEC_CORE.md  (unchanged; the test reads ../core_test_cases.json)
+core_test_cases.json   shared JS/Kotlin reference cases (tolerance 1e-6)
+model_constants.json   constants and evidence status
+*.schema.json          data contracts (profile, records, bar, export, timeline)
+sample_export.json     fictional export used for checks
+src/main.js            bootstrap + service worker registration
+src/core-adapter.js    only layer allowed to import core.mjs; exposes UI-approved functions
+src/data/db.js         IndexedDB `abstinence-local` (stores per docs/DATA_README.md)
+src/data/validate.js   validation entry point; fails closed until a validator is configured
+src/data/schema-validator.js  small JSON Schema 2020-12 validator (only the keywords our schemas use)
+src/data/schemas.js    loads the *.schema.json files in the browser
+src/data/export.js     export/import envelope: JCS + SHA-256, version/schema/checksum/integrity checks
+src/domain/streak.js   pure streak / confirmed-days logic (variant A), no storage
+src/domain/today.js    pure helpers for the Dnes view (check-in record, relapse-mode profile)
+tests/                 unit tests (npm test); tests/browser/ = browser + accessibility tests (npm run test:browser)
+src/domain/history.js  pure month view model (rows, filters, counts)
+src/domain/achievements.js  milestone catalog and unlock rules (MRD 12.9, 12.22), pure
+src/domain/profile.js  profile form builder, disclaimer consent helpers, pure
+src/domain/risk.js     risk-day questionnaire: questions, rules (TEST WORDING, MRD 4.4a), record builder, pure
+src/domain/bar.js      virtual bar: drinks, log entries, period windows, money, 7-day series, pure
+src/domain/units.js    metric/imperial display conversion (storage stays kg/cm/ml), pure
+src/domain/body.js     "Tělo" layer: qualitative body-system stages, evidence levels, references, flame-avatar tiers; no numbers, pure
+src/domain/anchor.js   time anchor of the current run (later of profile.abstinence_started_at and the latest relapse), elapsed time, moment checks, runs; pure
+src/domain/body-hours.js  hourly game layer for the first 48 h: chapters, countdown, safety strip until 72 h, missions, "pocit" records; pure
+src/domain/hour-history.js  hourly history for Historie (chapters reached, moments, earlier runs); pure
+src/ui/                shell (6 tabs), body view + flame avatar + hourly mode (src/ui/body.js), "Uklouzl/a jsem" with a time (src/ui/slip.js), hourly history (src/ui/history-hours.js), hash router, views: today, history, achievements, settings (backup/restore/delete), profile form + disclaimer (test wording), risk-day questionnaire (hidden route #/dotaznik, test wording), bar (virtual portions, stats, chart, drink editor, BAC-pending card), achievements; shared checkin-form.js, dom.js
+src/i18n/cs.js         all Czech user-facing strings
+scripts/serve.mjs      dev static server
+assets/icons/          placeholder icons
+docs/                  MRD.md, DATA_README.md, timeline_review.md (+ .json overlay and schema, MRD 12.16)
+```
+
+## Commands
+
+```
+npm run serve        # http://localhost:8080/   (open it over http://localhost, not file://)
+npm test             # unit tests: core, validator, export, streak, today, history, achievements, bar, profile, risk, units, body, anchor, body-hours, hour-history
+npm run test:browser # 14 browser tests (Python Playwright); see tests/browser/run_all.py for setup
+                     #   pip install playwright && python3 -m playwright install chromium
+                     #   npm i --no-save axe-core     (enables the automated accessibility checks 09/10)
+```
+
+Everything user-facing marked "Testovací verze" (disclaimer, risk-day questionnaire) is working wording
+without medical or legal review (MRD 12.3, 12.6) and must be reviewed before any public release.
+
+## Rules baked into the skeleton
+
+- No network calls; the CSP in `index.html` limits everything to the app's own origin.
+- `sw.js` precaches the app shell only and never touches user data. Bump `SHELL_VERSION` whenever a precached file changes. A new worker waits until the user accepts the update banner.
+- `db.js` is the only module that uses IndexedDB. `daily_checkins.date` is a unique index; import and delete run in one transaction.
+- `main.js` builds the validator from the schemas at start-up. If that fails, `db.js` keeps refusing every write (fail closed). A schema that uses a keyword the validator does not implement makes start-up fail instead of silently passing; extend `schema-validator.js` and its tests first.
+- No blood-concentration estimate in the UI until MRD open point 12.11 is decided (`BAC_UI_ENABLED = false`). The 0.844 deviation from the source is a documented, deliberate convention (MRD 12.14).
+
+## Not done yet
+
+- System notifications (in-app warnings only), PWA icon and install verification, final icons.
+- Clinical and legal review of all "Testovací verze" wording, including the Tělo view (MRD 12.3, 12.6, 12.23).
+- `timeline.json` stays in the project docs and the app does not load it (MRD 4.5). Its literature review is in `docs/timeline_review.md`; the overlay `docs/timeline_review.json` is not merged yet (MRD 12.16).
+- BAC estimate in the UI (MRD 12.11), Android/Kotlin port.

@@ -1,0 +1,135 @@
+{
+  "version": "1.0.0",
+  "description": "Hand-calculated core arithmetic checks; illustrative inputs, not clinical predictions.",
+  "cases": [
+    {
+      "id": "widmark_01",
+      "method": "widmark",
+      "inputs": {
+        "ethanol_ml": 40,
+        "ethanol_density_g_per_ml": 0.789,
+        "body_weight_kg": 80,
+        "widmark_r": 0.68,
+        "elapsed_hours": 0,
+        "beta_g_per_l_h": 0
+      },
+      "expected": {
+        "g_per_L": 0.580147059,
+        "promile": 0.549902425
+      },
+      "tolerance": {
+        "absolute": 1e-06,
+        "unit": "g/L and ‰"
+      },
+      "notes": "40 mL × 0.789 = 31.560000 g; denominator 0.68 × 80 = 54.400000 L distribution volume; 31.560000/54.400000 = 0.580147059 g/L; subtract 0.000000 g/L (0.15 × 0 h) = 0.580147059 g/L; 0.580147059/1.055 = 0.549902425‰."
+    },
+    {
+      "id": "widmark_02",
+      "method": "widmark",
+      "inputs": {
+        "ethanol_ml": 80,
+        "ethanol_density_g_per_ml": 0.789,
+        "body_weight_kg": 70,
+        "widmark_r": 0.68,
+        "elapsed_hours": 2,
+        "beta_g_per_l_h": 0.15
+      },
+      "expected": {
+        "g_per_L": 1.02605042,
+        "promile": 0.97255964
+      },
+      "tolerance": {
+        "absolute": 1e-06,
+        "unit": "g/L and ‰"
+      },
+      "notes": "80 mL × 0.789 = 63.120000 g; denominator 0.68 × 70 = 47.600000 L distribution volume; 63.120000/47.600000 = 1.326050420 g/L; subtract 0.300000 g/L (0.15 × 2 h) = 1.026050420 g/L; 1.026050420/1.055 = 0.972559640‰."
+    },
+    {
+      "id": "widmark_03",
+      "method": "widmark",
+      "inputs": {
+        "ethanol_ml": 120,
+        "ethanol_density_g_per_ml": 0.789,
+        "body_weight_kg": 90,
+        "widmark_r": 0.68,
+        "elapsed_hours": 3,
+        "beta_g_per_l_h": 0.15
+      },
+      "expected": {
+        "g_per_L": 1.097058824,
+        "promile": 1.039866183
+      },
+      "tolerance": {
+        "absolute": 1e-06,
+        "unit": "g/L and ‰"
+      },
+      "notes": "120 mL × 0.789 = 94.680000 g; denominator 0.68 × 90 = 61.200000 L distribution volume; 94.680000/61.200000 = 1.547058824 g/L; subtract 0.450000 g/L (0.15 × 3 h) = 1.097058824 g/L; 1.097058824/1.055 = 1.039866183‰."
+    },
+    {
+      "id": "watson_male_01",
+      "method": "watson_distribution_volume",
+      "inputs": {
+        "sex": "male",
+        "age_years": 30,
+        "height_cm": 180,
+        "weight_kg": 80,
+        "ethanol_ml": 40,
+        "ethanol_density_g_per_ml": 0.789
+      },
+      "expected": {
+        "total_body_water_L": 45.8202,
+        "g_per_L": 0.688779185,
+        "promile": 0.652871265
+      },
+      "tolerance": {
+        "absolute": 1e-06,
+        "unit": "g/L and ‰; TBW L"
+      },
+      "notes": "TBW = 2.447 - 0.09516×age + 0.1074×height + 0.3362×weight = 45.820200000 L; ethanol = 40 × 0.789 = 31.560000 g; 31.560000/45.820200000 = 0.688779185 g/L; 0.688779185/1.055 = 0.652871265‰. Watson distribution-volume benchmark; no elimination term."
+    },
+    {
+      "id": "watson_female_01",
+      "method": "watson_distribution_volume",
+      "inputs": {
+        "sex": "female",
+        "age_years": 40,
+        "height_cm": 165,
+        "weight_kg": 65,
+        "ethanol_ml": 60,
+        "ethanol_density_g_per_ml": 0.789
+      },
+      "expected": {
+        "total_body_water_L": 31.5705,
+        "g_per_L": 1.499501117,
+        "promile": 1.421328073
+      },
+      "tolerance": {
+        "absolute": 1e-06,
+        "unit": "g/L and ‰; TBW L"
+      },
+      "notes": "TBW = -2.097 + 0.1069×height + 0.2466×weight = 31.570500000 L; ethanol = 60 × 0.789 = 47.340000 g; 47.340000/31.570500000 = 1.499501117 g/L; 1.499501117/1.055 = 1.421328073‰. Watson distribution-volume benchmark; no elimination term."
+    },
+    {
+      "id": "watson_male_02",
+      "method": "watson_distribution_volume",
+      "inputs": {
+        "sex": "male",
+        "age_years": 60,
+        "height_cm": 170,
+        "weight_kg": 75,
+        "ethanol_ml": 75,
+        "ethanol_density_g_per_ml": 0.789
+      },
+      "expected": {
+        "total_body_water_L": 40.2104,
+        "g_per_L": 1.471634204,
+        "promile": 1.394913938
+      },
+      "tolerance": {
+        "absolute": 1e-06,
+        "unit": "g/L and ‰; TBW L"
+      },
+      "notes": "TBW = 2.447 - 0.09516×age + 0.1074×height + 0.3362×weight = 40.210400000 L; ethanol = 75 × 0.789 = 59.175000 g; 59.175000/40.210400000 = 1.471634204 g/L; 1.471634204/1.055 = 1.394913938‰. Watson distribution-volume benchmark; no elimination term."
+    }
+  ]
+}

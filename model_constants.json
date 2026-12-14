@@ -1,0 +1,234 @@
+{
+  "version": "1.0.0",
+  "description": "Versioned single source of truth for core-model constants and proposed recovery matrix.",
+  "calculation_convention": {
+    "id": "B",
+    "description": "Compute in g/L and g/L/h; convert g/L to g/kg only in toPromile()."
+  },
+  "constants": {
+    "ETHANOL_DENSITY_G_PER_ML": {
+      "description_cs": "Hustota ethanolu použitá pro převod objemu na hmotnost.",
+      "value": 0.789,
+      "unit": "g/mL",
+      "source_citation": "Source citation not supplied; value transcribed from task specification.",
+      "audit_status": "unverified: source needed"
+    },
+    "BLOOD_WATER_W_M_KG_PER_KG": {
+      "description_cs": "Hmotnostní podíl vody v krvi používaný v konvenci modelu.",
+      "value": 0.8,
+      "unit": "kg/kg",
+      "source_citation": "Model convention locked by task specification; no external source asserted.",
+      "audit_status": "convention_locked"
+    },
+    "BLOOD_DENSITY_KG_PER_L": {
+      "description_cs": "Hustota krve používaná pro převod mezi g/L a g/kg.",
+      "value": 1.055,
+      "unit": "kg/L",
+      "source_citation": "Model convention locked by task specification; no external source asserted.",
+      "audit_status": "convention_locked"
+    },
+    "BLOOD_WATER_W_V_KG_PER_L": {
+      "description_cs": "Objemová koncentrace vody v krvi používaná v konvenci modelu.",
+      "value": 0.844,
+      "unit": "kg/L",
+      "source_citation": "Model convention locked by task specification; no external source asserted.",
+      "audit_status": "convention_locked"
+    },
+    "BETA_MODERATE_G_PER_L_H": {
+      "description_cs": "Střední rychlost poklesu koncentrace alkoholu v krvi za hodinu; rozsah je uveden pro nejistotu.",
+      "value": 0.15,
+      "unit": "g/L/h",
+      "range": {
+        "minimum": 0.1,
+        "maximum": 0.22,
+        "unit": "g/L/h"
+      },
+      "source_citation": "Jones, A.W. 2010. Forensic Science International 200(1-3):1-20. doi: 10.1016/j.forsciint.2010.02.021.",
+      "audit_status": "verified: partial"
+    },
+    "TO_PROMILE_G_PER_L_DIVISOR": {
+      "description_cs": "Dělitel pro převod g/L na promile; převod se provádí pouze ve funkci toPromile().",
+      "value": 1.055,
+      "unit": "dimensionless",
+      "source_citation": "Model convention locked by task specification; g/L to g/kg conversion is performed only in toPromile().",
+      "audit_status": "convention_locked"
+    },
+    "WATSON_MALE_AGE_COEFFICIENT_L_PER_YEAR": {
+      "description_cs": "Věkový koeficient v mužské Watsonově rovnici pro odhad celkové tělesné vody.",
+      "value": -0.09516,
+      "unit": "L/year",
+      "source_citation": "Watson PE, Watson ID, Batt RD. Total body water volumes for adult males and females estimated from simple anthropometric measurements. Am J Clin Nutr. 1980;33(1):27–39.",
+      "audit_status": "verified: partial"
+    }
+  },
+  "derived_equations": {
+    "watson_total_body_water_L": {
+      "male": "2.447 - 0.09516 * age_years + 0.1074 * height_cm + 0.3362 * weight_kg",
+      "female": "-2.097 + 0.1069 * height_cm + 0.2466 * weight_kg",
+      "source_citation": "Watson PE, Watson ID, Batt RD. Total body water volumes for adult males and females estimated from simple anthropometric measurements. Am J Clin Nutr. 1980;33(1):27–39.",
+      "audit_status": "verified: partial"
+    }
+  },
+  "recovery_matrix": [
+    {
+      "system": "blood_ethanol",
+      "status": "proposed",
+      "tau_days": null,
+      "rmax": null,
+      "todo": "needs source"
+    },
+    {
+      "system": "liver_fat",
+      "status": "proposed",
+      "tau_days": null,
+      "rmax": null,
+      "todo": "needs source"
+    },
+    {
+      "system": "sleep",
+      "status": "proposed",
+      "tau_days": null,
+      "rmax": null,
+      "todo": "needs source"
+    },
+    {
+      "system": "gut_barrier",
+      "status": "proposed",
+      "tau_days": null,
+      "rmax": null,
+      "todo": "needs source"
+    },
+    {
+      "system": "hematology",
+      "status": "proposed",
+      "tau_days": null,
+      "rmax": null,
+      "todo": "needs source"
+    },
+    {
+      "system": "cardiovascular_rhythm",
+      "status": "proposed",
+      "tau_days": null,
+      "rmax": null,
+      "todo": "needs source"
+    },
+    {
+      "system": "cognition",
+      "status": "proposed",
+      "tau_days": null,
+      "rmax": null,
+      "todo": "needs source"
+    },
+    {
+      "system": "mood_anxiety",
+      "status": "proposed",
+      "tau_days": null,
+      "rmax": null,
+      "todo": "needs source"
+    },
+    {
+      "system": "immune",
+      "status": "proposed",
+      "tau_days": null,
+      "rmax": null,
+      "todo": "needs source"
+    },
+    {
+      "system": "dopamine_d2",
+      "status": "proposed",
+      "display_mode": "qualitative_only",
+      "todo": "needs source; do not assign a numeric recovery time or rate"
+    }
+  ],
+  "profile_modifiers": {
+    "age": {
+      "status": "proposed",
+      "k": {
+        "value": null,
+        "todo": "needs source"
+      },
+      "Rmax": {
+        "value": null,
+        "todo": "needs source"
+      }
+    },
+    "sex": {
+      "status": "proposed",
+      "k": {
+        "value": null,
+        "todo": "needs source"
+      },
+      "Rmax": {
+        "value": null,
+        "todo": "needs source"
+      }
+    },
+    "bmi": {
+      "status": "proposed",
+      "k": {
+        "value": null,
+        "todo": "needs source"
+      },
+      "Rmax": {
+        "value": null,
+        "todo": "needs source"
+      }
+    },
+    "drinking_intensity": {
+      "status": "proposed",
+      "k": {
+        "value": null,
+        "todo": "needs source"
+      },
+      "Rmax": {
+        "value": null,
+        "todo": "needs source"
+      }
+    },
+    "liver_disease": {
+      "status": "proposed",
+      "k": {
+        "value": null,
+        "todo": "needs source"
+      },
+      "Rmax": {
+        "value": null,
+        "todo": "needs source"
+      }
+    },
+    "smoking": {
+      "status": "proposed",
+      "k": {
+        "value": null,
+        "todo": "needs source"
+      },
+      "Rmax": {
+        "value": null,
+        "todo": "needs source"
+      }
+    },
+    "sleep": {
+      "status": "proposed",
+      "k": {
+        "value": null,
+        "todo": "needs source"
+      },
+      "Rmax": {
+        "value": null,
+        "todo": "needs source"
+      }
+    }
+  },
+  "evidence_guardrails": [
+    {
+      "source_citation": "Volkow ND et al. 2002.",
+      "claim": "Upper guardrail only: no rapid dopamine D2 recovery within 4 months.",
+      "audit_status": "verified: partial"
+    },
+    {
+      "source_citation": "Rominger et al. 2012.",
+      "label": "preliminary_human_pet",
+      "claim": "Qualitative evidence label only; no numeric recovery rate assigned."
+    }
+  ]
+}

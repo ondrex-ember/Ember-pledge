@@ -1,0 +1,451 @@
+# MRD — aplikace pro podporu abstinence
+
+**Typ dokumentu:** Market / Module Requirements Document  
+**Verze:** 0.1 (návrh pro implementaci; změny této revize viz Příloha A, číslo verze nezměněno)  
+**Jazyk produktu:** čeština jako první jazyk  
+**Stav:** připraveno k technickému rozpracování; klinické a některé metodické body zůstávají neověřené  
+**Název produktu:** Ember Pledge (rozhodnuto, dříve pracovně „Pledge“; 12.5)
+
+> Tento dokument stanovuje produktové a modulové požadavky pro lokální aplikaci. Není klinickým protokolem. Výpočty, upozornění a doporučení aplikace nesmějí být vydávány za diagnózu, zdravotní radu, detoxikační plán ani potvrzení způsobilosti k řízení či jiné činnosti.
+
+## 1. Cíl, vize a rozsah
+
+### 1.1 Cíl produktu
+
+Vytvořit jednoduchou, neodsuzující aplikaci, která člověku pomáhá zaznamenávat vlastní abstinenci od alkoholu, sledovat osobní průběh a motivovat ho lehkými herními prvky. Uživatelská data a výpočty zůstávají v zařízení. Aplikace je podpůrný nástroj, nenahrazuje odbornou péči.
+
+### 1.2 Produktová vize
+
+Uživatel si zvolí jméno avatara, nastaví si osobní profil a cíle, každý den může potvrdit, jak se mu dařilo, a průběžně vidí záznamy, milníky a virtuální bar. Bar znázorňuje příležitosti, které uživatel virtuálně nevyužil, a z nich odvozenou orientační hodnotu alkoholu a finanční úspory. Zobrazení musí být podporující, nikoli soutěživé nebo zahanbující.
+
+### 1.3 Rozsah první fáze
+
+**V první fázi (PWA):**
+- profil a nastavení;
+- denní abstinenční check-in a přehled historie;
+- počítadlo abstinence a jeden ze dvou uživatelsky volitelných režimů relapsu;
+- odměny / achievementy za definované milníky;
+- virtuální bar a orientační přepočet virtuálního alkoholu a úspor;
+- informační upozornění, včetně dotazníku rizikového dne až po klinickém posouzení jeho otázek a pravidel;
+- výpočtové jádro se známými a testovanými rovnicemi, kde je pro produktový zážitek relevantní;
+- export, import a lokální záloha dat podle existujících exportních schémat.
+
+**Není součástí fáze 1:** účty, cloud, synchronizace, sociální funkce, reklama, diagnostika, automatické hodnocení závislosti, klinické vedení odvykání, evidence skutečné konzumace v baru a tvrzení o konkrétní rychlosti orgánové nebo dopaminové obnovy. Nové samostatné moduly (například zdravé jídlo, vitaminy, sportovní bonusy) jsou rozšířením po MVP, nikoli podmínkou vydání.
+
+### 1.4 Produktové principy
+
+1. **Lokální první:** žádné síťové předávání osobních údajů ani účet v první fázi.
+2. **Uživatel má kontrolu:** vstupní zdravotní a osobní údaje jsou dobrovolné; lze je změnit a odstranit.
+3. **Bezpečnost před gamifikací:** aplikace neslibuje bezpečný průběh abstinence a nezlehčuje možný akutní odvykací stav.
+4. **Transparentní nejistota:** neověřené zdroje, odhady a chybějící parametry označit; nevyplňovat mezery smyšlenými čísly.
+5. **Bez trestání:** relaps není důvod k odebrání dříve získaných achievementů ani k moralizování.
+6. **Sdílené výpočtové chování:** JavaScript a následná Kotlin implementace shodně dodržují specifikaci jádra a společné testovací případy.
+
+## 2. Cíloví uživatelé a persony
+
+### Persona A — „Chci si udržet denní rytmus“
+Uživatel, který chce jednoduchý každodenní check-in, přehled série a nenáročnou připomínku vlastního cíle. Potřebuje rychlé použití, soukromí a povzbudivý tón. Nemusí vyplňovat zdravotní profil.
+
+### Persona B — „Chci vidět vlastní motivaci“
+Uživatel, kterého motivují milníky, pojmenovaný avatar a vizuální přehled pokroku. Potřebuje volitelné cíle a odměny, které nepředstavují zdravotní prognózu a netrestají případné přerušení abstinence.
+
+### Persona C — „Chci si vést osobní záznamy“
+Uživatel, který chce zaznamenat náladu, zvolené příznaky, poznámky a podle vlastního rozhodnutí i zadané profilové údaje. Očekává srozumitelné vysvětlení lokálního ukládání, možnost exportu a možnost údaje neuvést.
+
+### Persona D — „Chci bezpečně vědět, kdy vyhledat pomoc“
+Uživatel, který v rizikovém období potřebuje jasné, nepřehnané informační upozornění a doporučení kontaktovat zdravotníka. Dotazník nesmí působit jako náhrada vyšetření nebo jako záruka, že je bezpečné zůstat bez péče.
+
+## 3. Funkční požadavky
+
+Priority: **P0** = nezbytné pro MVP / bezpečné vydání; **P1** = důležité rozšíření MVP; **P2** = pozdější rozšíření. Každý požadavek je ověřitelný akceptačním testem.
+
+| ID | Priorita | Požadavek |
+|---|---|---|
+| FR-01 | P0 | Aplikace umožní založit a upravit místní profil, případně pokračovat bez profilu. Jméno avatara je volitelné; uživatelská data nejsou podmínkou check-inu. |
+| FR-02 | P0 | Profil může obsahovat volitelný věk, uživatelské označení pohlaví, výšku, hmotnost, historii typů a obvyklého množství nápojů, abstinenční cíle, dobrovolné zdravotní faktory a nastavení. Rozsahy validovat podle `profile.schema.json`. |
+| FR-03 | P0 | Uživatel může vytvořit jeden denní check-in s datem, informací o dni bez alkoholu, volitelnou náladou 1–5, volitelnými příznaky a jejich subjektivní závažností 1–5 a nepovinnou poznámkou. Jedna lokální událost na kalendářní den; úprava již uloženého dne nesmí vytvořit duplicitní záznam. Jedinečnost data vynutí unikátní index `date` v úložišti, nikoli jen UI. |
+| FR-04 | P0 | Přehled zobrazí aktuální sérii podle výslovně potvrzených check-inů a historii. Neukázaný den se nikdy nepovažuje za potvrzenou abstinenci. Pravidlo výpočtu série a změny časového pásma musí být jednoznačně testované; aplikace nesmí vyžadovat datum zahájení cíle, které není součástí aktuálního schématu. |
+| FR-05 | P0 | Uživatel může v nastavení přepínat mezi režimy `reset_streak` a `log_lapse`. V obou režimech se relaps zaznamená jako samostatná událost; historie a již odemčené achievementy zůstávají zachovány. |
+| FR-06 | P0 | Režim `reset_streak` po uložené události relapsu ukončí aktuální sérii podle stanoveného pravidla. Režim `log_lapse` zapíše událost, ale automaticky nemaže ani neresetuje historii série. Série se počítá z uživatelských check-inů; chybějící check-in se nepovažuje za potvrzenou abstinenci. Rozdíl se předem srozumitelně vysvětlí. |
+| FR-07 | P0 | Uživatel může v nastavení uloženém v profilu zapnout/vypnout upozornění jako celek, zvlášť upozornění ke streaku a rizikovému dni a upravit prahové dny. Upozornění jsou pouze informační; nepoužívají nátlak, odměňovací penalizaci ani tvrzení o zdravotním stavu. |
+| FR-08 | P0* | V rizikovém dni může uživatel vyplnit stručný dotazník o tom, jak se cítí a které příznaky má. Aplikace uloží odpovědi a zobrazí předem klinicky posouzené doporučení obrátit se na lékaře / příslušnou pomoc podle odpovědí. Obsah otázek, prahování, naléhavost a přesné texty vyžadují lékařskou/adiktologickou revizi před veřejným vydáním. Rozhodnutí vlastníka: testovací sestavení obsahuje dotazník i s vyhodnocením (4.4a), výslovně označené jako testovací a orientační. Pro veřejné vydání platí původní podmínka: bez revize lze vydat pouze nevyhodnocující záznam pocitů a obecné bezpečnostní sdělení. |
+| FR-09 | P0 | Dotazník a výstupy výslovně sdělí, že nejsou diagnózou ani lékařskou radou a negativní výsledek nevylučuje potřebu péče. Aplikace nesmí prezentovat dotazník jako detoxikační plán. |
+| FR-10 | P0 | Aplikace nabídne virtuální bar, vlastní definici nápoje a záznam počtu virtuálně „neobjednaných“ porcí. Každý záznam jasně označí jako virtuální motivaci, nikoli jako evidenci skutečně vypitého alkoholu. |
+| FR-11 | P0 | Bar vypočítá `grams_alcohol_virtual = count × volume_ml × abv_percent / 100 × 0.789` a orientační `money_saved = count × price`. Zobrazí předpoklady, měnu a sdělení, že částka není ověřenou skutečnou úsporou ani odhad skutečné konzumace. |
+| FR-12 | P0 | Achievementy se odemykají deterministicky podle deklarovaných kritérií (např. lokální dny s check-inem bez alkoholu nebo splnění vlastního cíle). Kritéria jsou viditelná; achievement se nepředstavuje jako biologické či klinické zotavení. |
+| FR-13 | P0 | Aplikace uchovává odemčené achievementy i po události relapsu. Texty a vizuální stav jsou laskavé; uživatel může navázat bez „ztráty“ historie. |
+| FR-14 | P0 | Uživatel může data exportovat a importovat jako verzovanou obálku odpovídající `export.schema.json`; před změnou dat ověřit schéma a SHA-256 dle JCS. Import musí být validován a atomický (jedna IndexedDB transakce přes všechny stores); neúspěšný import ponechá stávající data nedotčená. |
+| FR-15 | P0 | Uživatel může smazat všechna lokální data a před nevratným smazáním dostane jasné potvrzení. Export je volitelný a výslovně iniciovaný uživatelem. |
+| FR-16 | P0 | Výpočtové jádro poskytne jen specifikované deterministické výpočty z `core.mjs`, se stejnou validací a jednotkami; rozhraní nesmí používat odhad jako potvrzení bezpečnosti nebo schopnosti řídit. |
+| FR-17 | P1 | Záznamy lze prohlížet v přehledu/kalendáři s filtrem na dny, poznámky, náladu a příznaky. Zobrazení nevyvozuje klinický závěr z nálady nebo příznaků. |
+| FR-18 | P1 | Aplikace může nabídnout osobní, uživatelem nastavitelný rozpočet nebo hodnotu porce pro motivaci virtuálního baru; přednastavená měna a výchozí ceny nesmějí být prezentovány jako osobní realita. |
+| FR-19 | P2 | Architektura umožní přidat moduly zdravého jídla, vitaminů a sportovních bonusů. Jakýkoli zdravotní nebo biologický přínos těchto modulů musí být nejprve samostatně specifikován a doložen; MVP tyto moduly neimplementuje. |
+| FR-20 | P0 | Všechna uživatelská sdělení, upozornění a rozhodovací stavy musí být čitelné v češtině. Výpočtové identifikátory a uložená pole zůstávají stabilní podle schémat, nikoli závislé na přeloženém textu. |
+
+\* FR-08 je P0 pouze pro finální vydání dotazníku po klinické revizi; bez revize je P0 pouze bezpečné nevyhodnocující zobrazení a záznam.
+
+## 4. Moduly a herní mechaniky
+
+### 4.1 Profil a avatar
+
+- Avatar má uživatelem zvolené zobrazované jméno; grafická podoba může být jednoduchá a dekorativní.
+- Profil je nepovinný a citlivé údaje se vyžadují pouze tehdy, když jsou nezbytné pro konkrétní uživatelem zvolenou funkci.
+- Označení pohlaví v profilu je osobní údaj, nikoli automatická klinická klasifikace. Výpočtové rovnice přijímají pouze kategorie, pro které je rovnice definována; uživatel s jiným označením nesmí být bez upozornění zařazen do jedné z nich.
+- Uživatel může uložené hodnoty kdykoli změnit, odstranit nebo ponechat neuvedené.
+- Implementace (Profil a nastavení → Profil): všechna pole jsou nepovinná a prázdné pole znamená „neuvedeno“ (klíč se neukládá). Formulář obsahuje avatar, věk, pohlaví (vlastní označení), výšku, hmotnost, cíle abstinence, obvyklé pití a sbalené zdravotní údaje. Nezodpovězená zdravotní položka zůstává nevyplněná, nikdy se neukládá jako „ne“. Aplikace údaje nevyhodnocuje. Tlačítko „Odstranit osobní údaje z profilu“ (s potvrzením na stránce) smaže osobní pole a ponechá nastavení a potvrzení upozornění. Chybná hodnota se uživateli nikdy neopakuje v chybové zprávě. Jednotky (metrické nebo imperiální) se volí v Nastavení a přepočet platí okamžitě v profilu i ve Virtuálním baru; uložená data jsou vždy v kg, cm a ml (`src/domain/units.js`), přepočet se týká jen zobrazení a zadání.
+
+### 4.2 Denní check-in a série
+
+- Check-in je krátký, uživatelsky iniciovaný a upravitelný.
+- Aplikace má jasně vysvětlit, jak počítadlo vychází z check-inů. Pravidlo je uzamčeno (viz 12.8):
+  - **Neabstinentní den** je lokální den s check-inem `abstinent: false` nebo s relapsovou událostí; je-li obojí, neabstinentní den má přednost před check-inem `abstinent: true`.
+  - **Potvrzený den** je pouze den s check-inem `abstinent: true`. Den bez záznamu není ani potvrzený, ani neabstinentní a sérii nepřerušuje.
+  - **Série** (`reset_streak`) se počítá od dne po posledním neabstinentním dni (jinak od prvního potvrzeného dne) do posledního potvrzeného dne; v `log_lapse` se počítá od prvního potvrzeného dne a nese počet neabstinentních dnů uvnitř. Dnešek bez check-inu sérii neprodlužuje.
+  - **Počet potvrzených dnů** je samostatná metrika za celou dobu a relaps ho nesnižuje. Achievementy smějí vycházet pouze z potvrzených dnů.
+  - Záznamy datované po dnešku se ignorují. Časová značka s číselným posunem se přiřadí ke dni tak, jak je zapsána; značka `Z` se převede časovým pásmem zařízení.
+- Výchozí režim je `reset_streak`; změna režimu v zobrazení Dnes uloží `settings.relapse_mode` do profilu. Pokud profil ještě neexistuje, vznikne profil obsahující jen `settings` (ostatní volitelná nastavení vypnutá: upozornění `false`, `threshold_days` prázdné, `unit_preference: metric`). Volba režimu tak nezapne žádné upozornění.
+- Neabstinentní den nezapočítává body. Odebrání dříve získaných bodů ani achievementů se nekoná; tón sdělení je klidný a nestraší.
+- Aplikace může u posledního neabstinentního úseku neutrálně uvést, zda šlo o jednorázový den, o více dnů po sobě, nebo zda další den zatím není zapsán. Neuvádí to jako hodnocení.
+- Při chybějícím záznamu aplikace nabídne doplnění minulého dne (v Historii, tlačítko „Zapsat“), ale nebude automaticky předpokládat odpověď; formulář začíná bez vybrané odpovědi. Upravit lze kterýkoli den do dneška, budoucí dny ne.
+- Přerušení série neodstraňuje osobní historii, dřívější milníky ani vlastní poznámky.
+
+### 4.3 Achievementy
+
+- Achievement je odměnou za uživatelské chování nebo osobní milník, nikoli za tvrzenou fyziologickou změnu.
+- Kritéria MVP jsou jednoduchá a stálá a jsou viditelná v aplikaci (Úspěchy → Jak se milníky odemykají). Dny 1–14 každý potvrzený den, dále 16., 18., 20., 23., 26., 29.; kalendářní milníky od prvního potvrzeného dne po 1, 3, 6, 9 a 12 měsících a stejně každý další rok (12.9). Počítají se jen potvrzené dny; odemčený milník zůstává vždy. Chování při změně osobního cíle zůstává otevřené.
+- Dopamin se zmiňuje pouze kvalitativně, pokud vůbec; žádná číselná křivka, skóre, procento ani odhadovaný čas obnovy.
+- Žádné žebříčky, veřejné porovnávání, penalizace, loot-boxy ani monetizované odměny v MVP.
+
+### 4.4 Virtuální bar
+
+- Bar je motivační metafora: uživatel může přidat virtuální položku jako příležitost, kterou vynechal.
+- Přepočet gramů alkoholu a peněz je odvozen z údajů nápoje; musí nést označení „virtuální / orientační“.
+- Výstup nikdy nesmí být zaměněn za odhad skutečně vypitého alkoholu, klinický zdravotní přínos nebo garantovanou úsporu.
+- Data baru jsou oddělená od denního check-inu skutečné abstinence, aby záznam ve virtuálním baru nezměnil odpověď o reálném dni.
+- Implementace (koncept převzat z původního počítadla jako inspirace, vzhled se řeší později): dlaždice nápojů (název, objem, síla, cena), jedno velké tlačítko „Přidat porci (virtuálně)“ a tlačítko pro vrácení posledního záznamu. Výchozí nápoje (Desítka, Ležáček, Speciálek, Craft; 500 ml) se nabídnou na žádost a jdou upravit i smazat; nápoj s již zapsanými záznamy smazat nejde (integrita `drink_id`).
+- Přehled období jako v originále: dnes, včera, posledních 7 dní, posledních 30 dní, minulý týden (pondělí–neděle), minulý měsíc, minulý rok, poslední 3 měsíce, posledních 365 dní a celkem. U každého je počet porcí a gramy. Peníze se ukazují za 3, 7, 14, 30 a 365 dní v měně `settings.currency`. K tomu sloupcový graf posledních 7 dní (vlastní SVG bez knihovny).
+- Mimo rozsah: žebříček, statistiky operačních systémů, telemetrie a jakékoli sdílení; heslo pro reset z originálu se nepřebírá.
+- Hodnoty (gramy i peníze) se ukládají do každého záznamu v okamžiku zápisu; pozdější změna ceny nápoje starší záznamy nemění.
+
+### 4.4a Dotazník rizikového dne (TESTOVACÍ ZNĚNÍ A PRAVIDLA)
+
+Implementováno podle původního návrhu (MRD v0.1, kap. 6: uživatel vyplní, jak se cítí a které příznaky má, aplikace podle odpovědí doporučí kontaktovat lékaře). Rozhodnutí vlastníka: dotazník je v aplikaci kompletní s upozorněním, že je orientační. **Otázky, pravidla ani texty neprošly lékařskou revizí (12.3)**; jsou všude označené jako testovací a před veřejným vydáním je musí posoudit lékař/adiktolog.
+
+- **Umístění:** samostatná obrazovka `#/dotaznik` (není záložka). Odkaz „Vyplnit dotazník“ je vždy na Dnes a v Nastavení. Nahoře je vždy výzva volat 155 nebo 112 při závažných potížích, aby uživatel nemusel dotazník vyplnit.
+- **Otázky (16, každá vyžaduje odpověď Ano / Ne / Nevím):** skupina *Závažné potíže* (křeče, halucinace, zmatenost, bolest na hrudi/dušnost/mdloba, zvracení krve nebo černá stolice, myšlenky na sebepoškození), *Další příznaky* (třes, pocení/zimnice/horečka, rychlý tep, silná nevolnost, úzkost/nespavost, přecitlivělost na světlo a zvuk či brnění, silná bolest hlavy) a *Okolnosti* (pravidelné nebo velké pití před přerušením, dřívější těžká komplikace při vysazení, je-li poblíž pomoc). Identifikátory otázek jsou stabilní (`seizure`, `tremor`, `support_available` …).
+- **Pravidla (deterministická, `src/domain/risk.js`):** jakékoli „Ano“ ve skupině závažných potíží → `urgent` (volat 155/112, nezůstávat samotný). Jakékoli „Ano“ u dalších příznaků nebo „Nevím“ u závažných či dalších příznaků → `contact` (kontaktovat lékaře ještě dnes). Jen okolnosti (pravidelné/velké pití, dřívější komplikace ano či nevím) → `advice` (probrat vysazení s lékařem). Jinak `none`. „Nevím“ se nikdy nebere jako „ne“. Přechod z „ne“ na „ano“ nikdy nesníží úroveň (testováno). Chybějící podpora pouze přidá větu, úroveň nesníží. Odpověď o sebepoškození přidá větu s krizovou linkou 116 123.
+- **Výstup a uložení:** záznam podle `records.schema.json` bez změny schématu: odpovědi, `doctor_recommendation` (true pro `urgent`, `contact`, `advice`), `recommendation_text` a `disclaimer`. Úroveň se zvlášť neukládá, plyne z odpovědí a textu. Výstup nikdy neříká, že je něco bezpečné; text při „ne“ vždy uvádí, že to nevylučuje potřebu péče (FR-09). Dotazník nemění check-in ani sérii ani milníky.
+- **Nabídka v rizikových dnech:** nepovinná, ve výchozím stavu vypnutá. Po zapnutí obou přepínačů v Nastavení (`settings.warnings.enabled` a `risk_day_enabled`) se na Dnes zvýrazní karta s dotazníkem ve dnech 1–3 aktuální série (1 = první den po posledním neabstinentním dni). Odpovídá původnímu „dny 2–3, 6.–72. hodina“ v hrubosti jednoho dne; schéma exportu 1.3.0 má volitelný čas poslední sklenice a hodinový režim Těla je v 4.6a; nabídka dotazníku ve dnech 1–3 zůstává dnová. Samostatně lze zapnout `streak_enabled` a zadat vlastní `threshold_days` (celé dny ≥ 1): když aktuální série přesně dosáhne zvolené hranice, na Dnes se zobrazí neutrální informace (ne hodnocení, ne tlak). Upozornění jsou jen uvnitř aplikace, systémové notifikace nejsou součástí fáze 1. Jednotlivé záznamy dotazníku lze v historii smazat po potvrzení.
+
+### 4.5 Zdravotní bezpečnost a timeline
+
+- **Upozornění (disclaimer), TESTOVACÍ ZNĚNÍ (12.6):** do klinické a právní revize je znění pracovní návrh a je všude označené „Testovací verze“ (štítek v záhlaví a v samotném upozornění, s větou, že neprošlo revizí). Karta s upozorněním se zobrazuje nad obsahem, dokud ji uživatel nepotvrdí tlačítkem „Beru na vědomí“; **nic se tím neblokuje** (NFR-08), potvrzení jen uloží čas `consent.disclaimer_accepted_at` (RFC 3339). Plné znění a čas potvrzení jsou trvale v Profil a nastavení. Obsah: pomůcka a ne zdravotnický prostředek ani náhrada lékaře; po dlouhodobém intenzivním pití může být náhlé vysazení nebezpečné, poradit se se zdravotníkem; při závažných příznacích volat 155 nebo 112; bar a částky jsou orientační; milníky nejsou měřítkem zotavení; aplikace neposuzuje způsobilost k činnosti; data jsou jen v zařízení, nešifrovaná, záloha je export.
+
+- `timeline.json` obsahuje časové záznamy označené jako `unverified` a původní obsah obsahuje zdravotní tvrzení. Tyto texty se nesmějí automaticky zobrazit jako ověřené faktické sliby, zdravotní prognóza nebo katalog achievementů.
+- V MVP lze timeline použít pouze jako interní návrhový podklad. Před případným publikováním je nutná odborná revize každého tvrzení, zdroje, časového okna a varování. Známé datové a obsahové vady souboru jsou v bodě 12.16; revize literatury je v `docs/timeline_review.md` a překryvném souboru `docs/timeline_review.json`.
+- Uživatel musí vidět bezpečnostní sdělení, že po dlouhodobém intenzivním pití může být náhlé vysazení nebezpečné a je důležité poradit se se zdravotníkem. Konkrétní text a doporučení akutní pomoci musí posoudit klinický recenzent pro české prostředí.
+
+### 4.6 Tělo a plamen (TESTOVACÍ, KVALITATIVNÍ, NEOVĚŘENÝ OBSAH)
+
+Herní vrstva z původního návrhu (stav systémů těla a avatar), implementovaná bez čísel, protože `tau` a `Rmax` zůstávají `null` (12.1). Záložka „Tělo“ (`#/telo`, `src/ui/body.js`, `src/domain/body.js`, texty v `cs.body`).
+
+- **Upozornění:** karta s upozorněním je v zobrazení vždy vidět a nelze ji skrýt. Říká, že jde o neověřený orientační obsah, ne o měření ani prognózu, a obsahuje bezpečnostní větu o 155/112. Celé zobrazení nese štítek „Testovací verze“.
+- **Systémy:** játra, mozek, srdce, střeva, spánek. Fáze systému se určuje podle délky **aktuální série** (`summarize().streak.days`); po relapsu se vrací na začátek. Každá fáze má kvalitativní, opatrně formulovaný text, úroveň opory (`general`, `limited`, `mixed`, `unverified`) a odkazy na zdroje (DOI). U odkazu, který revize četla jen podle abstraktu, aplikace uvádí „(prověřeno jen podle souhrnu)“. Žádné procento, hodnota ani odhad času obnovy.
+- **Avatar „plamen“:** SVG s úrovněmi jiskra (0), uhlík (1), plamen (7), stálý (30), jasný (90), maják (365 dní). Úroveň se řídí nejvyšším **odemčeným milníkem**, takže po relapsu neklesá (princip bez trestání, 4.2). Avatar má textovou alternativu.
+- **Zdroje:** `docs/timeline_review.md` (literatura, 12.16). Obsah odpovídá revizi: tam, kde zdroj tvrzení nepodporuje, je fáze označena `unverified` nebo `mixed` a tvrzení se neuvádí.
+- Obsah neprošel klinickou revizí (12.23).
+- **Hodinový režim prvních 48 hodin:** viz 4.6a. Bez zadaného času poslední sklenice zůstává Tělo denní, jak je popsáno výše.
+
+### 4.6a Hodinový režim Těla a uklouznutí s časem (TESTOVACÍ)
+
+**Záměr (vlastník):** aplikace má být především zábavná. První hodiny abstinence u silně pijících jsou nejtěžší a mají uživatele motivovat vydržet déle než hodiny: první hodiny ukazují ještě „destrukci“ a pomalou cestu zpět. Nejde jen o fakta, ale o emoce. Proto se prvních 48 hodin počítá po hodinách a po nich se přechází na denní průběh. Systémové notifikace zatím nejsou; hodinový průběh se projeví jen aktivnímu uživateli při otevření aplikace.
+
+- **Kotva = čas poslední sklenice** (`src/domain/anchor.js`). Odvozuje se jako **pozdější** z volitelného `profile.abstinence_started_at` (uživatel zadá v Těle, lze zpětně, nikdy do budoucnosti) a nejnovějšího `relapse_events[].occurred_at`. Uplynulý čas se počítá v milisekundách z okamžiků, takže ho neovlivňuje přechod letního času ani kalendářní den. Bez kotvy zůstává Tělo denní a nabízí zadání času.
+- **Kapitoly 0–48 h** (`src/domain/body-hours.js`, texty `cs.body.hours`): Žhavé uhlíky (0–6 h), Bouře (6–12 h), Dlouhá noc (12–24 h), Nejtěžší úsek (24–36 h), Obrat (36–48 h). Karta ukazuje kapitolu, scénu, uplynulý čas, odpočet do další kapitoly a ukazatel postupu z 48 hodin. Plamen začíná jako sotva žhnoucí uhlík, v kapitolách 2–4 se mihotá (animace se při `prefers-reduced-motion` vypíná) a v poslední se rozhořívá. Texty o plameni jsou obrazné; **žádná čísla o těle, žádné procento, žádný slib**. Tvrzení o načasování jsou obecná a podložená přehledovými studiemi přečtenými celé (Jesse et al. 2017, Bharadwaj & Kattimani 2013): drobné příznaky odvykání zhruba od 6. hodiny, záchvaty 6–48 h a většina z nich do 48 h, delirium obvykle 48–72 h. Texty výslovně říkají, že u uživatele to může být jinak.
+- **Bezpečnost je součástí hry:** do 72 hodin je vždy vidět pruh „třes, křeče, halucinace nebo zmatenost → 155/112“ s odkazem na dotazník rizikového dne a rámování „vydržet znamená i požádat o pomoc“. Trvalé upozornění karty Tělo zůstává. Kapitola „Nejtěžší úsek“ nikdy nevyzývá k vydržení o samotě.
+- **Malé mise** (voda, jídlo, dechy, říct to blízkému, odpočinek, mít po ruce 155/112, zapsat pocit): nepovinné, ukládají se jen lokálně v `metadata` (neexportují se) a nulují se s novou kotvou.
+- **Historie a „pocit“:** kapitoly se **odvozují** z kotvy, takže vždy odpovídají aktuálnímu času i zpětně. Volitelný zápis „Jak ti právě je?“ (nálada, pocit/příznak vlastními slovy, poznámka, čas zpětně do teď) se ukládá do nového úložiště `body_moments` (DB verze 2, export 1.3.0) a v Historii je v hodinové ose spolu s kapitolami aktuálního běhu a seznamem dřívějších běhů; zápis lze smazat.
+- **Po 48 hodinách** se Tělo vrací na denní fáze (`body.js`), ale dny se počítají od kotvy (`floor(hodiny/24)`). Pruh 155/112 trvá do 72 hodin.
+- **Uklouzl/a jsem (4.4b):** karta na Dnes zapíše `relapse_events` s časem, kdy se to skutečně stalo: před hodinou, 3 nebo 6 hodinami, v noci (kolem 2:00), nebo přesné datum a čas. Lze to zapsat až ráno. Čas v budoucnosti se odmítne (tolerance 60 s), čas dřívější než aktuální kotva zobrazí upozornění a vyžádá potvrzení. Kotva se tím posune na čas uklouznutí a plamen se znovu rozhoří; dřívější běh, jeho zápisy i získané milníky zůstávají, nic se netrestá. Série a úspěchy zůstávají **denní a beze změny** (varianta A, 4.2): událost relapsu se čte přes svůj místní den.
+- **Rozpor kotvy a série:** kotva je přesná na hodiny, série na dny. Rozdíl může být nejvýše den a je záměrný; hodinový režim řídí jen Tělo.
+
+### 4.4b Uklouznutí s časem
+
+Podrobnosti jsou v 4.6a. Událost relapsu je jediný zdroj pravdy o uklouznutí; check-in „Ne“ čas nemá a kotvu neposouvá (12.24).
+
+## 5. Shrnutí výpočtového modelu
+
+Kódová pravda pro první webovou verzi je `core.mjs`; podrobný kontrakt je v `SPEC_CORE.md`. Konstanty a stav doložení jsou evidovány v `model_constants.json`. Jádro je bez závislostí, čisté, deterministické a nic neukládá.
+
+### 5.1 Závazné jednotky a rovnice
+
+- Interní koncentrace: **g/L**; rychlost eliminace: **g/L/h**.
+- Ethanol v nápoji: `volume_ml × (abv_percent / 100) × 0.789 × count`, výsledkem jsou gramy ethanolu.
+- Watsonovo TBW v litrech:
+  - mužská rovnice: `2.447 − 0.09516 × age_years + 0.1074 × height_cm + 0.3362 × weight_kg`;
+  - ženská rovnice: `−2.097 + 0.1069 × height_cm + 0.2466 × weight_kg`.
+- Konvence B: odhad špičkové koncentrace `gramsAlcohol / tbwL`. Při popisu metody se uvádí použití vody v krvi 0.844 kg/L a algebraické vykrácení v tomto převodu; nesmí se zavádět další násobení/dělení do jiné části implementace. Rozhodnutí vlastníka produktu: jde o **záměrnou konvenci**. Zdroj (`BezALk365.txt`) uvádí `0,844 · A / TBW`, jádro tedy dává hodnoty o 18,5 % vyšší (u času do nuly o stejný podíl delší), tj. konzervativněji. Odchylka je zdokumentována v bodě 12.14; `core.mjs`, `SPEC_CORE.md` ani `core_test_cases.json` se nemění.
+- Eliminace: `max(0, BAC − β × elapsed_hours)`.
+- Výchozí `β = 0.15 g/L/h`, konfigurovatelný rozsah nejistoty `0.10–0.22 g/L/h`. Jde o modelový odhad, nikoli individuální měření.
+- Převod z g/L na promile se provádí **pouze** v `toPromile()` dělením `1.055`.
+- `hoursToZero`: BAC 0 → 0; kladný BAC a β 0 → `Infinity`; jinak `BAC / β`.
+- `recoveryFraction(tauDays, daysSince, rmax) = rmax × (1 − exp(−daysSince / tauDays))`, pouze pokud jsou parametry známé a platné. `tau` nebo `Rmax` null znamená výsledek null.
+
+### 5.2 Omezení, prezentace a důkazní stav
+
+- Číselný model BAC je informativní software odhad, ne měření ani rozhodovací pomůcka pro bezpečnost.
+- Watsonova rovnice podle aktuálního jádra přijímá pouze `male` a `female`; věk, výška a hmotnost musí projít validací. Při jiném uživatelském označení nebo chybějícím vstupu výpočet nelze provést; aplikace nesmí potichu dosadit kategorii ani tvrdit přesnost.
+- Koeficient věku −0.09516 a další Watsonovy rovnice jsou v podkladu uvedeny s částečným ověřením; před klinickým využitím je nutná kontrola primárního zdroje a rozsahu platnosti.
+- β je v podkladu částečně ověřeno (zdroj uveden v `model_constants.json`). Zobrazení musí objasnit variabilitu mezi lidmi.
+- Recovery matrix je návrh. Profilové faktory (věk, pohlaví, BMI, intenzita pití, jaterní onemocnění, kouření, spánek) mohou být koncepčně uvažovány jako modifikátory rychlosti `k` a stropu `Rmax`, ale jejich parametry nejsou doloženy: `tau`/`Rmax` zůstávají null do doplnění kvalitních zdrojů a nezávislé revize.
+- Dopaminová část může být pouze kvalitativní. Volkow ND et al. 2002 slouží výhradně jako horní mez tvrzení: nelze tvrdit rychlé zotavení D2 do čtyř měsíců. Rominger et al. 2012 je pouze kvalitativní, předběžná evidence, nikoli zdroj číselných parametrů.
+- Watsonova referenční práce uvedená v konstantách: Watson PE, Watson ID, Batt RD, *Am J Clin Nutr.* 1980;33(1):27–39. Citace je částečně ověřená; primární zdroj musí být před produkčním zdravotním tvrzením znovu zkontrolován.
+
+### 5.3 Explicitní vyloučení zdrojů
+
+**Výslovně a trvale vyloučené pro produkt i model:** Volkow 1996; MDPI *Life* 2026; citace Watson 1981 (jako zdroj i jako historická poznámka). Nezahrnovat do implementace, textů ani důkazního řetězce.
+
+Podíl vody v krvi 0,80 kg/kg a z něj odvozená hodnota 0,844 kg/L (0,80 × 1,055) jsou v `model_constants.json` vedeny jako uzamčená konvence modelu (`convention_locked`) bez připsaného zdroje. Nesmějí se v textech aplikace ani v dokumentaci připisovat Watsonovi 1981. Doložení této konvence je otevřený bod 12.15. Tato zmínka je pouze záznam rozhodnutí o vyloučení.
+
+## 6. Datový model a ukládání
+
+### 6.1 Stávající kontrakty
+
+Implementace se řídí existujícími soubory:
+- `profile.schema.json` — volitelný profil, historie, cíle, zdravotní údaje, nastavení a souhlas s disclaimerem;
+- `records.schema.json` — denní check-iny, dotazníky rizikového dne, relapsy a achievementy;
+- `bar.schema.json` — virtuální definice nápojů a záznamy;
+- `export.schema.json` — verzovaná exportní/importní obálka;
+- `sample_export.json` — pouze fiktivní příklad;
+- `README.md` — poznámky ke strukturám a mapování (v kostře PWA uloženo jako `docs/DATA_README.md`).
+
+Datové názvy v JSON zůstávají stabilní v angličtině (např. `daily_checkins`, `avatar_name`), texty pro uživatele jsou v češtině. Neznámé hodnoty zůstávají explicitně nevyplněné / `null`, kde to schéma umožňuje; nesmějí být interpretovány jako „ne“.
+
+### 6.2 Úložiště PWA
+
+- Závazná první implementace je **IndexedDB** přes tenkou vlastní vrstvu bez knihovny. Databáze `abstinence-local`, object stores podle `README.md` (`profile`, `daily_checkins`, `risk_day_questionnaires`, `relapse_events`, `achievements_unlocked`, `bar_drinks`, `bar_consumption_log`, `metadata`). Verze databáze se spravuje odděleně od verze exportu a migrace běží v `onupgradeneeded`.
+- `daily_checkins` má **unikátní** index na `date` (jeden check-in na kalendářní den, FR-03). `bar_consumption_log` má index na `drink_id`.
+- Vzhledem k citlivým datům aplikace neukládá profil ani check-iny do URL, analytiky, konzole, logů třetích stran ani vzdálených služeb. Service worker a jeho cache nikdy neobsahují uživatelská data.
+- Zápis musí probíhat přes jednu datovou vrstvu; UI nesmí samostatně vytvářet nevalidní částečné objekty. Datová vrstva před zápisem volá validaci podle schémat a bez nakonfigurované validace nezapisuje.
+- Před importem validovat celý dokument, verzi a checksum. Import i mazání dat probíhají v **jedné** IndexedDB transakci přes všechny stores; při chybě se transakce zruší a původní data zůstanou nedotčená.
+- Jedinečnost ID, vazby `drink_id`, časová pásma a data musí být kontrolovány při zápisu i importu (schéma je samo nevynutí, viz 12.19).
+- Export/import je uživatelem iniciovaná záloha, nikoli synchronizace. Export může obsahovat zvlášť citlivé informace; uživatel musí být upozorněn před uložením nebo sdílením souboru.
+- Mazání dat odstraní všechna aplikační data z IndexedDB. Aplikace nesmí slibovat bezpečné přepsání či forenzní vymazání média.
+- Aplikace požádá o trvalé úložiště (`navigator.storage.persist()`) a uživateli srozumitelně sdělí, že export je jediná záloha.
+
+### 6.3 Verze a migrace
+
+- Verze exportního schématu ve formátu `major.minor.patch` je nezávislá na verzi aplikace a verzi Android databáze.
+- Kompatibilní přidání volitelných polí lze provést jako minor, oprava bez datové změny jako patch, nekompatibilní změna struktury nebo významu jako major.
+- Každá migrace musí mít testy a zachovat původní export; nepodporovaná verze se nesmí tiše importovat.
+- Kontrolní součet SHA-256 se počítá nad RFC 8785 (JCS) kanonickým JSON po odebrání `checksum`. Kontroluje integritu, nikoli identitu odesílatele ani autenticitu.
+- **IndexedDB verze 2** přidává úložiště `body_moments` (jen přidání, existující data zůstávají; migrace je testována z databáze verze 1). Export 1.3.0 přidává volitelné `profile.abstinence_started_at` a volitelnou kolekci `records.body_moments`; exporty 1.0.0–1.2.0 se dál importují a chybějící kolekce se bere jako prázdná.
+
+## 7. Architektura a technologický stack
+
+### 7.1 Fáze 1 — web
+
+- Funkční PWA v čistém HTML/CSS/JavaScriptu s ES moduly; bez frameworku. Data v IndexedDB (6.2). Web app manifest a **service worker pouze pro předběžné uložení statických souborů aplikace (app shell)**; service worker nesmí cachovat ani zpracovávat uživatelská data.
+- `core.mjs` je jediným zdrojem pravdy pro výpočtovou logiku JavaScriptové verze. Výpočty zůstávají oddělené od UI, ukládání, lokalizace i herních pravidel.
+- Aplikační moduly volají čisté funkce přes tenkou vrstvu adaptéru; výpočetní jádro nečte DOM, čas zařízení, síť ani úložiště. Adaptér zpřístupní jen funkce, jejichž výstup je schválen pro UI (viz 12.11).
+- UI, úložiště, validace JSON schémat a export/import jsou samostatné části; nadměrné sdílení zodpovědností se nepřipouští.
+
+### 7.2 Fáze 2 — Android
+
+- Nativní aplikace v Kotlinu používá Room pro lokální trvalé uložení.
+- Výpočtové jádro se přenese do Kotlinu jako samostatná čistá implementace se stejnými názvy, jednotkami, validacemi a chováním null/Infinity.
+- `core_test_cases.json` je společným zdrojem referenčních případů pro JavaScript i Kotlin. Přenos musí prokázat shodu numerického chování v toleranci `1e-6` a projít doplňujícími okrajovými případy.
+- Room entity mapují profil, check-iny, dotazníky, relapsy, achievementy, nápoje, záznamy baru a případná metadata. Exportní obálka se sestavuje z úložiště; není samostatnou databázovou entitou.
+- PWA a Android zůstávají v první fázi oddělené lokální aplikace bez synchronizace.
+
+### 7.3 Hranice modulů
+
+Implementace má oddělit prezentační vrstvu, pravidla produktu, výpočtové jádro, validaci/datovou vrstvu, lokální úložiště, import/export a lokalizaci. Moduly profilu, check-inů, achievementů, virtuálního baru a rizikového dne mají komunikovat přes datovou vrstvu; nesmějí obcházet validaci ani zapisovat přímo do úložiště. Android port zachová tytéž funkční hranice v Kotlinu a Room.
+
+Datová schémata dodaná pro tuto práci jsou umístěna v kořeni adresáře artefaktů; implementace musí respektovat skutečné relativní cesty v repozitáři. Konkrétně `core/core.test.mjs` čte `../core_test_cases.json`, takže `core/` a `core_test_cases.json` zůstávají sourozenci, a `export.schema.json` odkazuje na `./profile.schema.json` (a další), takže schémata zůstávají ve stejné složce.
+
+## 8. Nefunkční požadavky
+
+### 8.1 Soukromí a bezpečnost dat
+
+- **NFR-01:** Fáze 1 nemá účty, cloudové API, analytické SDK, vzdálené zálohy ani telemetrii s uživatelským obsahem.
+- **NFR-02:** Citlivá data zůstávají lokálně. Export je ruční, uživatelem zahájený a doprovázený upozorněním na citlivost souboru.
+- **NFR-03:** Aplikace minimalizuje shromažďovaná data a nezobrazuje profilové zdravotní faktory, pokud k tomu není potřeba funkce.
+- **NFR-04:** Ověřit závislosti na externích zdrojích a síťová volání; požadovaný provozní tok nesmí odesílat osobní údaje.
+- **NFR-05:** Lokální uložení v prohlížeči (IndexedDB) není šifrováním dat a prohlížeč je může při nedostatku místa nebo po delší nečinnosti odstranit. Před vydáním zdokumentovat omezení pro sdílená zařízení, zálohy prohlížeče a ručně exportované soubory.
+
+### 8.2 Přístupnost a použitelnost
+
+- **NFR-06:** Klávesnicí ovladatelné rozhraní, viditelný fokus, popisky formulářů, chybové zprávy při poli a sémantické HTML.
+- **NFR-07:** Kontrast, škálování textu, dotykové cíle a stavové informace nesmějí spoléhat pouze na barvu; cílit na WCAG 2.2 AA jako produktový cíl, ověřit testy přístupnosti. Stav: automatizované kontroly (axe-core, pravidla WCAG 2.0–2.2 A/AA a best-practice) nad všemi šesti obrazovkami i nad stavy s formuláři a potvrzovacími panely nehlásí žádné porušení; ovládání dotazníku jen klávesnicí a odkaz „Přeskočit na obsah“ jsou testovány; při šířce 320 px a 200 % textu nevzniká vodorovné posouvání (reflow). Zbývá ruční ověření čtečkou obrazovky (VoiceOver/TalkBack) a kontrola na skutečných zařízeních.
+- **NFR-08:** Krátký každodenní check-in má být dosažitelný bez nutnosti vyplnit profil nebo řešit achievementy.
+- **NFR-09:** Jazyk nesmí být stigmatizující, trestající ani slibovat zdravotní výsledek.
+
+### 8.3 Offline a kompatibilita
+
+- **NFR-10:** Veškeré hlavní funkce nad načtenými aplikačními soubory pracují bez síťových požadavků a zápisy probíhají lokálně.
+- **NFR-11:** Service worker předem uloží statické soubory aplikace do verzované cache; po prvním úspěšném načtení aplikace funguje bez sítě. První spuštění vyžaduje připojení. Nová verze aplikace nahradí starou cache kontrolovaně (bez míchání souborů dvou verzí) a uživatel se o aktualizaci dozví. Trvalá dostupnost nad rámec chování prohlížeče (vyčištění dat webu, evikce) se neslibuje.
+- **NFR-12:** Testovat cílové mobilní a desktopové prohlížeče v aktuálně podporované matici, kterou tým před MVP zdokumentuje.
+- **NFR-13:** Android aplikace musí fungovat bez přihlášení a bez připojení; databáze Room je lokální.
+
+### 8.4 Lokalizace a formát
+
+- **NFR-14:** Čeština je první a výchozí jazyk. Veškerý text oddělit od pravidel a identifikátorů; připravit rozhraní pro další jazyky.
+- **NFR-15:** Data ukládat v kanonických strojových jednotkách podle schémat; preferované jednotky jsou pouze prezentační.
+- **NFR-16:** Desetinné oddělovače, datum, čas, časové pásmo a měna se zobrazují lokalizovaně. Export zůstává strojově stabilní.
+
+## 9. Testovací strategie
+
+### 9.1 Výpočtové jádro
+
+- Při každé změně spustit JavaScriptové testy `core.test.mjs` a všech šest případů z `core_test_cases.json`.
+- Kotlin port spouští přesně stejné vstupy a očekávané hodnoty ze společného `core_test_cases.json`; tolerance absolutní `1e-6` pro hodnoty popsané testovacím souborem.
+- Zachovat okrajové testy: záporné vstupy, neplatné ABV, neplatný věk, chybné pohlavní označení, nulové BAC, nulová β, nulové TBW a chybějící recovery parametry.
+- Každé číslo v rozhraní sledovat k funkci jádra nebo k výslovně zdokumentovanému neklinickému pravidlu. Žádná duplicitní implementace převodu na promile mimo `toPromile()`.
+
+### 9.2 Funkční a datové testy
+
+- Schéma: validní/invalidní profil, check-in, dotazník, relaps, achievement, virtuální položka a export.
+- Check-in: vytvoření, úprava, duplicitní datum, zpětné doplnění, nevyplněný den, přestupný rok, místní půlnoc a změna časového pásma.
+- Relaps: oba režimy, zachování historie a achievementů, deterministické nové počítadlo.
+- Bar: jednotky, ABV, počet, nulová cena, výpočet gramů a orientační úspory; záznam baru nikdy nemění check-in.
+- Import/export: checksum, poškozený soubor, neznámá verze, ID kolize, chybějící drink reference a atomické odmítnutí neplatných dat.
+- IndexedDB: vytvoření všech stores a indexů, `ConstraintError` při druhém check-inu téhož dne, rollback celé transakce při chybě uprostřed importu, smazání všech stores jednou transakcí, migrace `onupgradeneeded` a chování při `versionchange` ve více kartách.
+- Service worker: instalace a aktivace, načtení aplikace v režimu offline po prvním načtení, výměna cache při nové verzi, žádná cache uživatelských dat.
+- Soukromí: automatizovaný smoke test ověří, že základní provoz nevytváří odchozí požadavky s osobními daty.
+- Přístupnost: automatizované kontroly plus manuální klávesnicové a čtečkové ověření.
+- Rizikový dotazník: automatizované testy pravidel (monotónnost, „Nevím“ nikdy není „ne“, všechny úrovně, schéma záznamu) a browserový test všech výsledků jsou hotové pro testovací znění. Po schválení klinickým recenzentem je nutné je znovu projít s finálními otázkami a texty; před veřejným vydáním musí být logika schválena.
+
+### 9.3 Pravidla změn
+
+Jakákoli změna rovnice, konstanty, jednotky, datového schématu nebo významu uživatelského údaje vyžaduje aktualizaci dokumentace, společných testů a migrační strategie. Změna klinického textu vyžaduje revizi bezpečnosti a zdrojů.
+
+## 10. Plán fází a milníků
+
+### Fáze 0 — potvrzení kontraktů a bezpečnostního návrhu
+- Zmrazit MVP pravidla check-inů, výpočtu série, achievementů, časového pásma a relapsu.
+- Zkontrolovat skutečné cesty k podkladům, soulad JSON schémat, exportní checksum/JCS a chování zvoleného úložiště.
+- Uzavřít otevřený bod 12.15 (doložení konvence 0,80 kg/kg) a rozhodnout 12.11 (zda UI koncentrační odhad vůbec potřebuje). Bod 12.14 (faktor 0,844) je uzavřen jako záměrná konvence.
+- Klinická/adiktologická revize disclaimeru a návrhu dotazníku; do té doby bez automatického zdravotního doporučení.
+- Ověřit citace a reprodukovatelnost výpočtů; označit omezení Watsonovy rovnice.
+
+### Fáze 1 — PWA MVP
+- Implementovat kostru bez frameworku (IndexedDB, service worker pro app shell, manifest), profil, check-in, lokální historii, dvě nastavení relapsu, základní achievementy a virtuální bar.
+- Implementovat lokální export/import, mazání, validaci dat a ochranné texty.
+- Spustit testy jádra a testy soukromí, přístupnosti, offline chování a mobilního UI.
+- Nevydávat neověřenou timeline jako zdravotní obsah.
+
+### Fáze 2 — klinicky revidovaný bezpečnostní tok
+- Doplnit finální klinicky revidované otázky, prahy a české texty dotazníku rizikového dne.
+- Zajistit, že doporučení lékaře odpovídá schváleným pravidlům a že žádná větev nevyvozuje „bezpečné pokračovat bez pomoci“.
+- Zopakovat klinickou i technickou regresi před veřejným nasazením.
+
+### Fáze 3 — Android
+- Přenést moduly do Kotlinu, implementovat Room a migrace.
+- Portovat jádro a spustit sdílené referenční testy `core_test_cases.json` i okrajové případy.
+- Ověřit lokální export/import kompatibilní s PWA obálkou; bez synchronizace.
+
+### Fáze 4 — rozšíření
+- Vyhodnotit moduly zdravého jídla, vitaminů a sportovních bonusů, případně další personalizaci.
+- Každý nový modul má samostatný scope, datovou minimizaci, evidenční revizi, přístupnost a testovací sadu.
+
+## 11. Rizika a mitigace
+
+| Riziko | Dopad | Mitigace |
+|---|---|---|
+| Náhlé vysazení může být pro některé osoby zdravotně nebezpečné. | Vysoký; gamifikace by mohla podporovat nebezpečné jednání. | Výrazný, klinicky revidovaný disclaimer; doporučení odborné pomoci; žádný detox plán ani tvrzení o bezpečnosti; revize dotazníku před aktivací. |
+| Neověřené časové body obnovy v `timeline.json`. | Zavádějící zdravotní tvrzení a falešná očekávání. | Veřejné zdravotní texty nepublikovat bez individuální revize tvrzení; `source_status: unverified` respektovat; nulové číselné tau/Rmax. |
+| Watson a Widmark jsou populační odhady, ne osobní měření. | Falešná přesnost nebo nebezpečné rozhodnutí. | V MVP nezobrazovat jako nástroj pro řízení/bezpečnost; nepovinné vstupy; jasná omezení, validace a odborná kontrola. |
+| Koncentrační odhad z `core.mjs` je záměrně o 18,5 % vyšší než podle zdroje (12.14). | Nesprávná interpretace odhadu, falešná jistota nebo zbytečná obava. | BAC se v UI nezobrazuje, dokud není rozhodnuto o 12.11; adaptér jádro nezpřístupňuje; odchylka od zdroje je zdokumentována. |
+| Sexuální dimenze Watsonovy rovnice nepokrývá identitu všech uživatelů. | Vyloučení nebo chybný výpočet. | Umožnit `intersex`, `other`, `prefer_not_to_say` v profilu; rovnici nespouštět bez definovaného vstupu; vyřešit otevřenou otázku vhodného alternativního modelu. |
+| Zastaralé soubory aplikace v cache service workeru po vydání nové verze. | Uživatel běží na staré verzi nebo na směsi souborů dvou verzí. | Verzovaná cache, mazání starých cache při aktivaci, kontrolovaná aktualizace, test výměny cache. |
+| IndexedDB není šifrované a prohlížeč ho může odstranit (nedostatek místa, vyčištění dat webu, u některých prohlížečů i nečinnost). | Ztráta dat nebo expozice na sdíleném zařízení. | `navigator.storage.persist()`, jasné upozornění na zálohu exportem, zdokumentovaná omezení, test chování v cílových prohlížečích. |
+| Rozdíl v datech/časových pásmech mezi PWA a Androidem. | Nesprávné série a duplicitní check-iny. | Ukládat lokální kalendářní datum podle schématu, RFC 3339 pro události, specifikovat chování změny pásma a testovat přestupné dny. |
+| Úspory nebo virtuální alkohol působí jako skutečná spotřeba. | Nesprávná interpretace, stud nebo rizikové chování. | Oddělit virtuální bar od abstinenčního záznamu; vždy označit orientační a uživatelem zadané údaje. |
+
+## 12. Otevřené body a neověřené položky
+
+1. **Recovery `tau` a `Rmax`:** pro všechny systémy zůstávají null, dokud nejsou nalezeny a přezkoumány odpovídající zdroje. Profilové modifikátory rychlosti `k` a stropu `Rmax` jsou návrh, nikoli hotový model.
+2. **Primární zdroj Watson:** ověřit původní publikaci, definice, koeficienty, jednotky a populaci; aktuální podklad označuje stav jako částečně ověřený.
+3. **Dotazník rizikového dne (implementován v testovacím znění, 4.4a):** otázky, závažnost odpovědí, pravidla doporučení lékaře, eskalace a české kontakty (155, 112, 116 123 včetně ověření názvu a dostupnosti linky) musí posoudit lékař/adiktolog a právní/produktový recenzent. Do revize zůstává označení „testovací“ a bez revize se aplikace nesmí veřejně vydat jako ověřený bezpečnostní nástroj. Rozhodnutí o zpřísnění nebo uvolnění pravidel (zejména `advice` pro každého, kdo označí pravidelné pití) patří revizi. Verze otázek se ukládá v záznamu jako `questionnaire_version` (`test-1`; schéma exportu 1.2.0, 12.12).
+4. **Pohlaví mimo male/female:** vyřešit bezpečný postup, když profil obsahuje `intersex`, `other` nebo `prefer_not_to_say`, a zda je pro jiný validovaný výpočet dostupná vhodná rovnice. Do rozhodnutí nepřiřazovat odhad.
+5. **Název aplikace (uzavřeno):** Ember Pledge. Název je v manifestu, záhlaví, README a testech; ikony jsou zatím zástupné (12.7).
+6. **Právní a zdravotní disclaimer (testovací znění implementováno):** pracovní znění je v aplikaci označené jako testovací (4.5, `cs.disclaimer` v `src/i18n/cs.js`). Před veřejným vydáním je nutné finální české znění schválit lékařsky a právně, ověřit čísla (155, 112) a doplnit případné odborné kontakty a pravidla souhlasu; po změně textu zvážit, zda se má potvrzení vyžádat znovu (čas potvrzení je uložen, verze textu zatím ne). Schválení se nesmí tvářit jako provedené, dokud neproběhne.
+7. **Offline a instalace PWA:** ověřit chování service workeru (precache app shellu, aktualizace verze, instalace na Androidu a iOS) a hosting (HTTPS, hlavičky cache pro `sw.js` a `index.html`). Rozhodnutí použít service worker je uzavřeno, rozsah jeho cache nikoli.
+8. **Check-in série (uzavřeno):** pravidlo schváleno ve variantě A (viz 4.2): neabstinentní den = check-in `abstinent: false` nebo relapsová událost; nezapsané dny sérii nepřerušují a nejsou potvrzené; potvrzené dny se počítají odděleně. Výchozí režim `reset_streak` je potvrzen vlastníkem; profil jen s `settings` při první změně režimu (viz 4.2) zůstává implementačním předpokladem k potvrzení. Doplnění minulosti je v Historii implementováno bez limitu zpětně (budoucí dny nelze zapsat; odpověď se nepředvybírá) — implementační předpoklad k potvrzení, případný limit je změna jedné podmínky. Zobrazení nezapsaných dnů: v Historii jako „Bez záznamu“, v Dnes jako počet v rámci série. Aktuální datové schéma neobsahuje datum zahájení cíle; MVP nesmí takovou hodnotu tiše předpokládat.
+9. **Achievement katalog (rozhodnuto, zbývá potvrdit detaily):** milníky počítají jen potvrzené dny. Dny 1–14 každý den, dále 16., 18., 20., 23., 26. a 29. potvrzený den. Kalendářní milníky se počítají od prvního potvrzeného dne po kalendářních měsících: první (`month-1`) uzavírá první měsíc (28–31 dní), dále za rok 3 milníky v první půlce a 2 ve druhé, poslední vždy uzavírá rok (365 dní). Návrh měsíců k potvrzení: 1, 3, 6 | 9, 12, a stejně každý další rok (13, 15, 18 | 21, 24 …); implementace generuje 10 let. Klíč `achievements_unlocked` je `id` (jedno odemčení na milník; složený klíč z README se nepoužije). Texty musí být neutrální (od prvního zapsaného dne, ne „měsíce bez alkoholu“); nesmí přebírat neověřená tvrzení z timeline. Podmínka kalendářních milníků viz 12.22 (90 % potvrzených dnů, čeká na potvrzení).
+10. **Úložiště PWA:** IndexedDB je zvoleno (6.2). Ověřit kvótu, `navigator.storage.persist()`, chování při evikci (zejména Safari/iOS), chování při `versionchange` ve více kartách a migrace v `onupgradeneeded`.
+11. **Model BAC ve vlastním UI (rozhodnuto: připravit, nezobrazovat):** odhad koncentrace se implementuje až po klinické revizi. Do té doby je jádro za vypínačem `BAC_UI_ENABLED = false` v `src/core-adapter.js` a v aplikaci (karta ve Virtuálním baru) je uživateli sděleno, že se čeká na klinickou revizi; nezobrazuje se žádné číslo. Před zapnutím je nutné vyřešit 12.4 (pohlaví mimo male/female), samostatnou revizi uživatelského rizika a doplnit formulář profilu (12.21). Odhad se nikdy nepoužívá k posouzení způsobilosti či bezpečnosti.
+12. **Měna a jednotky (měna rozhodnuta):** volitelné `settings.currency` jako kód ISO 4217 (vzor `^[A-Z]{3}$`), výchozí CZK při nepřítomnosti. Přidáno do `profile.schema.json` jako minor verze schématu exportu 1.1.0; exporty 1.0.0 se dál importují. **Jednotky (uzavřeno):** volba metric/imperial je v Nastavení, přepočet se uplatní okamžitě a data zůstávají kg/cm/ml. Schéma exportu 1.2.0 přidalo volitelné `questionnaire_version` u záznamů dotazníku (testovací znění `test-1`); exporty 1.0.0 a 1.1.0 se dál importují. Otevřené zůstává zaokrouhlování částek.
+13. **Klinické tvrzení versus disclaimer:** určit, kdo je vlastníkem průběžné revize zdravotního obsahu a jak se verzují zdroje a schválení.
+14. **Faktor 0,844 v `widmarkPeakGPerL` (uzavřeno: záměrná konvence):** `core.mjs` počítá `gramsAlcohol / tbwL`. Zdroj (`BezALk365.txt` §3: `r_g/L = TBW / (0,844 · m)`, tedy `C = 0,844 · A / TBW`) i kontrolní případ v MRD v0.1 (40 g, muž, 80 kg, 180 cm, 35 let → 0,7445 g/L, 4,96 h) dávají hodnotu o faktor 0,844 nižší; jádro vrací pro týž případ 0,8821 g/L a 5,88 h, tedy o 18,5 % víc. Rozhodnutí vlastníka produktu: jádro zůstává, jde o konzervativnější odhad (vyšší koncentrace, delší čas do nuly). Důsledky, které platí dál: (a) `SPEC_CORE.md` a `core_test_cases.json` se nemění a Kotlin port musí reprodukovat jádro, nikoli zdroj; (b) texty aplikace nesmějí tvrdit shodu se zdrojem ani s Widmarkovou rovnicí; (c) tři případy `widmark_*` v `core_test_cases.json` dosazují `r × hmotnost` (Widmarkův distribuční faktor vztažený ke krvi) jako `tbwL`, což není totéž co TBW u případů `watson_*`: jsou to testy aritmetiky funkce, nikoli důkaz správnosti modelu; (d) zdroj uvádí β v ‰/h (model používá g/L/h) a rozsah 0,10–0,20 pro běžné konzumenty, kdežto `model_constants.json` má 0,10–0,22. Zobrazení koncentračního odhadu uživateli řeší bod 12.11.
+15. **Doložení konvence 0,80 kg/kg a 0,844 kg/L:** `model_constants.json` je vede jako `convention_locked` bez zdroje a hustotu ethanolu 0,789 g/mL jako `unverified: source needed`. Doplnit zdroj nebo odůvodnění před jakýmkoli klinickým použitím; nepřipisovat Watsonovi 1981 (5.3).
+16. **Datová kvalita `timeline.json`:** (a) `source_file` je `365dbez_alk_den_po_dni.txt`, v projektu je `Bez_Alkace_Den_po_dni.txt`; (b) pole `sources[]` u záznamů d019, d023, d030, m07 a y4 je useknuté na tečce za „et al.“ a v „51Cr-EDTA“, takže nejsou použitelné jako citace; (c) `warning_flags` vznikly podle klíčových slov a nelze je použít jako bezpečnostní filtr (m06 je označen kvůli „záchvatům fibrilace síní“, h006 a h015 popisující odvykací okno označeny nejsou); (d) `source_status` ve `timeline.schema.json` připouští pouze `unverified`, schéma tedy nezachytí stav revize; (e) texty m04, m09, m12 a y1 tvrdí nárůst nebo upregulaci D2 receptorů v konkrétních obdobích, což naráží na zarážku z 5.2 (Volkow 2002); (f) pořadí `entries` není chronologické (h001, d001, m01, y1, pak h002 …), aplikace musí řadit podle `offset_hours`. **Stav (2026-12-09):** literatura je zrevidována (`docs/timeline_review.md`); body (a), (b), (c), (e) a (f) mají navržené opravy v `docs/timeline_review.json`, (d) čeká na rozšíření schématu. `timeline.json` nebyl přepsán a všechny jeho záznamy zůstávají `unverified`, dokud se overlay nesloučí. Revize je částečná: hodinové a odvykací záznamy, EtG, CDT, PEth, MCV a tvrzení o kostech, nervech, hormonech a imunitě nebyly ověřeny.
+17. **Chybějící podklad (uzavřeno):** `timeline_import_report.md` v projektu není; jeho roli přebírá `docs/timeline_review.md`.
+18. **Položky z MRD v0.1, které tento MRD nepřebírá:** kalorie (7,1 kcal/g), definice standardního drinku (WHO 10 g, NIAAA 14 g, ČR 16 g), metoda relapsu „částečný návrat“ (nahrazena `log_lapse`), stav systémů těla z matice obnovy. Potvrdit, že jde o záměrné vypuštění z MVP.
+19. **Mezery schématu oproti MRD:** `drinking_history[]` má všech pět polí povinných, takže nelze uložit položku bez ceny (FR-02 říká dobrovolně); `health_factors.sleep` není nullable, a `sample_export.json` proto používá řetězec `not_provided` místo `null` (6.1); schémata nevynutí unikátní `date` check-inu, referenční integritu `drink_id` ani unikátní ID achievementu, to musí hlídat datová vrstva (6.2). Obálka exportu vyžaduje člen `profile`, ale profil je volitelný; `src/data/export.js` proto bez profilu exportuje `{}` a při importu se uloží prázdný profil. Potvrdit, nebo zavést nullable `profile` v další minor verzi schématu.
+20. **Množství při uklouznutí a zpomalení postupu:** neabstinentní den nezapočítává body, ale aplikace zatím neumí rozlišit sklenku od většího množství a číselné zpomalení dalšího postupu nemá žádný podložený model (`tau` a `Rmax` jsou null, viz 12.1; vymýšlet čísla je zakázáno). Případné nepovinné pole s množstvím u relapsu (např. hrubé kategorie, nikoli přesný odhad) vyžaduje novou minor verzi `records.schema.json` a `export.schema.json`, rozhodnutí vlastníka a klinickou revizi tónu. Do té doby: bez zpomalení, bez penalizace.
+21. **Úprava profilu v UI (implementováno, k potvrzení):** formulář profilu je v Profil a nastavení (4.1). K potvrzení: (a) formulář profilu `settings` nevytváří ani nemění (jednotky jsou v Nastavení); (b) horní meze překlepů hmotnost ≤ 500 kg a výška ≤ 300 cm jsou jen ochrana ve formuláři, schéma je nemá; (c) řádek „obvyklé pití“ se uloží jen kompletní (schéma vyžaduje všech pět polí, 12.19); (d) volba jednotek se řídí Nastavením (12.12); (e) pohlaví `intersex`/`other`/`prefer_not_to_say` se ukládá, ale blokuje budoucí BAC (12.4). Měna zůstává v nastavení Virtuálního baru.
+22. **Podmínka kalendářních milníků (doporučení implementováno, čeká na potvrzení vlastníka):** vlastník rozhodl, že kalendářní milníky lze získat jen při garantovaném postupu a za nic jiného se neodměňují; přesné pravidlo přenechal na doporučení. Implementováno: období se počítá od začátku aktuálního souvislého běhu (první potvrzený den, po neabstinentním dni den po něm) a milník se odemkne, když kalendářní doba uplynula a potvrzených dnů v ní je alespoň 90 % (`MIN_CONFIRMED_SHARE` v `src/domain/achievements.js`, zaokrouhleno nahoru). Důsledek k potvrzení: po neabstinentním dni se kalendářní počítání začíná znovu od dne následujícího, takže další kalendářní milníky lze získat až po novém uplynutí doby; již odemčené zůstávají vždy. Neodemčený milník s uplynulou dobou se v Úspěších zobrazí jen jako neutrální poznámka. Texty zůstávají „od prvního zapsaného dne“, ne „bez alkoholu“.
+
+23. **Obsah vrstvy Tělo (implementováno v testovacím znění, 4.6):** texty, úrovně opory a odkazy neprošly klinickou revizí. K rozhodnutí: (a) zda zobrazovat odkazy na zdroje uživateli; (b) zda ponechat fáze s úrovní `unverified` (játra za 3 měsíce, střeva po 90 dnech); (c) zda se do aplikace dostane něco z `timeline_review.json` (zatím ne). Revize literatury je částečná (12.16).
+24. **Hodinový režim Těla (implementováno v testovacím znění, 4.6a):** k potvrzení: (a) hranice 48 hodin pro hodinový režim a 72 hodin pro pruh 155/112; (b) názvy a hranice kapitol (6, 12, 24, 36 h) jsou herní členění, ne klinické; texty a obecná tvrzení o načasování musí projít klinickou revizí (12.3); (c) check-in „Ne“ nemá čas a kotvu neposouvá, uživatel musí použít „Uklouzl/a jsem“ (možné doplnit dotaz na čas u odpovědi „Ne“); (d) relapsy dovezené před verzí 1.3.0 mají čas jen tak, jak byl zapsán, a posouvají kotvu; (e) mise a odpočet jsou lokální a bez notifikací, které jsou odložené; (f) zápisy `body_moments` se při uklouznutí nepřesouvají, patří běhu podle svého času.
+
+## 13. Akceptační kritéria MVP
+
+MVP je přijatelné k vydání pouze při splnění všech kritérií:
+
+1. PWA je implementována v čistém HTML/CSS/JavaScriptu s ES moduly; nepoužívá framework. Data ukládá do IndexedDB; service worker cachuje pouze statické soubory aplikace.
+2. Všechna data zůstávají lokálně; není účet, cloudová služba, synchronizace ani analytické odesílání osobních dat.
+3. Profil je volitelný; uživatel může vytvořit, upravit a smazat svůj profil a může používat aplikaci bez zdravotních údajů.
+4. Denní check-in validuje denní datum, abstinenci, náladu a příznaky podle schématu, nepovolí nechtěné duplicity a neoznačuje chybějící den jako abstinentní.
+5. Oba režimy relapsu lze přepnout; jejich chování je zdokumentované a otestované; relaps nemaže historii ani získané odměny.
+6. Achievementy mají viditelná deterministická pravidla, nejsou klinickými tvrzeními a nezakládají se na časové ose s neověřenými tvrzeními.
+7. Virtuální bar vypočítá přesně definované gramy a orientační úspory, zřetelně je označí jako virtuální a neovlivní check-in skutečné abstinence.
+8. Veřejné vydání: automatické doporučení dotazníku rizikového dne smí být zapnuté jen s doloženou klinickou revizí otázek, prahů, textů a bezpečnostního toku. Testovací sestavení (4.4a) obsahuje neschválené testovací znění označené jako testovací.
+9. Výpočty z `core.mjs` odpovídají `SPEC_CORE.md`; interní koncentrace a rychlosti používají g/L a g/L/h; dělení 1.055 se provádí pouze v `toPromile()`; beta výchozí 0.15 a rozsah 0.10–0.22; recovery parametry neznámé zůstávají null. Koncentrační odhad se v UI nezobrazuje, dokud není rozhodnuto o bodu 12.11; odchylka od zdroje o faktor 0,844 je zdokumentována v bodě 12.14.
+10. Nezobrazují se neodůvodněné číselné křivky dopaminu ani číselné tau/Rmax; Volkow 2002 není používán jinak než jako horní mez uvedená výše.
+11. Šest případů `core_test_cases.json` i okrajové případy `core.test.mjs` projdou v JS; Kotlin port bude při své fázi používat stejný JSON a toleranci `1e-6`.
+12. Export odpovídá `export.schema.json`; import ověří verzi, schéma a checksum; neplatný import nezmění stávající data; mazání dat funguje po potvrzení.
+13. Čeština je kompletní pro hlavní toky; základní formuláře jsou ovladatelné klávesnicí, čitelné při zvětšení a používají sémantické popisky a přístupné stavové zprávy.
+14. Po prvním úspěšném načtení aplikace funguje bez sítě (ověřeno v režimu offline). První spuštění bez sítě a zachování dat po vyčištění dat webu se neslibují a jsou zdokumentovány.
+15. Klinický disclaimer je viditelný, právně a zdravotně revidovaný a uživateli srozumitelný; výpočty ani upozornění nejsou prezentovány jako diagnóza, lékařská rada či test způsobilosti.
+
+## 14. Podklady a zdroje pravdy
+
+Tento MRD vychází z existujících artefaktů v kořeni dodaného adresáře: `model_constants.json`, `core_test_cases.json`, `timeline.schema.json`, `timeline.json`, `core.mjs`, `core.test.mjs`, `SPEC_CORE.md`, `profile.schema.json`, `records.schema.json`, `bar.schema.json`, `export.schema.json`, `sample_export.json` a `README.md`. Zdrojové texty časové osy a výpočtů jsou `Bez_Alkace_Den_po_dni.txt` a `BezALk365.txt`. `timeline_import_report.md`, který měl sloužit jako kontrolní záznam importu časové osy, v projektu není (12.17); stav `unverified` je nutné respektovat i bez něj. Dokument `MRD v0.1` je starší návrh; při rozporu platí tento dokument.
+
+Při implementačním rozporu mají přednost uzamčená produktová rozhodnutí v tomto MRD pro stack, lokální provoz, jednotky a limity zdrojů; pro výpočtové chování JavaScriptu je zdrojem pravdy `core.mjs` a `SPEC_CORE.md`; pro datový tvar příslušné JSON schéma. Rozpor nebo změna kteréhokoli kontraktu se musí zapsat do verzované specifikace a testů, nikoli řešit skrytou odchylkou v UI.
+
+## Příloha A — Záznam revize
+
+Změny proti předchozímu znění MRD.md (číslo verze nezměněno, čeká na schválení):
+
+| Místo | Změna | Důvod |
+|---|---|---|
+| 6.2, 7.1, 8.3 (NFR-11), 13.1, 13.14, 12.7, 12.10, 10, 11 | Stack změněn z `localStorage` bez service workeru na IndexedDB + service worker (app shell) + manifest. | Rozhodnutí uživatele; původní znění odporovalo README (návrh IndexedDB), MRD v0.1, FR-14 (atomický import není v `localStorage` možný) i samotnému pojmu PWA (NFR-11 vylučoval offline). |
+| FR-03, 6.2 | Unikátní index `date` pro check-iny. README uváděl „neunikátní“. | FR-03 žádá jeden záznam na den. |
+| FR-14 | Atomicita upřesněna: jedna IndexedDB transakce. | Odpovídá zvolenému úložišti. |
+| 5.1, 5.3, 7.1, 9.2, 11, 12.14, 12.15, 13.9 | Faktor 0,844: rozhodnutí vlastníka, že jádro zůstává jako záměrná konvence (12.14 uzavřen); BAC se v UI dál nezobrazuje do rozhodnutí 12.11. Opraven údaj „0.80 g/L“ na kg/kg; vyloučena citace Watson 1981, nikoli konvence 0,80 kg/kg. | Ověřeno výpočtem: jádro je o 18,5 % výše než zdroj a kontrolní případ z v0.1. |
+| 12.8, 12.9, 12.12, 12.16–12.19 | Doplněny nově zjištěné nesrovnalosti (relaps vs. check-in, katalog achievementů, měna ve schématu, vady `timeline.json`, chybějící podklad, vypuštěné položky v0.1, mezery schémat). | Křížová kontrola dokumentů a schémat. |
+| 4.2, 12.8, 12.20 | Uzamčeno pravidlo série a potvrzených dnů (varianta A), definice neabstinentního dne, bod za neabstinentní den nepřiznán; 12.8 uzavřen, nový bod 12.20. | Rozhodnutí uživatele; implementace `src/domain/streak.js` s testy. |
+| 4.2, 12.8 | Zobrazení Dnes (check-in, série, přepínač režimu) implementováno; výchozí `relapse_mode` = `reset_streak`, profil jen s `settings` při první změně režimu. | Implementace `src/ui/today.js`, `src/domain/today.js`; předpoklady k potvrzení v 12.8. |
+| 4.2, 6.2, 12.8, 12.21 | Implementována Historie (měsíční přehled, filtr, úprava a doplnění dnů), záloha/obnova/smazání dat v UI a stav trvalého úložiště; doplnění minulosti bez limitu zpětně; nový bod 12.21. | Implementace `src/ui/history.js`, `src/ui/settings.js`; předpoklady k potvrzení v 12.8. |
+| 4.3, 12.9, 12.22 | Schválen katalog milníků (dny, kalendářní měsíce a roky), implementováno `src/domain/achievements.js`, zobrazení Úspěchy a odemykání po uložení check-inu; nový bod 12.22. | Rozhodnutí vlastníka; detaily měsíců a podmínka kalendářních milníků k potvrzení. |
+| 6.3, 12.12 | Přidáno `settings.currency` (ISO 4217, výchozí CZK), schéma exportu 1.1.0, import 1.0.0 zůstává podporován. | Rozhodnutí vlastníka o měně. |
+| 12.11, 12.4 | BAC: připravit za vypínačem, v aplikaci oznámit čekání na klinickou revizi (karta ve Virtuálním baru). | Rozhodnutí vlastníka. |
+| 4.4, FR-10, FR-11, 12.12 | Implementován Virtuální bar (`src/domain/bar.js`, `src/ui/bar.js`): dlaždice nápojů, virtuální porce, všechna období jako v originále, peníze v nastavené měně, 7denní graf, úprava nápojů a měny; kombinace s kartou čekání na BAC. | Rozhodnutí vlastníka (období jako v originále, výchozí nápoje, měna); originální počítadlo použito jen jako koncept. |
+| 4.3, 12.22 | Podmínka kalendářních milníků: nový souvislý běh po neabstinentním dni a nejméně 90 % potvrzených dnů v období. | Vlastník zadal „jen při garantovaném postupu“ a pravidlo přenechal na doporučení; čeká na potvrzení 90 % a důsledku restartu. |
+| 4.5, 4.1, 12.6, 12.21 | Implementováno testovací znění upozornění (štítek „Testovací verze“, nezamykající karta, uložení času potvrzení) a formulář profilu s odstraněním osobních údajů (`src/domain/profile.js`, `src/ui/profile.js`, `src/ui/disclaimer.js`). | Zadání vlastníka: navrhnout disclaimer jako testovací verzi a pokračovat; finální znění čeká na revizi (12.6). |
+| 4.4a, FR-08, FR-09, 12.3, FR-07 | Implementován dotazník rizikového dne v testovacím znění (16 otázek, pravidla `urgent`/`contact`/`advice`/`none`, historie, nabídka ve dnech 1–3 a dva přepínače upozornění v Nastavení; `src/domain/risk.js`, `src/ui/risk.js`). | Zadání vlastníka: kompletní dotazník podle původního návrhu s upozorněním, že je orientační. Uvolnění logiky před revizí je jeho rozhodnutí, revize před veřejným vydáním zůstává povinná. |
+| FR-07, 4.1, 4.4a | Hranice série (`streak_enabled`, `threshold_days`) s neutrální informací na Dnes, zobrazení jména avatara na Dnes, smazání jednotlivého záznamu dotazníku. | Dokončení FR-07 a zbytků po dotazníku; pokračování bez dalších rozhodnutí. |
+| NFR-06, NFR-07, 9.2 | Audit přístupnosti: opraveno pořadí nadpisů u karty upozornění (h2 místo h3) a vodorovné přetékání při 320 px a 200 % textu (historie, nastavení); do balíku přidány browserové testy včetně axe (`tests/browser`, `npm run test:browser`). | Pokračování po dotazníku; ruční test čtečkou zůstává otevřený. |
+| 14 | Uvedeny zdrojové TXT, chybějící `timeline_import_report.md`, nadřazenost tohoto dokumentu nad `MRD v0.1`. | Odstranění odkazu na neexistující soubor. |
+| 7.3 | Doplněna závislost relativních cest (`core/` ↔ `core_test_cases.json`, schémata vedle sebe). | Test jádra čte `../core_test_cases.json`. |
+| 4.1, 12.5, 12.12 | Uzavřeno: název Ember Pledge; jednotky metric/imperial v Nastavení s okamžitým přepočtem (`src/domain/units.js`); schéma exportu 1.2.0 s `questionnaire_version`. | Rozhodnutí vlastníka. |
+| 4.6, 12.23 | Nová vrstva Tělo (kvalitativní fáze pěti systémů, neověřený obsah s trvalým upozorněním) a avatar „plamen“; odstraněn prázdný `placeholder()` z `views.js`. | Rozhodnutí vlastníka; blokace `tau`/`Rmax` obejita bez čísel. |
+| 4.5, 12.16, 12.17 | Revize literatury `timeline.json`: `docs/timeline_review.md`, `docs/timeline_review.json`, `docs/timeline_review.schema.json`; `timeline.json` nepřepsán. | Rozhodnutí vlastníka („proveďme revizi“); revize částečná. |
+| 12.21 | Opraveno znění bodu (a), (d): formulář profilu nevytváří `settings`; jednotky řídí Nastavení. | Soulad s implementací. |
+| 4.6a, 4.4b, 4.4a, 6.3, 12.24 | Hodinový režim Těla pro prvních 48 hodin (kapitoly, odpočet, plamen, mise, pruh 155/112 do 72 h), kotva = čas poslední sklenice, „Uklouzl/a jsem“ se zpětným časem, hodinová osa v Historii; schéma exportu 1.3.0 (`abstinence_started_at`, `body_moments`), IndexedDB verze 2. | Zadání vlastníka (hodinová progrese, herní a emoční smysl, noční uklouznutí hlášené ráno); prahy 48 h, historie „odvozené kapitoly + volitelný pocit“ a okamžitá implementace potvrzeny. Načasování ověřeno přehledovými studiemi (Jesse 2017, Bharadwaj & Kattimani 2013). |
+
+Ověřeno beze změny: 10 testů jádra projde, `sample_export.json` odpovídá schématům a jeho SHA-256 (JCS) souhlasí, beta a konstanty v MRD odpovídají `model_constants.json`, nastavení `relapse_mode` a `sex` odpovídají schématu.

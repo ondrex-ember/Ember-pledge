@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/timeline_review.schema.json",
+  "title": "Timeline review overlay",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "reviews",
+    "review_date",
+    "reviewer_note",
+    "global_fixes",
+    "references",
+    "entries",
+    "recovery_systems"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "reviews": {
+      "type": "string"
+    },
+    "review_date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "reviewer_note": {
+      "type": "string"
+    },
+    "global_fixes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "action"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "references": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "citation",
+          "doi",
+          "read_in_full"
+        ],
+        "properties": {
+          "citation": {
+            "type": "string"
+          },
+          "doi": {
+            "type": "string",
+            "pattern": "^10\\."
+          },
+          "read_in_full": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "status",
+          "review_note",
+          "references",
+          "safety_flags"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^(h\\d{3}|d\\d{3}|m\\d{2}|y\\d)$"
+          },
+          "status": {
+            "enum": [
+              "unverified",
+              "partially_verified",
+              "corrected",
+              "not_supported",
+              "hedged"
+            ]
+          },
+          "review_note": {
+            "type": "string",
+            "minLength": 1
+          },
+          "replacement_text_cs": {
+            "type": "string",
+            "minLength": 1
+          },
+          "references": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "safety_flags": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "withdrawal_window"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "recovery_systems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "index",
+          "heading",
+          "status",
+          "review_note"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "heading": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "unverified",
+              "partially_verified",
+              "corrected",
+              "not_supported",
+              "hedged"
+            ]
+          },
+          "review_note": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

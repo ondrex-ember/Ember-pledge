@@ -1,0 +1,62 @@
+# Datové schéma lokální aplikace
+
+Všechna data zůstávají v zařízení; tato sada neurčuje cloud, účet ani synchronizační protokol. JSON používá anglické názvy polí a identifikátorů, uživatelské popisy schémat jsou česky.
+
+## Entity
+
+- `profile.schema.json` – volitelný profil, historie užívání, cíle abstinence, uživatelsky zadané zdravotní faktory, nastavení a souhlas s časem přijetí disclaimeru.
+- `records.schema.json` – denní check-iny, dotazníky rizikového dne s informačním výstupem doporučení lékaře, události relapsu a odemčené achievementy. Nejde o lékařskou radu ani diagnózu.
+- `bar.schema.json` – definice nápojů a virtuální záznamy. `grams_alcohol_virtual = count × volume_ml × abv_percent / 100 × 0.789`; `money_saved = count × price`. Jde o odvozené, orientační hodnoty, nikoli měření skutečné konzumace či ověřené úspory.
+- `export.schema.json` – verzovaná obálka zálohy/importu s profilem, záznamy, barem a kontrolou SHA-256. Kontrolní součet SHA-256 se počítá nad RFC 8785 (JCS) kanonickým JSON po vynechání položky `checksum`; jde o kontrolu integrity, nikoli podpis ani ověření původu.
+- `sample_export.json` – fiktivní demonstrační export; není skutečnými osobními údaji.
+
+## Návrh IndexedDB
+
+Doporučená databáze `abstinence-local`, verze databáze spravovaná odděleně od verze exportu. Object stores:
+
+| Store | Key | Obsah |
+|---|---|---|
+| `profile` | klíč `current` (explicitní klíč při `put`) | Jeden profil dle `profile.schema.json`. |
+| `daily_checkins` | `id` | Denní check-in; `date` musí být **unikátní** index (jeden check-in na den, MRD FR-03). |
+| `risk_day_questionnaires` | `id` | Záznamy dotazníků rizikového dne. |
+| `relapse_events` | `id` | Záznamy relapsů. |
+| `achievements_unlocked` | `id` (výchozí návrh, k potvrzení: MRD 12.9) | Identifikátor achievementu a čas odemčení; složený klíč `[id, unlocked_at]` by dovolil opakované odemykání téhož achievementu. |
+| `bar_drinks` | `id` | Vlastní definice nápojů. |
+| `bar_consumption_log` | `id` | Virtuální historie; `drink_id` indexovat pro vazbu na definici nápoje. |
+| `metadata` | `key` | Volitelná lokální metadata aplikace a verze migrace; nepatří do profilu. |
+
+Více-store zápisy při importu provádět v jedné IndexedDB transakci. Kontrolovat jedinečnost ID, vazbu `drink_id`, verzi a checksum. Export skládat do obálky uvedené ve schématu.
+
+## Android / Room
+
+Mapujte stores na samostatné `@Entity` třídy: `ProfileEntity` (stálý klíč `current`), `DailyCheckinEntity`, `RiskDayQuestionnaireEntity`, `RelapseEventEntity`, `AchievementEntity`, `BarDrinkEntity`, `BarConsumptionEntity` a případně `MetadataEntity`. Vnořené seznamy (`drinking_history`, odpovědi, příznaky, cíle) ukládejte přes TypeConverter do JSON nebo normalizovaných tabulek; zachovejte ID, datum/čas, enum hodnoty a null jako „neuvedeno“. `drink_id` může být cizí klíč na `BarDrinkEntity`. Exportní obálku sestavujte z Room entit, nepovažujte ji za samostatnou databázovou entitu.
+
+## Verze a migrace
+
+`schema_version` exportu je semver `major.minor.patch` a nezávisí na verzi IndexedDB/Room databáze ani aplikace. Před importem ověřte schéma a checksum; starší export migrujte explicitní, testovanou migrací. Kompatibilní přidání volitelných polí lze vydat jako minor, opravy bez změny datového kontraktu jako patch; nekompatibilní změna struktury nebo významu vyžaduje major. Nikdy nepřepisujte původní zálohu; import dokončete atomicky a při chybě obnovte původní lokální data.
+
+
+## Změna 1.1.0 (schéma exportu)
+
+- `profile.settings.currency` (volitelné, ISO 4217, např. `CZK`). Pokud chybí, aplikace použije CZK.
+- Exporty verze 1.0.0 se nadále importují beze změny; aplikace vytváří exporty verze 1.1.0.
+- `achievements_unlocked` má klíč `id`; ID milníků jsou `days-N` (N-tý potvrzený den) a `month-N` (N kalendářních měsíců od prvního potvrzeného dne).
+
+
+## Změna 1.2.0 (schéma exportu)
+
+- `risk_day_questionnaires[].questionnaire_version` (volitelné, neprázdný řetězec): verze znění a pravidel dotazníku, podle kterých byl záznam vytvořen. Testovací znění má `test-1`. Starší záznamy pole nemají.
+- Exporty verzí 1.0.0 a 1.1.0 se nadále importují beze změny; aplikace od 1.3.0 vytváří exporty verze 1.3.0 (viz níže). Exporty 1.2.0 se importují také.
+
+## Změna 1.3.0 (schéma exportu)
+
+- `profile.abstinence_started_at` (volitelné, RFC 3339 date-time): čas poslední sklenice zadaný uživatelem; kotva hodinového průběhu v záložce Tělo. Kotva je pozdější z tohoto času a nejnovějšího `relapse_events[].occurred_at`.
+- `records.body_moments` (volitelná kolekce): zápisy „pocit“ s `id`, `occurred_at`, volitelně `mood` (1–5 nebo null), `symptoms` (`name`, `severity` 1–5) a `notes`. V importu starším než 1.3.0 chybí a bere se jako prázdná.
+- Exporty verzí 1.0.0 až 1.2.0 se nadále importují beze změny. Novější minor (např. 1.4.0) a jiný major se odmítají.
+- IndexedDB `abstinence-local` má od této verze verzi 2 (přibylo úložiště `body_moments`); data starší databáze zůstávají při otevření zachována.
+
+## Poznámky k jednotkám a vrstvě Tělo
+
+- Data se ukládají vždy v kg, cm a ml. Volba `unit_preference` (`metric` / `imperial`) ovlivňuje jen zobrazení a zadání (`src/domain/units.js`); export proto na jednotkách nezávisí.
+- Vrstva Tělo (`src/domain/body.js`, hodinový režim `src/domain/body-hours.js`) ukládá jen volitelné zápisy `body_moments` a čas `abstinence_started_at`; kapitoly a odpočet se vždy odvozují z času. Mise se ukládají jen lokálně (`metadata`) a neexportují se. Fáze systémů se počítají z check-inů a relapsů, úroveň avataru z odemčených milníků (`achievements_unlocked`); `tau` a `Rmax` z `model_constants.json` se nepoužívají.
+- Revize `timeline.json`: `timeline_review.json` (validace `timeline_review.schema.json`) je překryv po záznamech `id`; aplikace ho nečte.

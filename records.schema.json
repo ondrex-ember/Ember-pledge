@@ -1,0 +1,280 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/records.schema.json",
+  "title": "Uživatelské záznamy",
+  "description": "Lokální záznamy check-inů, dotazníků, relapsů a achievementů.",
+  "type": "object",
+  "properties": {
+    "daily_checkins": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Stabilní lokální identifikátor."
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Datum místního denního záznamu."
+          },
+          "abstinent": {
+            "type": "boolean",
+            "description": "Uživatelská odpověď, zda byl den bez alkoholu."
+          },
+          "mood": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 5,
+            "description": "Volitelné subjektivní hodnocení nálady (1–5); null znamená neuvedeno."
+          },
+          "symptoms": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Uživatelem zvolený název příznaku; aplikace jej neinterpretuje."
+                },
+                "severity": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5,
+                  "description": "Subjektivní škála závažnosti zadaná uživatelem (1–5), bez klinické interpretace."
+                }
+              },
+              "required": [
+                "name",
+                "severity"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Volitelný seznam uživatelem zaznamenaných příznaků."
+          },
+          "notes": {
+            "type": "string",
+            "description": "Volitelná osobní poznámka."
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "abstinent",
+          "mood",
+          "symptoms"
+        ],
+        "additionalProperties": false,
+        "description": "Denní uživatelský check-in."
+      },
+      "description": "Denní check-iny."
+    },
+    "risk_day_questionnaires": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Stabilní lokální identifikátor."
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Čas vyplnění v RFC 3339."
+          },
+          "questionnaire_version": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Volitelné (od 1.2.0). Verze znění a pravidel dotazníku, podle kterých byl záznam vytvořen; umožňuje zpětně interpretovat odpovědi po změně dotazníku."
+          },
+          "responses": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "question_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Identifikátor otázky definovaný aplikací."
+                },
+                "answer": {
+                  "type": "string",
+                  "enum": [
+                    "yes",
+                    "no",
+                    "unknown"
+                  ],
+                  "description": "Odpověď uživatele; anglický identifikátor."
+                }
+              },
+              "required": [
+                "question_id",
+                "answer"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Odpovědi na dotazník rizikového dne."
+          },
+          "doctor_recommendation": {
+            "type": "boolean",
+            "description": "Informační výstup aplikace; aplikace uživatele nevyšetřuje ani neurčuje diagnózu."
+          },
+          "recommendation_text": {
+            "type": "string",
+            "description": "Volitelný informační text zobrazený spolu s výstupem."
+          },
+          "disclaimer": {
+            "type": "string",
+            "description": "Text vysvětlující, že výstup je pouze informativní a není lékařskou radou."
+          }
+        },
+        "required": [
+          "id",
+          "occurred_at",
+          "responses",
+          "doctor_recommendation",
+          "disclaimer"
+        ],
+        "additionalProperties": false,
+        "description": "Zaznamenaný dotazník rizikového dne a informační výstup aplikace; nejde o zdravotní posouzení."
+      },
+      "description": "Dotazníky rizikového dne."
+    },
+    "relapse_events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Stabilní lokální identifikátor."
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Čas události v RFC 3339."
+          },
+          "notes": {
+            "type": "string",
+            "description": "Volitelná poznámka uživatele."
+          }
+        },
+        "required": [
+          "id",
+          "occurred_at"
+        ],
+        "additionalProperties": false,
+        "description": "Uživatelem zaznamenaná událost relapsu."
+      },
+      "description": "Zaznamenané události relapsu."
+    },
+    "achievements_unlocked": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Identifikátor achievementu definovaný aplikací."
+          },
+          "unlocked_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Čas odemčení v RFC 3339."
+          },
+          "label": {
+            "type": "string",
+            "description": "Volitelný zobrazovaný název achievementu."
+          }
+        },
+        "required": [
+          "id",
+          "unlocked_at"
+        ],
+        "additionalProperties": false,
+        "description": "Záznam odemčeného achievementu; motivace a zpětná vazba jsou kvalitativní, bez číselných tvrzení o dopaminu."
+      },
+      "description": "Odemčené achievementy."
+    },
+    "body_moments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Stabilní lokální identifikátor."
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Čas, ke kterému se zápis vztahuje (RFC 3339); smí být zpětně, nikdy v budoucnu."
+          },
+          "mood": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 5,
+            "description": "Volitelné subjektivní hodnocení nálady (1–5); null znamená neuvedeno."
+          },
+          "symptoms": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Uživatelem zvolený název příznaku; aplikace jej neinterpretuje."
+                },
+                "severity": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5,
+                  "description": "Subjektivní škála závažnosti zadaná uživatelem (1–5), bez klinické interpretace."
+                }
+              },
+              "required": [
+                "name",
+                "severity"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Volitelný seznam uživatelem zaznamenaných pocitů či příznaků; aplikace je neinterpretuje."
+          },
+          "notes": {
+            "type": "string",
+            "description": "Volitelná osobní poznámka."
+          }
+        },
+        "required": [
+          "id",
+          "occurred_at"
+        ],
+        "additionalProperties": false,
+        "description": "Volitelný zápis „pocit“ v konkrétní hodinu; ukládá se v čase, ke kterému se vztahuje. Od 1.3.0."
+      },
+      "description": "Volitelná kolekce zápisů pocitu k hodinové časové ose (od 1.3.0). Chybí-li v exportu, bere se jako prázdná."
+    }
+  },
+  "required": [
+    "daily_checkins",
+    "risk_day_questionnaires",
+    "relapse_events",
+    "achievements_unlocked"
+  ],
+  "additionalProperties": false
+}

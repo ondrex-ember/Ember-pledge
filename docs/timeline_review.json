@@ -1,0 +1,750 @@
+{
+  "schema_version": "1.0.0",
+  "reviews": "timeline.json",
+  "review_date": "2026-12-09",
+  "reviewer_note": "Revize je částečná. Plný text byl čten u 4 prací (Leclercq 2014, Mehta 2018, Durazzo 2024, Heckley 2011); ostatní byly posouzeny podle souhrnu. Hodinové a odvykací záznamy nebyly ověřovány a bezpečnostní text vyžaduje klinickou revizi.",
+  "global_fixes": [
+    {
+      "id": "source_file",
+      "action": "Nastavit source_file na \"Bez_Alkace_Den_po_dni.txt\"."
+    },
+    {
+      "id": "sort_entries",
+      "action": "Seřadit entries podle offset_hours (původní pořadí není chronologické)."
+    },
+    {
+      "id": "sources_truncated",
+      "action": "Obnovit useknutá pole sources[] u d019, d023, d030, m07, y4 z celých vět zdroje."
+    },
+    {
+      "id": "warning_flags",
+      "action": "Nahradit klíčové warning_flags (withdrawal_danger_mentioned) obsahovým příznakem safety_flags: withdrawal_window u h006–h024 a d001–d004."
+    },
+    {
+      "id": "source_status",
+      "action": "Rozšířit source_status v timeline.schema.json o partially_verified, corrected, not_supported, hedged, jakmile bude overlay sloučen."
+    }
+  ],
+  "references": {
+    "leclercq2014": {
+      "citation": "Leclercq et al. 2014, PNAS",
+      "doi": "10.1073/pnas.1415174111",
+      "read_in_full": true
+    },
+    "mehta2018": {
+      "citation": "Mehta et al. 2018, BMJ Open",
+      "doi": "10.1136/bmjopen-2017-020673",
+      "read_in_full": true
+    },
+    "durazzo2024": {
+      "citation": "Durazzo et al. 2024, Alcohol",
+      "doi": "10.1016/j.alcohol.2023.08.011",
+      "read_in_full": true
+    },
+    "heckley2011": {
+      "citation": "Heckley et al. 2011, BMC Cancer",
+      "doi": "10.1186/1471-2407-11-446",
+      "read_in_full": true
+    },
+    "vaneijk2013": {
+      "citation": "van Eijk et al. 2013, Alcohol Clin Exp Res",
+      "doi": "10.1111/j.1530-0277.2012.01853.x",
+      "read_in_full": false
+    },
+    "volkow2002": {
+      "citation": "Volkow et al. 2002, Psychiatry Res Neuroimaging",
+      "doi": "10.1016/s0925-4927(02)00087-2",
+      "read_in_full": false
+    },
+    "rominger2012": {
+      "citation": "Rominger et al. 2012, Addiction Biology",
+      "doi": "10.1111/j.1369-1600.2011.00355.x",
+      "read_in_full": false
+    },
+    "roerecke2017": {
+      "citation": "Roerecke et al. 2017, Lancet Public Health",
+      "doi": "10.1016/S2468-2667(17)30003-8",
+      "read_in_full": false
+    },
+    "voskoboinik2020": {
+      "citation": "Voskoboinik et al. 2020, NEJM",
+      "doi": "10.1056/NEJMoa1817591",
+      "read_in_full": false
+    },
+    "nicolas2002": {
+      "citation": "Nicolás et al. 2002, Ann Intern Med",
+      "doi": "10.7326/0003-4819-136-3-200202050-00007",
+      "read_in_full": false
+    },
+    "mueller2010": {
+      "citation": "Mueller et al. 2010, World J Gastroenterol",
+      "doi": "10.3748/wjg.v16.i8.966",
+      "read_in_full": false
+    },
+    "colrain2012": {
+      "citation": "Colrain et al. 2012, Front Neurol",
+      "doi": "10.3389/fneur.2012.00013",
+      "read_in_full": false
+    },
+    "colrain2014": {
+      "citation": "Colrain et al. 2014, Handb Clin Neurol",
+      "doi": "10.1016/b978-0-444-62619-6.00024-0",
+      "read_in_full": false
+    }
+  },
+  "entries": [
+    {
+      "id": "d001",
+      "status": "unverified",
+      "review_note": "Denní záznam: v revizi neověřováno; zůstává unverified.",
+      "references": [],
+      "safety_flags": [
+        "withdrawal_window"
+      ]
+    },
+    {
+      "status": "corrected",
+      "review_note": "Podíl „40–43 %“ se v Leclercq vztahuje na pacienty přijaté k detoxifikaci, přibližně 43 %, ne na „zhruba 40–43 % těžce závislých v tento den“. Zbytek záznamu (záchvaty, halucinóza) je obecné odvykací okno bez ověření.",
+      "references": [
+        "leclercq2014"
+      ],
+      "safety_flags": [
+        "withdrawal_window"
+      ],
+      "replacement_text_cs": "U části alkoholově závislých pacientů přijatých k detoxifikaci (v původní studii přibližně 43 %) byla střevní propustnost zvýšená.",
+      "id": "d002"
+    },
+    {
+      "id": "d003",
+      "status": "unverified",
+      "review_note": "Odvykací okno: časování nebylo v této revizi ověřováno; text zůstává neověřený a je bezpečnostně citlivý (klinická revize, MRD 12.3/12.6).",
+      "references": [],
+      "safety_flags": [
+        "withdrawal_window"
+      ]
+    },
+    {
+      "id": "d004",
+      "status": "unverified",
+      "review_note": "Odvykací okno: časování nebylo v této revizi ověřováno; text zůstává neověřený a je bezpečnostně citlivý (klinická revize, MRD 12.3/12.6).",
+      "references": [],
+      "safety_flags": [
+        "withdrawal_window"
+      ]
+    },
+    {
+      "status": "unverified",
+      "review_note": "Tvrzení o významném posunu mikrobiomu mezi 1. a 5. dnem nebylo ověřeno.",
+      "references": [],
+      "safety_flags": [],
+      "id": "d005"
+    },
+    {
+      "id": "d006",
+      "status": "unverified",
+      "review_note": "Denní záznam: v revizi neověřováno; zůstává unverified.",
+      "references": [],
+      "safety_flags": []
+    },
+    {
+      "id": "d007",
+      "status": "unverified",
+      "review_note": "Denní záznam: v revizi neověřováno; zůstává unverified.",
+      "references": [],
+      "safety_flags": []
+    },
+    {
+      "id": "d008",
+      "status": "unverified",
+      "review_note": "Denní záznam: v revizi neověřováno; zůstává unverified.",
+      "references": [],
+      "safety_flags": []
+    },
+    {
+      "id": "d009",
+      "status": "unverified",
+      "review_note": "Denní záznam: v revizi neověřováno; zůstává unverified.",
+      "references": [],
+      "safety_flags": []
+    },
+    {
+      "status": "unverified",
+      "review_note": "Načasování poklesu GGT bylo označeno k ověření.",
+      "references": [],
+      "safety_flags": [],
+      "id": "d010"
+    },
+    {
+      "id": "d011",
+      "status": "unverified",
+      "review_note": "Denní záznam: v revizi neověřováno; zůstává unverified.",
+      "references": [],
+      "safety_flags": []
+    },
+    {
+      "status": "unverified",
+      "review_note": "Údaj o kolísání BNP kolem 12. dne nemá uvedený zdroj; v revizi nebyl nalezen.",
+      "references": [],
+      "safety_flags": [],
+      "id": "d012"
+    },
+    {
+      "id": "d013",
+      "status": "unverified",
+      "review_note": "Denní záznam: v revizi neověřováno; zůstává unverified.",
+      "references": [],
+      "safety_flags": []
+    },
+    {
+      "status": "unverified",
+      "review_note": "Poločas CDT a „první výrazný poloviční pokles“ nebyly ověřeny.",
+      "references": [],
+      "safety_flags": [],
+      "id": "d014"
+    },
+    {
+      "id": "d015",
+      "status": "unverified",
+      "review_note": "Denní záznam: v revizi neověřováno; zůstává unverified.",
+      "references": [],
+      "safety_flags": []
+    },
+    {
+      "id": "d016",
+      "status": "unverified",
+      "review_note": "Denní záznam: v revizi neověřováno; zůstává unverified.",
+      "references": [],
+      "safety_flags": []
+    },
+    {
+      "id": "d017",
+      "status": "unverified",
+      "review_note": "Denní záznam: v revizi neověřováno; zůstává unverified.",
+      "references": [],
+      "safety_flags": []
+    },
+    {
+      "id": "d018",
+      "status": "unverified",
+      "review_note": "Denní záznam: v revizi neověřováno; zůstává unverified.",
+      "references": [],
+      "safety_flags": []
+    },
+    {
+      "status": "corrected",
+      "review_note": "Normalizace propustnosti platí pro podskupinu s původně vysokou propustností (průměr skupiny se přiblížil kontrolám), nikoli pro všechny. Věta o poklesu úzkosti a depresivity na normu zdravé populace není podložená: psychické příznaky v téže studii přetrvaly. Zlomový den 19 je termín druhého měření, nikoli doložený okamžik zlomu.",
+      "references": [
+        "leclercq2014"
+      ],
+      "safety_flags": [],
+      "replacement_text_cs": "Ve studii Leclercq et al. 2014 se zvýšená střevní propustnost u pacientů s původně vysokou propustností během zhruba 3 týdnů abstinence přiblížila kontrolám. Psychické příznaky se zcela nevrátily k normě.",
+      "id": "d019"
+    },
+    {
+      "id": "d020",
+      "status": "unverified",
+      "review_note": "Denní záznam: v revizi neověřováno; zůstává unverified.",
+      "references": [],
+      "safety_flags": []
+    },
+    {
+      "status": "unverified",
+      "review_note": "Údaj o přestavbě mikrobiomu po 3 týdnech nebyl ověřen proti zdroji.",
+      "references": [
+        "leclercq2014"
+      ],
+      "safety_flags": [],
+      "id": "d021"
+    },
+    {
+      "id": "d022",
+      "status": "unverified",
+      "review_note": "Denní záznam: v revizi neověřováno; zůstává unverified.",
+      "references": [],
+      "safety_flags": []
+    },
+    {
+      "status": "partially_verified",
+      "review_note": "Obecně: kortikální tloušťka roste nejrychleji v prvních týdnech až měsících abstinence (směr podpořen). Konkrétní mechanismy (dendrity, glie, dehydratace) nejsou ve zdroji doloženy.",
+      "references": [
+        "durazzo2024"
+      ],
+      "safety_flags": [],
+      "id": "d023"
+    },
+    {
+      "status": "unverified",
+      "review_note": "Obecná kosmetická tvrzení bez zdroje.",
+      "references": [],
+      "safety_flags": [],
+      "id": "d024"
+    },
+    {
+      "status": "not_supported",
+      "review_note": "Údaj o poklesu jaterního tuku o 10–15 % nemá v použitých pracích oporu (Mehta jaterní tuk neměřil v procentech). Ponechat jen kvalitativně nebo vypustit.",
+      "references": [
+        "mehta2018"
+      ],
+      "safety_flags": [],
+      "id": "d025"
+    },
+    {
+      "status": "partially_verified",
+      "review_note": "Pokles krevního tlaku „kolem 6 %“ i hodnota v mmHg pochází z práce Mehta, ale u pijáků bez závislosti a jako mediány s rozptylem; údaj v mmHg není ve zdroji doložen.",
+      "references": [
+        "mehta2018"
+      ],
+      "safety_flags": [],
+      "id": "d026"
+    },
+    {
+      "id": "d027",
+      "status": "unverified",
+      "review_note": "Denní záznam: v revizi neověřováno; zůstává unverified.",
+      "references": [],
+      "safety_flags": []
+    },
+    {
+      "id": "d028",
+      "status": "unverified",
+      "review_note": "Denní záznam: v revizi neověřováno; zůstává unverified.",
+      "references": [],
+      "safety_flags": []
+    },
+    {
+      "id": "d029",
+      "status": "unverified",
+      "review_note": "Denní záznam: v revizi neověřováno; zůstává unverified.",
+      "references": [],
+      "safety_flags": []
+    },
+    {
+      "status": "corrected",
+      "review_note": "Čísla odpovídají Mehta et al. 2018, ale studie zahrnovala střední až těžší pijáky bez závislosti a uvádí mediány s rozptylem; nelze je vztáhnout na model dlouhodobého denního konzumenta, který timeline popisuje. Doporučeno nezobrazovat procenta v aplikaci.",
+      "references": [
+        "mehta2018"
+      ],
+      "safety_flags": [],
+      "replacement_text_cs": "V prospektivní studii Mehta et al. 2018 (pijáci bez závislosti) se po 1 měsíci abstinence snížily mediány řady ukazatelů (např. jaterní enzymy, inzulinová rezistence, krevní tlak, hmotnost). Výsledky nelze přenést na osoby se závislostí.",
+      "id": "d030"
+    },
+    {
+      "id": "h001",
+      "status": "unverified",
+      "review_note": "Hodinový záznam: obecná fyziologie metabolismu a odvykání, v revizi neověřováno; zůstává unverified.",
+      "references": [],
+      "safety_flags": []
+    },
+    {
+      "id": "h002",
+      "status": "unverified",
+      "review_note": "Hodinový záznam: obecná fyziologie metabolismu a odvykání, v revizi neověřováno; zůstává unverified.",
+      "references": [],
+      "safety_flags": []
+    },
+    {
+      "id": "h003",
+      "status": "unverified",
+      "review_note": "Hodinový záznam: obecná fyziologie metabolismu a odvykání, v revizi neověřováno; zůstává unverified.",
+      "references": [],
+      "safety_flags": []
+    },
+    {
+      "id": "h004",
+      "status": "unverified",
+      "review_note": "Hodinový záznam: obecná fyziologie metabolismu a odvykání, v revizi neověřováno; zůstává unverified.",
+      "references": [],
+      "safety_flags": []
+    },
+    {
+      "id": "h005",
+      "status": "unverified",
+      "review_note": "Hodinový záznam: obecná fyziologie metabolismu a odvykání, v revizi neověřováno; zůstává unverified.",
+      "references": [],
+      "safety_flags": []
+    },
+    {
+      "id": "h006",
+      "status": "unverified",
+      "review_note": "Odvykací okno: časování nebylo v této revizi ověřováno; text zůstává neověřený a je bezpečnostně citlivý (klinická revize, MRD 12.3/12.6).",
+      "references": [],
+      "safety_flags": [
+        "withdrawal_window"
+      ]
+    },
+    {
+      "id": "h007",
+      "status": "unverified",
+      "review_note": "Odvykací okno: časování nebylo v této revizi ověřováno; text zůstává neověřený a je bezpečnostně citlivý (klinická revize, MRD 12.3/12.6).",
+      "references": [],
+      "safety_flags": [
+        "withdrawal_window"
+      ]
+    },
+    {
+      "id": "h008",
+      "status": "unverified",
+      "review_note": "Odvykací okno: časování nebylo v této revizi ověřováno; text zůstává neověřený a je bezpečnostně citlivý (klinická revize, MRD 12.3/12.6).",
+      "references": [],
+      "safety_flags": [
+        "withdrawal_window"
+      ]
+    },
+    {
+      "id": "h009",
+      "status": "unverified",
+      "review_note": "Odvykací okno: časování nebylo v této revizi ověřováno; text zůstává neověřený a je bezpečnostně citlivý (klinická revize, MRD 12.3/12.6).",
+      "references": [],
+      "safety_flags": [
+        "withdrawal_window"
+      ]
+    },
+    {
+      "id": "h010",
+      "status": "unverified",
+      "review_note": "Odvykací okno: časování nebylo v této revizi ověřováno; text zůstává neověřený a je bezpečnostně citlivý (klinická revize, MRD 12.3/12.6).",
+      "references": [],
+      "safety_flags": [
+        "withdrawal_window"
+      ]
+    },
+    {
+      "id": "h011",
+      "status": "unverified",
+      "review_note": "Odvykací okno: časování nebylo v této revizi ověřováno; text zůstává neověřený a je bezpečnostně citlivý (klinická revize, MRD 12.3/12.6).",
+      "references": [],
+      "safety_flags": [
+        "withdrawal_window"
+      ]
+    },
+    {
+      "id": "h012",
+      "status": "unverified",
+      "review_note": "Odvykací okno: časování nebylo v této revizi ověřováno; text zůstává neověřený a je bezpečnostně citlivý (klinická revize, MRD 12.3/12.6).",
+      "references": [],
+      "safety_flags": [
+        "withdrawal_window"
+      ]
+    },
+    {
+      "id": "h013",
+      "status": "unverified",
+      "review_note": "Odvykací okno: časování nebylo v této revizi ověřováno; text zůstává neověřený a je bezpečnostně citlivý (klinická revize, MRD 12.3/12.6).",
+      "references": [],
+      "safety_flags": [
+        "withdrawal_window"
+      ]
+    },
+    {
+      "id": "h014",
+      "status": "unverified",
+      "review_note": "Odvykací okno: časování nebylo v této revizi ověřováno; text zůstává neověřený a je bezpečnostně citlivý (klinická revize, MRD 12.3/12.6).",
+      "references": [],
+      "safety_flags": [
+        "withdrawal_window"
+      ]
+    },
+    {
+      "id": "h015",
+      "status": "unverified",
+      "review_note": "Odvykací okno: časování nebylo v této revizi ověřováno; text zůstává neověřený a je bezpečnostně citlivý (klinická revize, MRD 12.3/12.6).",
+      "references": [],
+      "safety_flags": [
+        "withdrawal_window"
+      ]
+    },
+    {
+      "id": "h016",
+      "status": "unverified",
+      "review_note": "Odvykací okno: časování nebylo v této revizi ověřováno; text zůstává neověřený a je bezpečnostně citlivý (klinická revize, MRD 12.3/12.6).",
+      "references": [],
+      "safety_flags": [
+        "withdrawal_window"
+      ]
+    },
+    {
+      "id": "h017",
+      "status": "unverified",
+      "review_note": "Odvykací okno: časování nebylo v této revizi ověřováno; text zůstává neověřený a je bezpečnostně citlivý (klinická revize, MRD 12.3/12.6).",
+      "references": [],
+      "safety_flags": [
+        "withdrawal_window"
+      ]
+    },
+    {
+      "id": "h018",
+      "status": "unverified",
+      "review_note": "Odvykací okno: časování nebylo v této revizi ověřováno; text zůstává neověřený a je bezpečnostně citlivý (klinická revize, MRD 12.3/12.6).",
+      "references": [],
+      "safety_flags": [
+        "withdrawal_window"
+      ]
+    },
+    {
+      "id": "h019",
+      "status": "unverified",
+      "review_note": "Odvykací okno: časování nebylo v této revizi ověřováno; text zůstává neověřený a je bezpečnostně citlivý (klinická revize, MRD 12.3/12.6).",
+      "references": [],
+      "safety_flags": [
+        "withdrawal_window"
+      ]
+    },
+    {
+      "id": "h020",
+      "status": "unverified",
+      "review_note": "Odvykací okno: časování nebylo v této revizi ověřováno; text zůstává neověřený a je bezpečnostně citlivý (klinická revize, MRD 12.3/12.6).",
+      "references": [],
+      "safety_flags": [
+        "withdrawal_window"
+      ]
+    },
+    {
+      "id": "h021",
+      "status": "unverified",
+      "review_note": "Odvykací okno: časování nebylo v této revizi ověřováno; text zůstává neověřený a je bezpečnostně citlivý (klinická revize, MRD 12.3/12.6).",
+      "references": [],
+      "safety_flags": [
+        "withdrawal_window"
+      ]
+    },
+    {
+      "id": "h022",
+      "status": "unverified",
+      "review_note": "Odvykací okno: časování nebylo v této revizi ověřováno; text zůstává neověřený a je bezpečnostně citlivý (klinická revize, MRD 12.3/12.6).",
+      "references": [],
+      "safety_flags": [
+        "withdrawal_window"
+      ]
+    },
+    {
+      "id": "h023",
+      "status": "unverified",
+      "review_note": "Odvykací okno: časování nebylo v této revizi ověřováno; text zůstává neověřený a je bezpečnostně citlivý (klinická revize, MRD 12.3/12.6).",
+      "references": [],
+      "safety_flags": [
+        "withdrawal_window"
+      ]
+    },
+    {
+      "status": "unverified",
+      "review_note": "EtG „1–5 dnů“: časování nebylo ověřeno (závisí na dávce, ledvinách a citlivosti testu).",
+      "references": [],
+      "safety_flags": [
+        "withdrawal_window"
+      ],
+      "id": "h024"
+    },
+    {
+      "status": "corrected",
+      "review_note": "Složený záznam. (1) Střevní propustnost: viz d019. (2) Mehta čísla: viz d030. (3) Pokles tuku v játrech o 10–15 % není podložen (d025). (4) Souvislé spaní a normální cykly „do konce měsíce“ odporuje práci Colrain (u závislých jen částečné zotavení; mixed). (5) Rebound trombocytózy, CDT, PEth, MCV, HRV a „zahájená obnova“ kůry nebyly ověřeny.",
+      "references": [
+        "leclercq2014",
+        "mehta2018",
+        "colrain2012",
+        "durazzo2024"
+      ],
+      "safety_flags": [
+        "withdrawal_window"
+      ],
+      "replacement_text_cs": "V prvním měsíci se u řady lidí zlepšují jaterní enzymy, krevní tlak a střevní bariéra; spánek se zotavuje jen částečně a individuálně. Konkrétní čísla a termíny nejsou v této revizi doložené.",
+      "id": "m01"
+    },
+    {
+      "status": "unverified",
+      "review_note": "PEth a CDT „zcela mizí“, vymizení PAWS vln a mikrobiom (butyrát) nebyly ověřeny.",
+      "references": [],
+      "safety_flags": [],
+      "id": "m02"
+    },
+    {
+      "status": "corrected",
+      "review_note": "Úplné vyléčení steatózy za 3 měsíce není doloženo (stage months3 zůstává unverified). Tvrzení „75 % červených krvinek obměněno“ je aritmetika ze životnosti 120 dní, ne měření; časování MCV nebylo ověřeno. Hormony a spermatogeneze nebyly ověřeny. Pokles jaterní tuhosti v prvních týdnech až měsících odráží ústup zánětu, ne regresi fibrózy.",
+      "references": [
+        "mueller2010",
+        "colrain2012"
+      ],
+      "safety_flags": [],
+      "replacement_text_cs": "Jaterní testy a ztučnění jater se u řady lidí během měsíců zlepšují; úplné vyhojení v pevném čase se netvrdí.",
+      "id": "m03"
+    },
+    {
+      "status": "not_supported",
+      "review_note": "Nárůst hustoty D2 receptorů v určitém období není doložen (Volkow 2002 šlo o předběžnou studii; Rominger 2012 a další výsledky jsou smíšené). Neurogeneze hipokampu u lidí a časování obnovy bílé hmoty nebyly ověřeny. „Stoprocentně nová generace erytrocytů“ je aritmetika.",
+      "references": [
+        "volkow2002",
+        "rominger2012"
+      ],
+      "safety_flags": [],
+      "replacement_text_cs": "Zobrazovací studie ukazují u části lidí částečnou obnovu mozkových struktur a dopaminového systému; časování a rozsah se mezi studiemi liší.",
+      "id": "m04"
+    },
+    {
+      "status": "unverified",
+      "review_note": "Imunita, mikroživiny a svalová regenerace nebyly ověřeny.",
+      "references": [],
+      "safety_flags": [],
+      "id": "m05"
+    },
+    {
+      "status": "corrected",
+      "review_note": "Regrese jaterní fibrózy v 6. měsíci není doložena (pokles tuhosti brzy po vysazení odráží ústup zánětu; Mueller 2010). Zlepšení LVEF „v 6. měsíci“: načasování není podloženo (Nicolás 2002 je o kontrolovaném pití vs. abstinenci u alkoholové kardiomyopatie). Pokles rizika fibrilace síní platí pro lidi s fibrilací síní, kteří pili, v horizontu 6 měsíců (Voskoboinik 2020), ne obecně. Záznam označený warning_flag kvůli „záchvatům fibrilace síní“ není odvykací varování.",
+      "references": [
+        "mueller2010",
+        "nicolas2002",
+        "voskoboinik2020"
+      ],
+      "safety_flags": [],
+      "replacement_text_cs": "U lidí s fibrilací síní, kteří pravidelně pili, abstinence v randomizované studii snížila návrat arytmie v 6měsíčním horizontu. U alkoholové kardiomyopatie bylo kontrolované pití nebo abstinence spojeno se zlepšením funkce srdce; přesné časování není doložené.",
+      "id": "m06"
+    },
+    {
+      "status": "corrected",
+      "review_note": "Durazzo 2024: nárůst tloušťky kůry v „25 ze 34“ oblastí je z vybrané podskupiny 40 osob (zhruba 55 % z nich se vrátilo k pití); abstrakt uvádí 25/34, diskuse 26/34 a 24/34 oblastí bylo srovnatelných s kontrolami (podle mého čtení, ověřit v textu). Názvy oblastí nebyly ověřeny proti textu. „Věkové optimum N3“ a ledviny nebyly ověřeny.",
+      "references": [
+        "durazzo2024"
+      ],
+      "safety_flags": [],
+      "replacement_text_cs": "V podskupině vybraných pacientů s poruchou užívání alkoholu se po zhruba 7 měsících abstinence zvýšila tloušťka kůry ve většině sledovaných oblastí; skupina byla malá a vybraná.",
+      "id": "m07"
+    },
+    {
+      "status": "unverified",
+      "review_note": "Periferní nervy (1 mm/den), kosti (3–6 měsíců) a endokrinní tvrzení nebyly ověřeny.",
+      "references": [],
+      "safety_flags": [],
+      "id": "m08"
+    },
+    {
+      "status": "not_supported",
+      "review_note": "Upregulace D2 receptorů „v 9. měsíci“ není doložena; ostatní tvrzení (paměť, sliznice) nebyla ověřena.",
+      "references": [
+        "volkow2002",
+        "rominger2012"
+      ],
+      "safety_flags": [],
+      "replacement_text_cs": "Dopaminový systém se u části lidí zotavuje postupně; časování se neuvádí.",
+      "id": "m09"
+    },
+    {
+      "status": "unverified",
+      "review_note": "Neuroplasticita návyků, mikrocirkulace a mikrobiom nebyly ověřeny.",
+      "references": [],
+      "safety_flags": [],
+      "id": "m10"
+    },
+    {
+      "status": "not_supported",
+      "review_note": "„Plně znormalizovaná spánková architektura u naprosté většiny lidí“ odporuje práci Colrain (zotavení je jen částečné). Třetí výměna erytrocytů je aritmetika, mitochondriální tvrzení nejsou doložena.",
+      "references": [
+        "colrain2012",
+        "colrain2014"
+      ],
+      "safety_flags": [],
+      "replacement_text_cs": "Spánek se po vysazení zlepšuje, ale u části lidí zůstávají odchylky (zejména hlubokého spánku) měsíce až roky.",
+      "id": "m11"
+    },
+    {
+      "status": "corrected",
+      "review_note": "Pokles rizika nádorů „po roce“ je nepřesně načasovaný: u rakoviny jater je odhad předběžný (Heckley 2011); u jiných lokalit trvá návrat rizika roky. D2 receptory a fibróza viz m04/y1.",
+      "references": [
+        "heckley2011"
+      ],
+      "safety_flags": [],
+      "replacement_text_cs": "Riziko některých nádorů souvisejících s alkoholem se po vysazení snižuje postupně v řádu let; u rakoviny jater jsou odhady předběžné.",
+      "id": "m12"
+    },
+    {
+      "status": "corrected",
+      "review_note": "Složený záznam. Úplné vyhojení hepatitidy a ústup fibrózy od 6. měsíce nejsou doložené; LVEF od 6. měsíce bez opory v načasování; spánek „plná stabilizace“ odporuje Colrain; PEth/MCV časování neověřeno; D2 nárůst „6.–12. měsíc“ nepodložen; kosti, periferní nervy, hormony a imunita neověřeny. Roční pokles rizika AF a CMP se týká specifických populací.",
+      "references": [
+        "heckley2011",
+        "mueller2010",
+        "nicolas2002",
+        "voskoboinik2020",
+        "colrain2012",
+        "volkow2002",
+        "rominger2012"
+      ],
+      "safety_flags": [],
+      "replacement_text_cs": "Během prvního roku se u mnoha lidí zlepšují jaterní testy, krevní tlak a spánek; rozsah a rychlost se liší podle výchozího stavu a nelze je zaručit.",
+      "id": "y1"
+    },
+    {
+      "status": "unverified",
+      "review_note": "Konec PAWS v 18.–24. měsíci, normalizace N3 a strop LVEF nebyly ověřeny; N3 odporuje Colrain (částečné zotavení).",
+      "references": [
+        "colrain2012"
+      ],
+      "safety_flags": [],
+      "id": "y2"
+    },
+    {
+      "status": "unverified",
+      "review_note": "Kognitivní normalizace po 2–3 letech, nervy a kosti nebyly ověřeny; „epigenetické stárnutí“ je spekulativní.",
+      "references": [],
+      "safety_flags": [],
+      "id": "y3"
+    },
+    {
+      "status": "unverified",
+      "review_note": "Odhady IARC a „o několik procent ročně“ nebyly ověřeny; text s useknutým sources[].",
+      "references": [],
+      "safety_flags": [],
+      "id": "y4"
+    },
+    {
+      "status": "hedged",
+      "review_note": "Tvrzení „riziko relapsu pod ~15 % po 5 letech“ je sekundární a nebylo ověřeno (primární práce Jin 1998 nebyla otevřena). Pokles rizika HCC o 6–7 % ročně je podle Heckley 2011 předběžný odhad; extrapolace na „třetinu po pěti letech“ je aritmetická a nelze ji brát jako zjištění. Demence a mortalita nebyly ověřeny.",
+      "references": [
+        "heckley2011"
+      ],
+      "safety_flags": [],
+      "replacement_text_cs": "Riziko návratu k pití s délkou abstinence klesá, ale přesný údaj nebyl ověřen. U rakoviny jater jsou odhady poklesu rizika předběžné.",
+      "id": "y5"
+    }
+  ],
+  "recovery_systems": [
+    {
+      "index": 0,
+      "heading": "Týden 1",
+      "status": "unverified",
+      "review_note": "„Okno záchvatů a DT uzavřeno u nekomplikovaných případů“ je bezpečnostně nebezpečná formulace; ověřovat klinicky. Mikrobiom 1.–5. den neověřen."
+    },
+    {
+      "index": 1,
+      "heading": "Týden 2",
+      "status": "unverified",
+      "review_note": "CDT, spánek a jaterní enzymy: neověřeno, spánek viz Colrain (částečné zotavení)."
+    },
+    {
+      "index": 2,
+      "heading": "Týden 3",
+      "status": "corrected",
+      "review_note": "„Plná normalizace střevní propustnosti“ a pokles úzkosti: viz d019 (platí pro podskupinu; psychické příznaky přetrvaly)."
+    },
+    {
+      "index": 3,
+      "heading": "Týden 4",
+      "status": "unverified",
+      "review_note": "Tuk v játrech 10–15+ % není podložen (viz d025); REM cykly neověřeny."
+    },
+    {
+      "index": 4,
+      "heading": "Měsíc 1",
+      "status": "corrected",
+      "review_note": "Mehta čísla platí pro pijáky bez závislosti (mediány); „3–7 mmHg“ a jaterní tuk nemají zdroj; CDT a mozek neověřeny."
+    },
+    {
+      "index": 5,
+      "heading": "Měsíce 2–12",
+      "status": "corrected",
+      "review_note": "D2 (9. měsíc), fibróza a LVEF (6. měsíc), spánek (11. měsíc) viz příslušné záznamy; PEth/MCV neověřeno."
+    },
+    {
+      "index": 6,
+      "heading": "Roky 2–5",
+      "status": "hedged",
+      "review_note": "Relaps pod ~15 %, pětiletý pokles rizika HCC a funkční strop mozku jsou neověřené nebo předběžné (viz y5)."
+    }
+  ]
+}

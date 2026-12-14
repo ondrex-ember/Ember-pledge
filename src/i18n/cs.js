@@ -1,0 +1,751 @@
+// All user-facing Czech strings live here (MRD NFR-14, FR-20).
+// Stored field names and identifiers stay English and never depend on these texts.
+// Wording of disclaimer/safety texts is a placeholder until clinical and legal review (MRD 12.3, 12.6).
+
+/** Czech plural of "den" for a count: 1 den, 2–4 dny, 0 and 5+ dní. */
+export function pluralDays(n) {
+  if (n === 1) return '1 den';
+  if (n >= 2 && n <= 4) return `${n} dny`;
+  return `${n} dní`;
+}
+
+/** Czech plurals: 1 měsíc, 2–4 měsíce, 0 and 5+ měsíců. */
+export function pluralMonths(n) {
+  if (n === 1) return '1 měsíc';
+  if (n >= 2 && n <= 4) return `${n} měsíce`;
+  return `${n} měsíců`;
+}
+
+/** 1 rok, 2–4 roky, 0 and 5+ let. */
+export function pluralYears(n) {
+  if (n === 1) return '1 rok';
+  if (n >= 2 && n <= 4) return `${n} roky`;
+  return `${n} let`;
+}
+
+/** YYYY-MM-DD -> "8. 12. 2026". */
+export function formatDate(iso) {
+  const [year, month, day] = iso.split('-').map(Number);
+  return `${day}. ${month}. ${year}`;
+}
+
+/** Instant (ms) -> "9. 12. 2026 02:10" in the device time zone. */
+export function formatDateTime(ms) {
+  const date = new Date(ms);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getDate()}. ${date.getMonth() + 1}. ${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+export const MONTH_NAMES = Object.freeze([
+  'leden', 'únor', 'březen', 'duben', 'květen', 'červen',
+  'červenec', 'srpen', 'září', 'říjen', 'listopad', 'prosinec',
+]);
+
+export const cs = Object.freeze({
+  appName: 'Ember Pledge',
+
+  nav: Object.freeze({
+    label: 'Hlavní navigace',
+    today: 'Dnes',
+    history: 'Historie',
+    bar: 'Bar',
+    achievements: 'Úspěchy',
+    body: 'Tělo',
+    settings: 'Profil a nastavení',
+    risk: 'Dotazník',
+  }),
+
+  views: Object.freeze({
+    today: Object.freeze({ title: 'Dnes' }),
+    history: Object.freeze({ title: 'Historie' }),
+    bar: Object.freeze({ title: 'Virtuální bar' }),
+    achievements: Object.freeze({ title: 'Úspěchy' }),
+    body: Object.freeze({ title: 'Tělo a plamen' }),
+    settings: Object.freeze({ title: 'Profil a nastavení' }),
+    risk: Object.freeze({ title: 'Dotazník rizikového dne' }),
+  }),
+
+  today: Object.freeze({
+    summaryHeading: 'Přehled',
+    streak: (days) => `Série: ${pluralDays(days)}`,
+    streakNone: 'Nová série začne prvním zapsaným dnem bez alkoholu.',
+    greeting: (name) => `Ahoj, ${name}.`,
+    thresholdNote: (days) => `Dnes dosahuješ hranice, kterou sis zvolil/a: série ${pluralDays(days)}.`,
+    streakUnrecorded: (n) => `Z toho ${pluralDays(n)} bez záznamu; do potvrzených se nepočítají.`,
+    streakLapses: (n) => `V sérii jsou ${pluralDays(n)} zapsané jako neabstinentní.`,
+    confirmed: (days) => `Potvrzené dny celkem: ${days}`,
+    status: Object.freeze({
+      confirmed: 'Dnešek je zapsaný jako den bez alkoholu.',
+      lapse: 'Dnešek je zapsaný jako neabstinentní den. Nic se neodebírá, dosavadní dny, záznamy i úspěchy zůstávají. Zítra můžeš navázat.',
+      unrecorded: 'Dnešek zatím není zapsaný.',
+    }),
+    lapse: Object.freeze({
+      isolated: (date) => `Poslední neabstinentní den byl ${date}. Byl to jednotlivý den, další den už je zapsaný bez alkoholu.`,
+      multi_day: (date, days) => `Poslední neabstinentní úsek skončil ${date} a trval ${pluralDays(days)}.`,
+      open: (date) => `Poslední neabstinentní den byl ${date}. Den po něm zatím není zapsaný bez alkoholu.`,
+    }),
+    formHeading: 'Denní check-in',
+    formHeadingEdit: 'Dnešní check-in (úprava)',
+    abstinentLegend: 'Jaký byl dnešek?',
+    abstinentYes: 'Bez alkoholu',
+    abstinentNo: 'Neabstinentní den',
+    mood: 'Nálada (nepovinné)',
+    moodNone: 'Neuvedeno',
+    moodOption: (n) => `${n}${n === 1 ? ' (nejhorší)' : n === 5 ? ' (nejlepší)' : ''}`,
+    symptomsLegend: 'Příznaky (nepovinné)',
+    symptomName: 'Příznak',
+    symptomSeverity: 'Závažnost (1–5)',
+    symptomAdd: 'Přidat příznak',
+    symptomRemove: 'Odebrat',
+    notes: 'Poznámka (nepovinné)',
+    save: 'Uložit',
+    cancel: 'Zavřít',
+    saveEdit: 'Uložit změnu',
+    saved: 'Uloženo.',
+    saveFailed: 'Záznam se nepodařilo uložit. Zkontroluj údaje a zkus to znovu.',
+    loadFailed: 'Data se nepodařilo načíst.',
+    modeSummary: 'Jak se počítá série',
+    modeIntro: 'Neabstinentní den nikdy nemaže historii ani získané úspěchy. Zvol, jak se zobrazuje aktuální série:',
+    modeLabels: Object.freeze({
+      reset_streak: 'Po neabstinentním dni série začne znovu',
+      log_lapse: 'Série se neresetuje, neabstinentní den se zobrazí zvlášť',
+    }),
+    // "Uklouzl/a jsem": records a relapse event at the time it really happened (MRD 4.4b).
+    slip: Object.freeze({
+      summary: 'Uklouzl/a jsem',
+      intro: 'Stává se to. Nic se tím nemaže: série dnů, úspěchy i záznamy zůstávají. Plamen se jen znovu rozhoří od chvíle, kdy se to stalo.',
+      whenLegend: 'Kdy to bylo?',
+      choices: Object.freeze({
+        h1: 'Před hodinou',
+        h3: 'Před 3 hodinami',
+        h6: 'Před 6 hodinami',
+        night: 'V noci (kolem 2:00)',
+        exact: 'Přesný čas',
+      }),
+      exactLabel: 'Datum a čas',
+      noteLabel: 'Poznámka (nepovinná)',
+      save: 'Uložit a rozhořet znovu',
+      saveAnyway: 'Uložit přesto',
+      cancel: 'Zrušit',
+      errors: Object.freeze({
+        future: 'Čas nesmí být v budoucnu.',
+        invalid: 'Zadej platný čas.',
+        needChoice: 'Vyber, kdy to bylo.',
+      }),
+      beforeAnchor: 'Tenhle čas je dřívější než tvoje poslední zapsaná sklenice, takže hodiny neposune. Uložit přesto?',
+      saved: (when) => `Zapsáno. Plamen se znovu rozhořívá od ${when}.`,
+      failed: 'Zápis se nepodařilo uložit.',
+    }),
+    modeSaved: 'Nastavení uloženo.',
+    modeNote:
+      'Den bez záznamu sérii nepřeruší, ale ani se nepočítá jako potvrzený. Potvrzené jsou jen dny, které jsi zapsal/a.',
+  }),
+
+  history: Object.freeze({
+    prevMonth: 'Předchozí měsíc',
+    nextMonth: 'Další měsíc',
+    filterLabel: 'Zobrazit',
+    filters: Object.freeze({
+      all: 'Všechny dny',
+      confirmed: 'Bez alkoholu',
+      lapse: 'Neabstinentní',
+      unrecorded: 'Bez záznamu',
+      notes: 'S poznámkou nebo příznaky',
+    }),
+    counts: (confirmed, lapse, unrecorded) =>
+      `Za měsíc: ${confirmed} bez alkoholu, ${lapse} neabstinentních, ${unrecorded} bez záznamu.`,
+    status: Object.freeze({ confirmed: 'Bez alkoholu', lapse: 'Neabstinentní den', unrecorded: 'Bez záznamu' }),
+    mood: (n) => `nálada ${n}/5`,
+    symptoms: (n) => (n === 1 ? '1 příznak' : n >= 2 && n <= 4 ? `${n} příznaky` : `${n} příznaků`),
+    edit: 'Upravit',
+    add: 'Zapsat',
+    empty: 'V tomto výběru nejsou žádné dny.',
+    editHeading: (date) => `Záznam ze dne ${date}`,
+    relapseNote: 'Pro tento den je zaznamenán relaps; počítá se jako neabstinentní bez ohledu na odpověď níže.',
+    backfillNote: 'Doplnění minulého dne: odpověď vybereš sám/sama, nic se nedoplňuje automaticky.',
+    hours: Object.freeze({
+      heading: 'Hodinový průběh',
+      intro: 'Kapitoly prvních 48 hodin se odvozují z času poslední sklenice, takže vždy odpovídají aktuálnímu času.',
+      runStart: (when) => `Aktuální běh od ${when}`,
+      runHours: (h) => `uplynulo ${h} h`,
+      reached: 'Dosažené kapitoly',
+      chapterAt: (name, when) => `${name} (od ${when})`,
+      momentsHeading: 'Zápisy pocitu',
+      noMoments: 'Zatím žádný zápis. Zapsat můžeš v záložce Tělo.',
+      moodOf: (n) => `nálada ${n}/5`,
+      remove: 'Smazat',
+      removed: 'Zápis smazán.',
+      removeFailed: 'Zápis se nepodařilo smazat.',
+      earlierHeading: 'Dřívější běhy',
+      earlierItem: (start, end, hours) => `${start} → ${end} (${hours} h)`,
+      earlierMoments: (n) => (n === 1 ? '1 zápis' : n >= 2 && n <= 4 ? `${n} zápisy` : `${n} zápisů`),
+      looseHeading: 'Zápisy mimo běh',
+      noAnchor: 'Hodinový průběh se zobrazí, jakmile v záložce Tělo zadáš čas poslední sklenice nebo zapíšeš uklouznutí v přehledu Dnes.',
+    }),
+  }),
+
+  settings: Object.freeze({
+    relapseModeNote: 'Režim počítání série najdeš v přehledu Dnes.',
+    backupHeading: 'Záloha dat',
+    backupIntro:
+      'Všechna data jsou jen v tomto zařízení a prohlížeč je není šifrovaný. Export je jediná záloha. Soubor obsahuje osobní údaje, ulož ho na bezpečné místo.',
+    exportAction: 'Exportovat data',
+    exportDone: 'Export je stažený.',
+    exportFailed: 'Export se nepodařilo vytvořit.',
+    importHeading: 'Obnovení ze zálohy',
+    importIntro: 'Import nahradí všechna současná data v tomto zařízení obsahem souboru. Nejdřív se ověří celý soubor; při chybě se nic nezmění.',
+    importFileLabel: 'Soubor zálohy (.json)',
+    importConfirm: 'Opravdu nahradit všechna současná data obsahem tohoto souboru?',
+    importAction: 'Importovat a nahradit',
+    importDone: 'Import je dokončen.',
+    importTooLarge: 'Soubor je příliš velký. Stávající data zůstala beze změny.',
+    importErrors: Object.freeze({
+      invalid_json: 'Soubor není platný JSON.',
+      unsupported_version: 'Soubor je z jiné verze formátu, kterou tato aplikace neumí načíst.',
+      schema_invalid: 'Soubor neodpovídá očekávané struktuře.',
+      checksum_mismatch: 'Kontrolní součet nesouhlasí, soubor byl změněn nebo poškozen.',
+      integrity: 'Data v souboru jsou vnitřně nekonzistentní (duplicity nebo chybné odkazy).',
+      other: 'Import se nezdařil.',
+    }),
+    importUnchanged: 'Stávající data zůstala beze změny.',
+    cancel: 'Zrušit',
+    deleteHeading: 'Smazání dat',
+    deleteIntro: 'Odstraní profil, záznamy, úspěchy i virtuální bar z tohoto zařízení. Nelze to vrátit; před smazáním zvaž export.',
+    deleteStart: 'Smazat všechna data…',
+    deleteAck: 'Rozumím, že se data nedají obnovit, pokud nemám zálohu.',
+    deleteAction: 'Smazat vše',
+    deleteDone: 'Všechna data v tomto zařízení byla smazána.',
+    deleteFailed: 'Data se nepodařilo smazat.',
+    storageHeading: 'Úložiště',
+    storageStatus: Object.freeze({
+      persisted: 'Prohlížeč má data označená jako trvalá.',
+      notPersisted: 'Data nejsou označená jako trvalá; prohlížeč je může při nedostatku místa odstranit.',
+      unsupported: 'Tento prohlížeč neumí požádat o trvalé úložiště.',
+    }),
+    storageAction: 'Požádat o trvalé úložiště',
+    storageDenied: 'Prohlížeč trvalé úložiště nepovolil. Spolehni se na export.',
+  }),
+
+  bar: Object.freeze({
+    intro:
+      'Každé klepnutí je jedna porce, kterou sis virtuálně nedal/a. Jde o motivační přepočet, ne o záznam skutečné spotřeby ani o ověřenou úsporu.',
+    noDrinks: 'Zatím tu není žádný nápoj.',
+    usePresets: 'Použít výchozí nápoje',
+    presetsNote: 'Názvy, objemy, procenta i ceny jsou jen výchozí hodnoty; uprav si je podle sebe.',
+    pickLegend: 'Nápoj',
+    drinkMeta: (volume, abv, price) => `${volume} · ${abv} % · ${price}`,
+    add: 'Přidat porci (virtuálně)',
+    added: (name) => `Přidáno: ${name} (virtuálně).`,
+    undo: 'Vrátit poslední záznam',
+    undone: 'Poslední záznam byl vrácen.',
+    statsHeading: 'Porce podle období (virtuální)',
+    windows: Object.freeze({
+      today: 'Dnes', yesterday: 'Včera', last7: '7 dní', last30: '30 dní', lastWeek: 'Minulý týden',
+      lastMonth: 'Minulý měsíc', lastYear: 'Minulý rok', last3Months: '3 měsíce', last365: '365 dní', total: 'Celkem',
+    }),
+    grams: (value) => `${value} g alkoholu`,
+    moneyHeading: 'Orientační úspora',
+    moneyWindow: (days) => pluralDays(days),
+    moneyNote: 'Částka je orientační a vychází z cen, které jsi zadal/a; není ověřenou úsporou.',
+    chartHeading: 'Posledních 7 dní',
+    chartLabel: (parts) => `Počet virtuálních porcí za posledních 7 dní: ${parts.join(', ')}.`,
+    settingsSummary: 'Nápoje a měna',
+    currencyLabel: 'Měna',
+    currencySaved: 'Měna uložena.',
+    typeLabels: Object.freeze({
+      beer: 'Pivo', wine: 'Víno', spirit: 'Destilát', cider: 'Cider', cocktail: 'Koktejl', other: 'Jiné',
+    }),
+    drinkHeadingNew: 'Nový nápoj',
+    drinkHeadingEdit: 'Úprava nápoje',
+    fieldName: 'Název',
+    fieldType: 'Druh',
+    fieldAbv: 'Alkohol (% obj.)',
+    fieldVolume: (unit) => `Objem porce (${unit})`,
+    fieldPrice: 'Cena porce',
+    addDrink: 'Přidat nápoj',
+    saveDrink: 'Uložit nápoj',
+    edit: 'Upravit',
+    remove: 'Smazat',
+    removed: 'Nápoj byl smazán.',
+    removeBlocked: 'Nápoj má záznamy v historii, proto ho nejde smazat. Můžeš ho upravit.',
+    drinkSaved: 'Nápoj uložen.',
+    failed: 'Akci se nepodařilo provést. Zkontroluj zadané hodnoty.',
+    bacHeading: 'Odhad koncentrace alkoholu',
+    bacPending:
+      'Odhad koncentrace alkoholu se zatím nezobrazuje. Čeká se na klinickou revizi; do té doby aplikace žádný takový údaj nepočítá ani neukazuje. Nikdy ho nebude možné použít k posouzení, zda je bezpečné řídit.',
+  }),
+
+  achievements: Object.freeze({
+    unlockedHeading: 'Odemčené milníky',
+    none: 'Zatím žádný milník. První přijde po prvním dni zapsaném jako bez alkoholu.',
+    unlockedAt: (date) => `odemčeno ${date}`,
+    nextHeading: 'Další milník',
+    nextDays: (n, remaining) => `${n}. potvrzený den (ještě ${pluralDays(remaining)})`,
+    nextMonthsDated: (name, date, confirmed, needed) =>
+      `${name} (od ${date}; zatím potvrzeno ${confirmed} z potřebných ${needed} dní)`,
+    missed: (name, confirmed, needed) =>
+      `${name}: období skončilo, potvrzeno bylo ${confirmed} z potřebných ${needed} dní, tentokrát se milník neodemkl.`,
+    nextMonthsUndated: (name) => `${name} (počítá se od prvního potvrzeného dne)`,
+    rulesSummary: 'Jak se milníky odemykají',
+    rules: Object.freeze([
+      'Dny 1–14: milník každý potvrzený den; dále 16., 18., 20., 23., 26. a 29. potvrzený den.',
+      'Dny se počítají jen z potvrzených check-inů „Bez alkoholu“. Neabstinentní den se nepočítá, nic se neodebírá.',
+      'Kalendářní milníky (1, 3, 6, 9 a 12 měsíců, každý další rok stejně) se odemykají jen za souvislé období bez neabstinentního dne, ve kterém je potvrzeno aspoň 90 % dní. Období se počítá od prvního potvrzeného dne, po neabstinentním dni od dne následujícího.',
+      'Získané milníky zůstávají vždy zachované. Jsou odměnou za zapsané dny, nikoli tvrzením o zdravotním stavu.',
+    ]),
+    name(id) {
+      const [kind, value] = id.split('-');
+      const n = Number(value);
+      if (kind === 'days') return `${n}. potvrzený den`;
+      return n % 12 === 0 ? `${pluralYears(n / 12)} od začátku` : `${pluralMonths(n)} od začátku`;
+    },
+    description(id) {
+      const [kind, value] = id.split('-');
+      const n = Number(value);
+      if (kind === 'days') return `Máš ${n} potvrzených dnů zapsaných jako bez alkoholu.`;
+      return `Od prvního dne zapsaného jako bez alkoholu uplynulo kalendářně ${n % 12 === 0 ? pluralYears(n / 12) : pluralMonths(n)}.`;
+    },
+    newlyUnlocked: (names) => `Nový milník: ${names.join(', ')}.`,
+  }),
+
+  // TESTOVACÍ VERZE: pracovní znění bez lékařské a právní revize (MRD 12.3, 12.6).
+  // "Tělo" game layer. Qualitative and UNVERIFIED by design (MRD 12.16): no numbers about the
+  // user's body, no percentages, no promises. Every statement describes what studies of
+  // certain groups reported, never what is happening in this user's body.
+  body: Object.freeze({
+    // Hourly mode for the first 48 hours after the last drink (MRD 4.6a). Emotional and
+    // figurative about the FLAME, never numbers about the body. Timing wording follows what
+    // the reviews read in full report in general (Jesse 2017; Bharadwaj & Kattimani 2013).
+    hours: Object.freeze({
+      heading: 'První hodiny',
+      intro: 'Prvních 48 hodin se počítá po hodinách. Je to nejtěžší začátek a právě proto se každá hodina počítá.',
+      elapsed: (hours, minutes) => `Od poslední sklenice: ${hours} h ${minutes} min`,
+      chapterOf: (index, total) => `Kapitola ${index} z ${total}`,
+      nextIn: (name, hours, minutes) => `Další kapitola „${name}“ za ${hours} h ${minutes} min`,
+      dailyIn: (hours, minutes) => `Za ${hours} h ${minutes} min přecházíš na denní průběh`,
+      progressLabel: 'Postup prvními 48 hodinami',
+      sceneLabel: 'Scéna',
+      flameNote: 'Plamen je jen hra: v prvních hodinách sotva žhne, mihotá se a pak se rozhoří. O tvém zdraví nic nevypovídá.',
+      daysMode: (days) => `Od poslední sklenice: ${pluralDays(days)}. První dva dny máš za sebou, Tělo teď běží po dnech.`,
+      phases: Object.freeze({
+        dim: 'Plamen sotva žhne',
+        flicker: 'Plamen se mihotá',
+        rekindle: 'Plamen se rozhořívá',
+      }),
+      safety: Object.freeze({
+        heading: 'Varovné příznaky',
+        text: 'Třes, křeče, halucinace nebo zmatenost: volej 155 nebo 112. Vydržet znamená i požádat o pomoc.',
+        questionnaire: 'Otevřít dotazník rizikového dne',
+      }),
+      start: Object.freeze({
+        heading: 'Kdy byla tvoje poslední sklenice?',
+        text: 'Zadej čas, od kterého se počítají hodiny. Můžeš ho zadat zpětně; do budoucnosti ne. Nepovinné, jen pro hodinový průběh.',
+        label: 'Datum a čas poslední sklenice',
+        save: 'Spustit hodiny',
+        saved: 'Čas uložen. Hodiny běží od zadaného okamžiku.',
+        needTime: 'Zadej datum a čas.',
+        errors: Object.freeze({
+          future: 'Čas nesmí být v budoucnu.',
+          invalid: 'Zadej platný čas.',
+        }),
+        none: 'Bez zadaného času zůstává Tělo po dnech, jak bylo.',
+      }),
+      missionsHeading: 'Malé mise (nepovinné)',
+      missionsDone: (done, total) => `Splněno ${done} z ${total}`,
+      missions: Object.freeze({
+        water: 'Napij se vody',
+        eat: 'Zkus sníst něco malého',
+        breathe: 'Pět pomalých nádechů a výdechů',
+        tell: 'Řekni o tom někomu blízkému',
+        rest: 'Lehni si a odpočiň, i když nespíš',
+        numbers: 'Měj po ruce čísla 155 a 112',
+        note: 'Zapiš si, jak ti je',
+      }),
+      moment: Object.freeze({
+        heading: 'Jak ti právě je?',
+        intro: 'Nepovinný zápis. Uloží se s časem a uvidíš ho v Historii.',
+        mood: 'Nálada',
+        moodNone: 'Neuvádět',
+        symptom: 'Pocit nebo příznak (vlastními slovy)',
+        severity: 'Jak moc (1–5)',
+        notes: 'Poznámka',
+        when: 'Kdy (nepovinné, výchozí je teď)',
+        errors: Object.freeze({
+          future: 'Čas nesmí být v budoucnu.',
+          invalid: 'Zadej platný čas.',
+        }),
+        save: 'Uložit zápis',
+        saved: 'Zápis uložen.',
+        failed: 'Zápis se nepodařilo uložit.',
+        empty: 'Vyplň aspoň náladu, pocit nebo poznámku.',
+      }),
+      chapters: Object.freeze({
+        embers: Object.freeze({
+          name: 'Žhavé uhlíky',
+          lead: 'Poslední sklenice dohořívá.',
+          scene: 'Kolem plamene je popel a studený vítr.',
+          text: 'Plamen sotva žhne a začátky bývají tiché. Teď stačí malé věci: voda, jídlo a nebýt na to sám/sama. Hodiny, které teď přibývají, se počítají.',
+        }),
+        storm: Object.freeze({
+          name: 'Bouře',
+          lead: 'Plamen se mihotá. Tělo si zvyká na ticho.',
+          scene: 'Vítr sílí a plamen se tiskne k zemi.',
+          text: 'Podle přehledové studie se u lidí po dlouhém a silném pití první příznaky odvykání (třes, pocení, neklid, nespavost) obvykle začínají objevovat zhruba od šesté hodiny po poslední sklenici. U tebe to může být jinak. Nemusíš to zvládat hrdinsky: když ti není dobře, řekni to někomu.',
+        }),
+        night: Object.freeze({
+          name: 'Dlouhá noc',
+          lead: 'Hodiny se táhnou a plamen drží.',
+          scene: 'Tma, ale uhlíky pořád hřejí.',
+          text: 'Tohle může být těžký úsek a čas v něm plyne pomalu. Každá hodina, kterou přečkáš, zůstane v historii. Zapiš si, jak ti je: budeš mít černé na bílém, že to jde.',
+        }),
+        peak: Object.freeze({
+          name: 'Nejtěžší úsek',
+          lead: 'Tohle je nejtěžší úsek, a proto se počítá.',
+          scene: 'Plamen se zmítá, přesto nezhasl.',
+          text: 'Podle přehledové studie se většina záchvatů spojených s odvykáním objeví do 48 hodin po poslední sklenici. Nejde o sílu vůle, ale o to nebýt na to sám/sama. Pokud jsi pil/a dlouho a hodně, měj po ruce kontakt na lékaře nebo záchranku a dej o sobě vědět.',
+        }),
+        turn: Object.freeze({
+          name: 'Obrat',
+          lead: 'První den a půl máš za sebou.',
+          scene: 'Na obzoru se rozednívá a plamen se zvedá.',
+          text: 'Plamen se rozhořívá. Nic se tím nezaručuje a těžší chvíle mohou ještě přijít, ale tenhle úsek je tvůj. Za pár hodin přecházíš na denní průběh. Dej si malou odměnu, jen ne alkohol.',
+        }),
+      }),
+    }),
+    streakLine: (days) => (days > 0 ? `Aktuální série: ${pluralDays(days)}` : 'Zatím nemáš aktuální sérii.'),
+    disclaimerHeading: 'Orientační a neověřený obsah',
+    disclaimer: Object.freeze([
+      'Tato obrazovka je herní vizualizace, ne zdravotní měřidlo. Neukazuje stav tvého těla a nic z ní nelze použít k diagnóze.',
+      'Texty shrnují, co popsaly vybrané studie u určitých skupin lidí (často malých a specifických). U tebe se načasování i rozsah změn může lišit, nebo se nemusí projevit vůbec. Obsah nebyl klinicky ani právně posouzen.',
+      'Není to lékařská rada. Stav jater, srdce, mozku a spánku posoudí lékař (krevní testy, ultrazvuk či FibroScan, EKG, vyšetření spánku).',
+      'Po dlouhém a silném pití může být náhlé vysazení život ohrožující (záchvaty, delirium). Nevysazuj sám bez lékaře; při záchvatu, zmatenosti, halucinacích nebo silném třesu volej záchrannou službu (155 nebo 112).',
+    ]),
+    avatar: Object.freeze({
+      heading: 'Tvůj plamen',
+      note: 'Plamen roste podle nejvyššího dosaženého milníku a nikdy se nezmenšuje. Je to jen hra, o tvém zdraví nic nevypovídá.',
+      alt: (name) => `Plamen: ${name}`,
+      tiers: Object.freeze({
+        spark: Object.freeze({ name: 'Jiskra', text: 'Začátek. Každý potvrzený den přidává do ohně.' }),
+        ember: Object.freeze({ name: 'Žhavé uhlíky', text: 'První potvrzený den je za tebou.' }),
+        flame: Object.freeze({ name: 'Plamínek', text: 'Týden a víc. Oheň už drží sám.' }),
+        steady: Object.freeze({ name: 'Stálý oheň', text: 'Měsíc a víc. Plamen je klidný a stabilní.' }),
+        bright: Object.freeze({ name: 'Jasný oheň', text: 'Tři měsíce a víc. Je vidět z dálky.' }),
+        beacon: Object.freeze({ name: 'Maják', text: 'Rok a víc. Svítí ostatním i tobě.' }),
+      }),
+    }),
+    systemsHeading: 'Co studie popisují',
+    stageLabel: 'Období',
+    evidenceLabel: 'Podložení',
+    evidence: Object.freeze({
+      general: 'Obecně známé, v revizi neověřeno',
+      limited: 'Omezené (malé nebo specifické studie)',
+      mixed: 'Nejednotné',
+      unverified: 'Neověřeno',
+    }),
+    sourcesSummary: 'Zdroje tohoto období',
+    abstractOnly: '(prověřeno jen podle souhrnu)',
+    noSources: 'Bez zdroje; tvrzení je převzato z podkladů a nebylo ověřeno.',
+    systems: Object.freeze({
+      liver: Object.freeze({
+        name: 'Játra',
+        stages: Object.freeze({
+          start: Object.freeze({
+            label: 'První týdny',
+            text: 'Po vysazení alkoholu přestávají být játra zatěžována dalším přísunem a začíná ústup akutní zátěže. Jak rychle a jak výrazně, závisí na tom, kolik a jak dlouho se pilo, a na předchozím stavu jater.',
+          }),
+          month1: Object.freeze({
+            label: 'Kolem prvního měsíce',
+            text: 'V jedné menší studii s pravidelnými pijáky bez závislosti klesly po měsíci bez alkoholu jaterní testy (ALT, GGT). Jde o krevní hodnoty, ne o záruku zhojení jater.',
+            caveat: 'Studie nebyla randomizovaná a trvala jen měsíc; zda změny vydrží, neověřila.',
+          }),
+          months3: Object.freeze({
+            label: 'Měsíce',
+            text: 'Ztučnění jater a zvýšené jaterní testy se u řady lidí během měsíců zlepšují. Tento údaj pochází z podkladů a nebyl ověřen. Jediný spolehlivý způsob, jak zjistit stav jater, je vyšetření u lékaře.',
+            caveat: 'Naměřená tuhost jater po vysazení klesá i proto, že ustupuje zánět. Nemusí to znamenat ústup jizvení.',
+          }),
+          year1: Object.freeze({
+            label: 'Rok a déle',
+            text: 'U pokročilého poškození jater (jizvení, cirhóza) bývá obnova jen částečná, ale život bez alkoholu patří k nejdůležitějším opatřením. Riziko jaterního nádoru se po ukončení pití snižuje velmi pomalu, v řádu let až desetiletí.',
+            caveat: 'Odhady rychlosti poklesu rizika vycházejí z malého počtu studií a jejich autoři je označují za předběžné.',
+          }),
+        }),
+      }),
+      brain: Object.freeze({
+        name: 'Mozek',
+        stages: Object.freeze({
+          start: Object.freeze({
+            label: 'První dny a týdny',
+            text: 'Mozek se přizpůsobuje životu bez alkoholu. Časté jsou nervozita, špatný spánek, výkyvy nálad a silné bažení. U dlouhodobého těžkého pití může být odvykání nebezpečné a patří pod lékařský dohled.',
+          }),
+          weeks2: Object.freeze({
+            label: 'Po dvou týdnech',
+            text: 'V jedné studii s hospitalizovanými lidmi se závislostí se objem šedé hmoty částečně vracel už během prvních čtrnácti dnů.',
+            caveat: 'Příčina změn objemu není jednoznačná a skupina byla specifická.',
+          }),
+          months: Object.freeze({
+            label: 'Měsíce',
+            text: 'Zobrazovací studie popisují postupné zvětšování tloušťky mozkové kůry. Nejrychleji na začátku, později pomaleji.',
+            caveat: 'Data pocházejí z léčených lidí se závislostí, většinou mužů. Část z nich začala znovu pít a do dlouhodobého sledování se nedostala.',
+          }),
+          months7: Object.freeze({
+            label: 'Kolem sedmého měsíce',
+            text: 'U souboru, který zůstal abstinentní, se po zhruba sedmi měsících tloušťka kůry ve většině sledovaných oblastí statisticky nelišila od lidí bez poruchy. V několika oblastech rozdíly zůstaly, zejména u lidí s cévními či metabolickými obtížemi.',
+            caveat: 'Malý soubor. Výsledek neznamená, že se mozek vrátil do původního stavu.',
+          }),
+          year1: Object.freeze({
+            label: 'Rok a déle',
+            text: 'O delší době je dat méně. Obnova dopaminového systému (receptorů odměny) se zkoumá, ale důkazy jsou malé a nejednotné: jedna studie obnovu během detoxikace nezachytila, jiná zaznamenala zvýšení jen u několika pacientů po roce.',
+            caveat: 'Tvrzení z podkladů o přesné době obnovy receptorů se nepotvrdilo.',
+          }),
+        }),
+      }),
+      heart: Object.freeze({
+        name: 'Srdce a tlak',
+        stages: Object.freeze({
+          start: Object.freeze({
+            label: 'První týdny',
+            text: 'Při odvykání po těžkém pití bývá tep a tlak zvýšený a hrozí poruchy rytmu. Při bušení srdce, bolesti na hrudi nebo dušnosti vyhledej lékaře.',
+          }),
+          month1: Object.freeze({
+            label: 'Kolem prvního měsíce',
+            text: 'V jedné menší studii s pravidelnými pijáky bez závislosti klesl po měsíci krevní tlak. Souhrnné analýzy pokusů ukazují, že snížení pití tlak snižuje, výrazněji u těch, kdo pili hodně.',
+            caveat: 'Účinek se liší člověk od člověka. Tlak je potřeba měřit.',
+          }),
+          months6: Object.freeze({
+            label: 'Po půl roce',
+            text: 'V randomizované studii u lidí s fibrilací síní, kteří pravidelně pili, se při abstinenci během šesti měsíců porucha rytmu vracela méně často než při pokračování v pití.',
+            caveat: 'Týká se konkrétní skupiny (fibrilace síní, bez závislosti) a šestiměsíčního sledování.',
+          }),
+          year1: Object.freeze({
+            label: 'Rok a déle',
+            text: 'U mužů s alkoholovým oslabením srdečního svalu bylo po prvním roce abstinence popsáno zlepšení srdeční funkce. U pokročilého zjizvení se funkce nemusí plně vrátit.',
+            caveat: 'Malý soubor pacientů s těžkým postižením; neplatí pro každého.',
+          }),
+        }),
+      }),
+      gut: Object.freeze({
+        name: 'Střeva',
+        stages: Object.freeze({
+          start: Object.freeze({
+            label: 'První dny',
+            text: 'U části lidí s dlouhodobě těžkým pitím bývá střevní bariéra propustnější než normálně. V jedné studii to platilo u necelé poloviny hospitalizovaných lidí se závislostí.',
+            caveat: 'Pozorovací studie; propustnost nemá každý.',
+          }),
+          weeks3: Object.freeze({
+            label: 'Kolem tří týdnů',
+            text: 'Ve stejné studii se propustnost u skupiny s původně vysokou hodnotou po zhruba třech týdnech abstinence srovnala s kontrolami. U těchto lidí ale přetrvávala vyšší míra úzkosti, deprese a bažení a střevní mikrobiom se vracel jen částečně.',
+            caveat: 'Mikrobiom byl analyzován jen u malé skupiny; pozorovací studie nemůže prokázat příčinu.',
+          }),
+          months: Object.freeze({
+            label: 'Měsíce',
+            text: 'Delší průběh nebyl v podkladech ověřen. Tvrzení o plné obnově střevní flóry v určitý den je třeba brát jako neověřená.',
+          }),
+        }),
+      }),
+      sleep: Object.freeze({
+        name: 'Spánek',
+        stages: Object.freeze({
+          start: Object.freeze({
+            label: 'První týdny',
+            text: 'Spánek bývá po vysazení narušený: obtížné usínání, přerušovaný spánek, živé sny. U řady lidí to trvá déle, než by čekali.',
+          }),
+          month1: Object.freeze({
+            label: 'Po prvním měsíci',
+            text: 'Zlepšení bývá postupné a individuální. Tvrzení z podkladů, že se spánek za pár týdnů vrátí do normálu, se v revizi nepotvrdilo; poruchy spánku mohou trvat měsíce.',
+          }),
+          months3: Object.freeze({
+            label: 'Měsíce',
+            text: 'Měření mozkové aktivity ve spánku ukázala postupné, ale jen částečné zotavení v průběhu měsíců abstinence.',
+            caveat: 'Malé studie; netýká se každého.',
+          }),
+          year1: Object.freeze({
+            label: 'Rok a déle',
+            text: 'Po dvanácti měsících abstinence se mozková aktivita ve spánku u většiny sledovaných zlepšila, ale oproti lidem bez poruchy zůstávaly rozdíly.',
+            caveat: 'Malý soubor lidí s dřívější těžkou závislostí.',
+          }),
+        }),
+      }),
+    }),
+  }),
+
+  testBadge: 'Testovací verze',
+  disclaimer: Object.freeze({
+    heading: 'Důležité upozornění',
+    badge: 'Testovací verze',
+    testNote:
+      'Toto znění je pracovní návrh pro testování. Neprošlo lékařskou ani právní revizí a před veřejným vydáním bude nahrazeno.',
+    points: Object.freeze([
+      'Ember Pledge je pomůcka pro vlastní záznamy a motivaci. Není zdravotnický prostředek, nestanovuje diagnózu a nenahrazuje lékaře ani odbornou péči.',
+      'Po dlouhodobém intenzivním pití může být náhlé vysazení alkoholu zdravotně nebezpečné. Než přestaneš, poraď se s lékařem nebo jiným zdravotníkem.',
+      'Při silném třesu, zmatenosti, halucinacích, křečích, rychlém bušení srdce nebo jiných závažných potížích volej záchrannou službu: 155 nebo 112.',
+      'Virtuální bar a částky jsou orientační motivace. Nejsou záznamem skutečné spotřeby ani ověřenou úsporou.',
+      'Milníky jsou osobní záznam dnů, které sis sám/sama potvrdil/a. Nejsou měřítkem zdravotního zotavení.',
+      'Aplikace nikdy neposuzuje, zda smíš řídit nebo vykonávat jinou činnost, u které jde o bezpečnost.',
+      'Data zůstávají jen v tomto zařízení, nejsou šifrovaná a prohlížeč je může smazat. Jedinou zálohou je export; soubor exportu může obsahovat citlivé údaje.',
+    ]),
+    accept: 'Beru na vědomí',
+    acceptedAt: (when) => `Upozornění potvrzeno: ${when}.`,
+    notAccepted: 'Upozornění zatím nebylo potvrzeno. Aplikaci můžeš používat i bez potvrzení.',
+    saved: 'Potvrzení je uloženo.',
+    failed: 'Potvrzení se nepodařilo uložit.',
+    settingsHeading: 'Upozornění',
+  }),
+
+  profile: Object.freeze({
+    heading: 'Profil',
+    intro:
+      'Všechny údaje jsou nepovinné a zůstávají jen v tomto zařízení. Check-in, bar i milníky fungují i bez profilu. Prázdné pole znamená „neuvedeno“.',
+    avatar: 'Jméno avatara',
+    age: 'Věk (roky)',
+    sex: 'Pohlaví (vlastní označení)',
+    sexOptions: Object.freeze({
+      '': 'Neuvedeno',
+      female: 'Žena',
+      male: 'Muž',
+      intersex: 'Interpohlavní',
+      other: 'Jiné',
+      prefer_not_to_say: 'Nechci uvést',
+    }),
+    weight: (unit) => `Hmotnost (${unit})`,
+    height: (unit) => `Výška (${unit})`,
+    unitsHeading: 'Jednotky',
+    unitsIntro: 'Platí pro hmotnost, výšku a objem nápojů v profilu a ve virtuálním baru. Přepočet se projeví hned. Údaje se vždy ukládají v kg, cm a ml (export je stejný v obou volbách); množství alkoholu se počítá v gramech.',
+    unitsLegend: 'Soustava jednotek',
+    unitOptions: Object.freeze({
+      metric: 'Metrické (kg, cm, ml)',
+      imperial: 'Imperiální (lb, in, US fl oz)',
+    }),
+    unitsSaved: 'Jednotky uloženy, hodnoty jsou přepočtené.',
+    unitsRounding: 'V imperiálních jednotkách se hodnoty zobrazují zaokrouhlené na 0,1; uložená hodnota se nezmění, dokud pole neupravíte.',
+    goalsHeading: 'Cíle abstinence',
+    goalsHint: 'Například 5 dní týdně nebo 20 dní měsíčně. Jde o tvůj vlastní cíl, aplikace ho nehodnotí.',
+    goalValue: 'Počet dnů',
+    goalPeriod: 'Za období',
+    periodOptions: Object.freeze({ week: 'týden', month: 'měsíc' }),
+    addGoal: 'Přidat cíl',
+    historyHeading: 'Obvyklé pití (nepovinné)',
+    historyHint: 'Slouží jen jako tvůj vlastní odhad. Nejde o zdravotní hodnocení.',
+    drinkType: 'Druh nápoje',
+    drinkTypes: Object.freeze({
+      beer: 'Pivo', wine: 'Víno', spirit: 'Destilát', cider: 'Cider', cocktail: 'Koktejl', other: 'Jiné',
+    }),
+    abv: 'Alkohol (% obj.)',
+    volume: (unit) => `Objem porce (${unit})`,
+    price: 'Cena porce',
+    frequency: 'Porcí týdně',
+    addHistory: 'Přidat nápoj',
+    removeRow: 'Odebrat',
+    healthHeading: 'Zdravotní údaje (nepovinné)',
+    healthHint: 'Aplikace je nevyhodnocuje a nedělá z nich žádný závěr. Vyplň je jen tehdy, když chceš.',
+    liver: 'Onemocnění jater',
+    diabetes: 'Cukrovka',
+    smoking: 'Kouření',
+    triOptions: Object.freeze({ '': 'Neuvedeno', yes: 'Ano', no: 'Ne' }),
+    sleep: 'Poznámka ke spánku',
+    medications: 'Léky (oddělené čárkou)',
+    otherHealth: 'Jiná poznámka',
+    save: 'Uložit profil',
+    saved: 'Profil je uložen.',
+    failed: 'Profil se nepodařilo uložit. Zkontroluj zadané hodnoty; neúplný řádek nápoje nelze uložit.',
+    clearStart: 'Odstranit osobní údaje z profilu…',
+    clearConfirm: 'Odstranit z profilu avatar, údaje, cíle i zdravotní poznámky? Check-iny, bar a nastavení zůstanou.',
+    clearAction: 'Odstranit údaje',
+    cleared: 'Osobní údaje byly z profilu odstraněny.',
+  }),
+
+  // TESTOVACÍ ZNĚNÍ dotazníku: otázky a pravidla nejsou klinicky revidované (MRD 12.3).
+  risk: Object.freeze({
+    heading: 'Dotazník rizikového dne',
+    badge: 'Testovací verze',
+    intro:
+      'Krátký dotazník o tom, jak se cítíš. Je orientační: nestanovuje diagnózu, nenahrazuje vyšetření ani radu lékaře a odpověď „ne“ nevylučuje potřebu péče. Vyplnění je dobrovolné a odpovědi zůstávají jen v tomto zařízení.',
+    testNote: 'Otázky i pravidla doporučení jsou pracovní návrh pro testování a neprošly lékařskou revizí.',
+    emergency:
+      'Při křečích, halucinacích, zmatenosti, silné bolesti na hrudi nebo jiných závažných potížích nečekej na dotazník a volej záchrannou službu: 155 nebo 112.',
+    groups: Object.freeze({
+      urgent: 'Závažné potíže',
+      symptom: 'Další příznaky',
+      context: 'Okolnosti',
+    }),
+    answers: Object.freeze({ yes: 'Ano', no: 'Ne', unknown: 'Nevím' }),
+    questions: Object.freeze({
+      seizure: 'Měl/a jsi křeče nebo záchvat (ztráta vědomí, třes celého těla)?',
+      hallucinations: 'Vidíš, slyšíš nebo cítíš věci, které tam podle ostatních nejsou?',
+      confusion: 'Jsi zmatený/á: nevíš, kde jsi nebo jaký je den, nebo ti ostatní nerozumí?',
+      chest: 'Máš silnou bolest na hrudi, silnou dušnost nebo hrozí, že omdlíš?',
+      vomit_blood: 'Zvracíš krev nebo máš černou, dehtovitou stolici?',
+      self_harm: 'Napadá tě, že si ublížíš nebo že už nechceš žít?',
+      tremor: 'Máš výrazný třes rukou nebo těla?',
+      sweating: 'Silně se potíš, máš zimnici nebo horečku?',
+      heartbeat: 'Máš rychlý nebo nepravidelný tep či bušení srdce?',
+      nausea: 'Je ti silně zle, zvracíš nebo nedokážeš udržet tekutiny?',
+      anxiety: 'Cítíš silnou úzkost nebo neklid, nebo vůbec nemůžeš spát?',
+      sensory: 'Je pro tebe nesnesitelné světlo nebo zvuk, nebo máš pocit brnění či svědění kůže?',
+      headache: 'Máš silnou bolest hlavy?',
+      heavy_daily: 'Pil/a jsi před přerušením pravidelně každý den nebo ve velkém množství?',
+      past_complications: 'Měl/a jsi někdy při vysazení alkoholu záchvat, delirium nebo jinou těžkou komplikaci?',
+      support_available: 'Je teď poblíž někdo, kdo ti může pomoci nebo zavolat pomoc?',
+    }),
+    submit: 'Zobrazit doporučení',
+    missing: 'Odpověz prosím na všechny otázky. „Nevím“ je také odpověď.',
+    saved: 'Dotazník je uložen.',
+    failed: 'Dotazník se nepodařilo uložit.',
+    resultHeading: 'Orientační doporučení',
+    result: Object.freeze({
+      urgent:
+        'Podle tvých odpovědí jde o možné závažné potíže. Nečekej a zavolej záchrannou službu: 155 nebo 112. Nezůstávej sám/sama a nikam nejezdi sám/sama.',
+      contact:
+        'Některé odpovědi mohou souviset s potížemi, které je dobré rychle probrat s lékařem. Doporučujeme kontaktovat lékaře ještě dnes (praktického lékaře, ambulanci nebo lékařskou pohotovost). Pokud se potíže zhorší, volej 155 nebo 112.',
+      advice:
+        'Podle tvých odpovědí je vhodné vysazení alkoholu probrat s lékařem nebo jiným zdravotníkem, ideálně dřív, než se objeví potíže. Po dlouhodobém pití může být náhlé vysazení nebezpečné.',
+      none:
+        'Podle tvých odpovědí teď neoznačuješ žádný z uvedených příznaků ani rizikových okolností. To nevylučuje potřebu péče: pokud se cokoli zhorší nebo máš obavy, kontaktuj lékaře. V prvních dnech po vysazení se stav může změnit rychle.',
+    }),
+    selfHarm:
+      'Myšlenky na sebepoškození ber vážně: zavolej 112 nebo Linku první psychické pomoci 116 123 a buď s někým, komu věříš.',
+    noSupport: 'Zkus, aby u tebe byl někdo blízký nebo ti byl alespoň k dispozici telefonicky.',
+    noSupportNone: 'Je dobré mít po ruce někoho, komu můžeš zavolat.',
+    disclaimer:
+      'Orientační informace, ne diagnóza ani lékařská rada; negativní výsledek nevylučuje potřebu péče. Testovací znění bez lékařské revize.',
+    historyHeading: 'Dřívější dotazníky',
+    historyEmpty: 'Zatím žádný dotazník.',
+    historyRow: (when, recommended) =>
+      `${when}: ${recommended ? 'bylo doporučeno kontaktovat lékaře' : 'bez doporučení kontaktovat lékaře'}`,
+    again: 'Vyplnit znovu',
+    remove: 'Smazat',
+    removeConfirm: 'Opravdu smazat?',
+    removeCancel: 'Ponechat',
+    removed: 'Záznam dotazníku byl smazán.',
+    card: Object.freeze({
+      heading: 'Cítíš se po vysazení špatně?',
+      text: 'Krátký orientační dotazník ti pomůže zvážit, zda kontaktovat lékaře.',
+      promptText:
+        'V prvních dnech po vysazení alkoholu bývají potíže častější a mohou být závažné. Dotazník ti pomůže zvážit, zda kontaktovat lékaře.',
+      link: 'Vyplnit dotazník',
+    }),
+    warnings: Object.freeze({
+      heading: 'Upozornění v rizikových dnech',
+      intro: 'Informační připomenutí dotazníku v prvních třech dnech série. Ve výchozím stavu je vypnuté.',
+      enabled: 'Zapnout informační upozornění',
+      riskDay: 'Nabízet dotazník v prvních třech dnech série',
+      streak: 'Informovat o dosažení zvolených hranic série',
+      thresholds: 'Hranice série ve dnech (oddělené čárkou)',
+      thresholdsSave: 'Uložit hranice',
+      thresholdsInvalid: 'Hranice zadej jako celá čísla dnů, například 7, 30, 100.',
+      saved: 'Nastavení upozornění je uloženo.',
+    }),
+  }),
+
+  footer:
+    'Ember Pledge je podpůrný nástroj. Není lékařskou radou ani diagnózou a nenahrazuje odbornou péči.',
+
+  update: Object.freeze({
+    message: 'Je dostupná nová verze aplikace.',
+    action: 'Aktualizovat',
+  }),
+
+  errors: Object.freeze({
+    storage:
+      'Lokální úložiště se nepodařilo otevřít. Aplikace v tomto stavu nemůže ukládat data.',
+  }),
+});

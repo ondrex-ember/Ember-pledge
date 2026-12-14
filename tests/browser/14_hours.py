@@ -1,0 +1,164 @@
+"""Hourly Tělo mode, slip with a time, moment log, Historie hours and the v1 -> v2 migration."""
+import os
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+LAUNCH = {'executable_path': os.environ['CHROME_PATH']} if os.environ.get('CHROME_PATH') else {}
+AXE_PATH = os.environ.get('AXE_PATH', os.path.join(ROOT, 'node_modules', 'axe-core', 'axe.min.js'))
+import asyncio, subprocess, time
+from playwright.async_api import async_playwright
+URL = 'http://localhost:8097/'
+fails = []
+def check(name, cond, extra=''):
+    print(('PASS ' if cond else 'FAIL ') + name + (' :: ' + str(extra) if extra and not cond else ''))
+    if not cond: fails.append(name)
+async def text(page, sel): return (await page.inner_text(sel)).strip()
+LOCAL = """(h)=>{const d=new Date(Date.now()-h*3600e3);const p=n=>String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`}"""
+LEGACY = """async()=>{
+  await new Promise((res,rej)=>{const r=indexedDB.open('abstinence-local',1);
+    r.onupgradeneeded=()=>{const db=r.result;db.createObjectStore('profile');
+      const c=db.createObjectStore('daily_checkins',{keyPath:'id'});c.createIndex('date','date',{unique:true});
+      db.createObjectStore('risk_day_questionnaires',{keyPath:'id'});db.createObjectStore('relapse_events',{keyPath:'id'});
+      db.createObjectStore('achievements_unlocked',{keyPath:'id'});db.createObjectStore('bar_drinks',{keyPath:'id'});
+      const b=db.createObjectStore('bar_consumption_log',{keyPath:'id'});b.createIndex('drink_id','drink_id',{unique:false});
+      db.createObjectStore('metadata',{keyPath:'key'});};
+    r.onsuccess=()=>{const db=r.result;const tx=db.transaction(['daily_checkins','profile'],'readwrite');
+      tx.objectStore('daily_checkins').put({id:'old1',date:'2026-12-01',abstinent:true,mood:null,symptoms:[]});
+      tx.objectStore('profile').put({avatar_name:'Stará'},'current');
+      tx.oncomplete=()=>{db.close();res()};tx.onerror=()=>rej(tx.error)};r.onerror=()=>rej(r.error)})}"""
+READ = """async()=>{const d=await import('/src/data/db.js');const db=await d.openDb();
+  const out={version:db.version,stores:[...db.objectStoreNames].sort(),
+    checkins:(await d.getAll(db,'daily_checkins')).length,profile:(await d.getProfile(db))?.avatar_name,
+    moments:(await d.getAll(db,'body_moments')).length,relapses:await d.getAll(db,'relapse_events')};db.close();return out}"""
+async def set_start(page, hours_ago):
+    await page.fill('#start-input', await page.evaluate(LOCAL, hours_ago))
+    await page.click('#start-save')
+async def main():
+    srv = subprocess.Popen(['node', 'scripts/serve.mjs', '8097'], cwd=ROOT); time.sleep(1)
+    try:
+        async with async_playwright() as p:
+            b = await p.chromium.launch(args=['--no-sandbox'], **LAUNCH)
+
+            # ---- migration v1 -> v2 keeps data
+            ctx = await b.new_context(); page = await ctx.new_page()
+            await page.goto(URL + 'manifest.webmanifest'); await page.evaluate(LEGACY)
+            await page.goto(URL + '#/telo'); await page.wait_for_selector('#body-content')
+            info = await page.evaluate(READ)
+            check('migration: version 2, body_moments created', info['version'] == 2 and 'body_moments' in info['stores'], info)
+            check('migration: v1 data intact', info['checkins'] == 1 and info['profile'] == 'Stará' and info['moments'] == 0, info)
+            await ctx.close()
+
+            # ---- hourly flows (strict CSP, no bypass)
+            ctx = await b.new_context(); page = await ctx.new_page()
+            errors = []
+            page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None); page.on('pageerror', lambda e: errors.append(str(e)))
+            await page.goto(URL + '#/telo'); await page.wait_for_selector('#start-form')
+            check('no anchor: start card and day-based systems', await page.locator('.body-system').count() == 5 and await page.locator('#hours-card').count() == 0)
+            check('start card asks for the last drink', 'Kdy byla tvoje poslední sklenice?' in await text(page, '#start-card'))
+            await set_start(page, 8); await page.wait_for_selector('#hours-card')
+            check('8 h -> chapter Bouře (2/5)', await text(page, '#hours-chapter') == 'Bouře' and 'Kapitola 2 z 5' in await text(page, '#hours-chapter-no'))
+            check('elapsed shows 8 h', 'Od poslední sklenice: 8 h' in await text(page, '#hours-elapsed'), await text(page, '#hours-elapsed'))
+            check('countdown to next chapter', 'Dlouhá noc' in await text(page, '#hours-next'), await text(page, '#hours-next'))
+            check('progress element in 48 h scale', await page.get_attribute('#hours-progress', 'max') == '48')
+            check('flame flickers in the storm', await page.get_attribute('svg.avatar', 'data-phase') == 'flicker')
+            check('no body systems in hourly mode', await page.locator('.body-system').count() == 0)
+            safety = await text(page, '#hours-safety')
+            check('safety strip with 155/112 and questionnaire link', '155' in safety and '112' in safety and await page.get_attribute('#hours-risk-link', 'href') == '#/dotaznik', safety)
+            check('disclaimer still visible', await page.locator('#body-disclaimer').count() == 1)
+            check('no percentages in hourly view', '%' not in await text(page, '#body-content'))
+            check('missions: toggle counts', '0 z' in await text(page, '#hours-missions-count'))
+            await page.check('#mission-storm-water'); await page.wait_for_selector("#hours-missions-count:has-text('Splněno 1 z')")
+            check('mission persisted across re-render', await page.is_checked('#mission-storm-water'))
+
+            # moment ("pocit")
+            await page.click('#moment-card summary'); await page.select_option('#moment-mood', '2')
+            await page.fill('#moment-symptom', 'třes rukou'); await page.fill('#moment-notes', 'těžká noc')
+            await page.click('#moment-save'); await page.wait_for_selector("#moment-message:has-text('Zápis uložen.')")
+            await page.click('#moment-save'); await page.wait_for_selector("#moment-message:has-text('Vyplň aspoň')")
+            check('empty moment is refused with a message', 'Vyplň aspoň' in await text(page, '#moment-message'))
+
+            # slip: 3 hours ago, reported now
+            await page.goto(URL + '#/dnes'); await page.wait_for_selector('#slip-card')
+            await page.click('#slip-card summary'); await page.click('#slip-save')
+            check('slip needs a choice', 'Vyber, kdy to bylo.' in await text(page, '#slip-error'))
+            await page.check('input[name=when][value=h3]'); await page.fill('#slip-note', 'noc')
+            await page.click('#slip-save'); await page.wait_for_selector("#today-message:has-text('Plamen se znovu rozhořívá')")
+            rel = (await page.evaluate(READ))['relapses']
+            check('relapse event stored with the slip time and note', len(rel) == 1 and rel[0].get('notes') == 'noc' and 'T' in rel[0]['occurred_at'], rel)
+            await page.goto(URL + '#/telo'); await page.wait_for_selector('#hours-card')
+            check('anchor moved: back to Žhavé uhlíky, flame dim', await text(page, '#hours-chapter') == 'Žhavé uhlíky' and await page.get_attribute('svg.avatar', 'data-phase') == 'dim')
+            check('elapsed ~3 h after the slip', 'Od poslední sklenice: 3 h' in await text(page, '#hours-elapsed'), await text(page, '#hours-elapsed'))
+            check('missions reset with the new run', not await page.is_checked('#mission-embers-water'))
+
+            # slip earlier than the anchor warns first
+            await page.goto(URL + '#/dnes'); await page.wait_for_selector('#slip-card')
+            await page.click('#slip-card summary'); await page.check('input[name=when][value=exact]')
+            await page.fill('#slip-exact', await page.evaluate(LOCAL, 20)); await page.click('#slip-save')
+            await page.wait_for_selector('#slip-warning:not([hidden])')
+            check('earlier-than-anchor shows a warning and a confirm button', 'Uložit přesto' in await text(page, '#slip-save'))
+            await page.click('#slip-save'); await page.wait_for_selector("#today-message:has-text('Zapsáno')")
+            rel = (await page.evaluate(READ))['relapses']
+            check('confirmed earlier slip stored; anchor stays at the later one', len(rel) == 2)
+            await page.goto(URL + '#/telo'); await page.wait_for_selector('#hours-card')
+            check('anchor still the latest slip', 'Od poslední sklenice: 3 h' in await text(page, '#hours-elapsed'), await text(page, '#hours-elapsed'))
+
+            # Historie: hours, chapters, moment, delete
+            await page.goto(URL + '#/historie'); await page.wait_for_selector('#history-hours')
+            check('history lists reached chapters', await page.locator('#history-chapters li').count() == 1)
+            check('history lists earlier run', await page.locator('#history-earlier li').count() >= 1)
+            await page.goto(URL + '#/telo'); await page.wait_for_selector('#hours-card')
+
+            # Historie: delete a moment belonging to the current run
+            await page.click('#moment-card summary'); await page.select_option('#moment-mood', '4'); await page.click('#moment-save')
+            await page.wait_for_selector("#moment-message:has-text('Zápis uložen.')")
+            await page.goto(URL + '#/historie'); await page.wait_for_selector('#history-moments li')
+            check('current-run moment listed with mood', 'nálada 4/5' in await text(page, '#history-moments'))
+            await page.click('#history-moments button'); await page.wait_for_selector("#history-message:has-text('Zápis smazán.')")
+            # the first moment was also written after the (back-dated) slip, so it stays in this run
+            check('moment deleted, the other kept', await page.locator('#history-moments li').count() == 1 and 'nálada 4/5' not in await text(page, '#history-moments'))
+
+            # a slip is the anchor now, so there is no start-time correction card
+            await page.goto(URL + '#/telo'); await page.wait_for_selector('#hours-card')
+            check('no start correction while a slip is the anchor', await page.locator('#start-card').count() == 0)
+            await ctx.close()
+
+            # >= 48 h switches to daily mode; strip until 72 h
+
+            ctx = await b.new_context(); page = await ctx.new_page()
+            await page.goto(URL + '#/telo'); await page.wait_for_selector('#start-form')
+            await set_start(page, 50); await page.wait_for_selector('#body-systems')
+            check('50 h: daily mode, no hour card', await page.locator('#hours-card').count() == 0 and '2 dny' in await text(page, '#body-streak'), await text(page, '#body-streak'))
+            check('50 h: safety strip still shown', await page.locator('#hours-safety').count() == 1)
+            check('50 h: systems follow anchor days (day 2 = start stage)', await page.evaluate("[...document.querySelectorAll('.body-system')].every(s=>s.dataset.stage==='start')"))
+            await page.click('#start-card summary'); await page.fill('#start-input', await page.evaluate(LOCAL, 80)); await page.click('#start-save')
+            await page.wait_for_selector("#body-streak:has-text('3 dny')")
+            check('80 h: strip gone', await page.locator('#hours-safety').count() == 0 and '3 dny' in await text(page, '#body-streak'), await text(page, '#body-streak'))
+            # a start time in the future is refused (browser max + domain check)
+            await page.click('#start-card summary'); await page.fill('#start-input', await page.evaluate(LOCAL, -5)); await page.click('#start-save')
+            check('future start not saved', '3 dny' in await text(page, '#body-streak'))
+            check('no console errors (strict CSP)', errors == [], errors)
+            await ctx.close()
+
+            # ---- axe + reflow in hourly mode
+            AXE = open(AXE_PATH).read() if os.path.exists(AXE_PATH) else None
+            ctx = await b.new_context(bypass_csp=True, viewport={'width': 320, 'height': 800}); page = await ctx.new_page()
+            await page.goto(URL + '#/telo'); await page.wait_for_selector('#start-form'); await set_start(page, 30); await page.wait_for_selector('#hours-card')
+            await page.evaluate("document.documentElement.style.fontSize='200%'")
+            sw = await page.evaluate("[document.documentElement.scrollWidth,document.documentElement.clientWidth]")
+            check('reflow 320px/200% hourly Tělo', sw[0] <= sw[1] + 1, sw)
+            await page.evaluate("document.documentElement.style.fontSize=''")
+            if AXE:
+                async def axe(label):
+                    await page.add_script_tag(content=AXE)
+                    res = await page.evaluate("axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']}}).then(r=>r.violations.map(v=>v.id+': '+v.nodes.slice(0,2).map(n=>n.target.join(' ')).join(' ; ')))")
+                    check('axe ' + label, not res, res)
+                await page.click('#moment-card summary'); await axe('Tělo hourly (moment form open)')
+                await page.goto(URL + '#/dnes'); await page.wait_for_selector('#slip-card'); await page.click('#slip-card summary'); await axe('Dnes slip form')
+                await page.check('input[name=when][value=exact]'); await axe('Dnes slip form, exact time')
+                await page.goto(URL + '#/historie'); await page.wait_for_selector('#history-hours'); await axe('Historie hourly')
+            await ctx.close()
+            await b.close()
+    finally:
+        srv.terminate()
+    print('ALL PASSED' if not fails else 'FAILED: ' + ', '.join(fails))
+    raise SystemExit(1 if fails else 0)
+asyncio.run(main())

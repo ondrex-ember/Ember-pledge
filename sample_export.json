@@ -1,0 +1,111 @@
+{
+  "schema_version": "1.0.0",
+  "exported_at": "2026-12-08T16:30:00Z",
+  "app_version": "0.1.0",
+  "profile": {
+    "age": 34,
+    "sex": "prefer_not_to_say",
+    "weight_kg": 72,
+    "height_cm": 176,
+    "avatar_name": "Klidný kompas",
+    "drinking_history": [
+      {
+        "type": "beer",
+        "abv": 5,
+        "volume_ml": 500,
+        "price": 65,
+        "frequency_per_week": 3
+      }
+    ],
+    "abstinence_windows_per_period": [
+      {
+        "value": 4,
+        "period": "week"
+      }
+    ],
+    "health_factors": {
+      "liver_disease": null,
+      "diabetes": null,
+      "smoking": null,
+      "sleep": "not_provided",
+      "medications": []
+    },
+    "settings": {
+      "relapse_mode": "log_lapse",
+      "unit_preference": "metric",
+      "warnings": {
+        "enabled": true,
+        "streak_enabled": true,
+        "risk_day_enabled": true,
+        "threshold_days": [
+          7,
+          30
+        ]
+      }
+    },
+    "consent": {
+      "disclaimer_accepted_at": "2026-12-01T10:00:00Z"
+    }
+  },
+  "records": {
+    "daily_checkins": [
+      {
+        "id": "checkin-001",
+        "date": "2026-12-07",
+        "abstinent": true,
+        "mood": 4,
+        "symptoms": [],
+        "notes": "Fiktivní záznam."
+      }
+    ],
+    "risk_day_questionnaires": [
+      {
+        "id": "risk-001",
+        "occurred_at": "2026-12-07T18:00:00Z",
+        "responses": [
+          {
+            "question_id": "support_available",
+            "answer": "yes"
+          }
+        ],
+        "doctor_recommendation": false,
+        "recommendation_text": "Tento ukázkový výstup je pouze ilustrační.",
+        "disclaimer": "Informační údaj, nikoli lékařská rada."
+      }
+    ],
+    "relapse_events": [],
+    "achievements_unlocked": [
+      {
+        "id": "first_week",
+        "unlocked_at": "2026-12-08T12:00:00Z",
+        "label": "První týden"
+      }
+    ]
+  },
+  "bar": {
+    "drinks": [
+      {
+        "id": "drink-001",
+        "name": "Nealkoholický příklad",
+        "type": "other",
+        "abv_percent": 0,
+        "volume_ml": 330,
+        "price": 30
+      }
+    ],
+    "consumption_log": [
+      {
+        "id": "virtual-001",
+        "timestamp": "2026-12-08T12:05:00Z",
+        "drink_id": "drink-001",
+        "count": 1,
+        "grams_alcohol_virtual": 0,
+        "money_saved": 30
+      }
+    ]
+  },
+  "checksum": {
+    "algorithm": "sha256",
+    "value": "5cf7c5767ee81abb20e5d23ad946a29fb5cab186cedd296755ffc3e21fd3edb6"
+  }
+}
