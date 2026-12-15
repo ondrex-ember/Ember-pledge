@@ -68,16 +68,72 @@ export const cs = Object.freeze({
   today: Object.freeze({
     summaryHeading: 'Přehled',
     streak: (days) => `Série: ${pluralDays(days)}`,
-    streakNone: 'Nová série začne prvním zapsaným dnem bez alkoholu.',
+    streakNone: 'Série začne prvním dnem bez alkoholu, který potvrdíš po jeho skončení (zítra ráno za včerejšek).',
     greeting: (name) => `Ahoj, ${name}.`,
-    thresholdNote: (days) => `Dnes dosahuješ hranice, kterou sis zvolil/a: série ${pluralDays(days)}.`,
+    thresholdNote: (days) => `Série dosáhla hranice, kterou sis zvolil/a: ${pluralDays(days)}.`,
     streakUnrecorded: (n) => `Z toho ${pluralDays(n)} bez záznamu; do potvrzených se nepočítají.`,
     streakLapses: (n) => `V sérii jsou ${pluralDays(n)} zapsané jako neabstinentní.`,
     confirmed: (days) => `Potvrzené dny celkem: ${days}`,
     status: Object.freeze({
-      confirmed: 'Dnešek je zapsaný jako den bez alkoholu.',
+      open: 'Dnešek je zatím otevřený a do série se nepočítá. Po půlnoci ho zítra ráno potvrdíš podle toho, jak to opravdu bylo.',
       lapse: 'Dnešek je zapsaný jako neabstinentní den. Nic se neodebírá, dosavadní dny, záznamy i úspěchy zůstávají. Zítra můžeš navázat.',
-      unrecorded: 'Dnešek zatím není zapsaný.',
+    }),
+    notClosed: 'Den bez alkoholu lze potvrdit až po jeho skončení, tedy od půlnoci.',
+    // Morning card for yesterday (MRD 4.2a).
+    morning: Object.freeze({
+      heading: (date) => `Jak se dařilo včera (${date})?`,
+      intro: 'Den se potvrzuje až po skončení. Zapiš, jak to doopravdy bylo; nic se nepředvybírá.',
+      yes: 'Bez alkoholu',
+      no: 'Pil/a jsem',
+      saved: 'Včerejšek je zapsaný jako den bez alkoholu.',
+      state: Object.freeze({
+        confirmed: 'Včerejšek je zapsaný jako den bez alkoholu.',
+        lapse: 'Včerejšek je zapsaný jako neabstinentní den. Nic se neodebírá, dosavadní dny, záznamy i úspěchy zůstávají.',
+      }),
+      // 1, 2-4 and fractions: porce; 5 and more: porcí
+      portions: (n) => `Zapsáno ${String(n).replace('.', ',')} ${Number.isInteger(n) && n >= 5 ? 'porcí' : 'porce'}.`,
+      drinkHeading: 'Co a kdy jsi včera pil/a?',
+      timeLabel: 'V kolik byl včera poslední drink?',
+      detailsSummary: 'Nálada, příznaky a poznámka k včerejšku',
+      older: (n) =>
+        n === 1
+          ? 'Další 1 den před včerejškem je bez záznamu. Doplnit ho můžeš v Historii.'
+          : `Dalších ${n} ${n >= 2 && n <= 4 ? 'dny' : 'dní'} před včerejškem je bez záznamu. Doplnit je můžeš v Historii.`,
+      olderLink: 'Otevřít Historii',
+      failed: 'Zápis se nepodařilo uložit. Zkontroluj údaje a zkus to znovu.',
+    }),
+    // Series and hours card, "Začít novou sérii".
+    series: Object.freeze({
+      heading: 'Série a hodiny',
+      none: 'Série zatím neběží. Hodiny prvních 48 hodin se spustí, až ji začneš.',
+      running: (when) => `Hodiny běží od ${when}.`,
+      note: 'Hodiny se počítají hned. Dny se potvrzují zvlášť, vždy až po půlnoci.',
+      start: 'Začít novou sérii',
+      confirmText: 'Série už běží. Začít znovu od teď? Hodiny se vynulují; záznamy, dny a úspěchy zůstávají.',
+      confirm: 'Ano, začít znovu',
+      cancel: 'Zrušit',
+      saved: 'Nová série začala. Hodiny běží od teď.',
+      failed: 'Sérii se nepodařilo spustit.',
+    }),
+    // Real drinks of a relapse event (MRD 4.2a); not the virtual bar.
+    drinks: Object.freeze({
+      legend: 'Co sis dal/a (nepovinné)',
+      note: 'Skutečné pití, ne virtuální bar. Zapisuje se jen to, co zadáš; nic se nehodnotí.',
+      add: 'Přidat nápoj',
+      remove: 'Odebrat',
+      pick: 'Nápoj',
+      custom: 'Jiný nápoj (vlastní)',
+      name: 'Název',
+      count: 'Počet porcí',
+      volume: (unit) => `Objem porce (${unit}, nepovinné)`,
+      abv: 'Alkohol (% obj., nepovinné)',
+      errors: Object.freeze({
+        count: 'Počet porcí musí být kladné číslo.',
+        name: 'Vlastní nápoj potřebuje název (nejvýše 60 znaků).',
+        volume: 'Objem musí být kladné číslo.',
+        abv: 'Síla musí být číslo od 0 do 100.',
+        unknown_drink: 'Vybraný nápoj už není v katalogu. Vyber jiný.',
+      }),
     }),
     lapse: Object.freeze({
       isolated: (date) => `Poslední neabstinentní den byl ${date}. Byl to jednotlivý den, další den už je zapsaný bez alkoholu.`,
@@ -86,7 +142,7 @@ export const cs = Object.freeze({
     }),
     formHeading: 'Denní check-in',
     formHeadingEdit: 'Dnešní check-in (úprava)',
-    abstinentLegend: 'Jaký byl dnešek?',
+    abstinentLegend: 'Jaký byl ten den?',
     abstinentYes: 'Bez alkoholu',
     abstinentNo: 'Neabstinentní den',
     mood: 'Nálada (nepovinné)',
@@ -112,7 +168,7 @@ export const cs = Object.freeze({
     }),
     // "Uklouzl/a jsem": records a relapse event at the time it really happened (MRD 4.4b).
     slip: Object.freeze({
-      summary: 'Uklouzl/a jsem',
+      summary: 'Dal/a jsem si',
       intro: 'Stává se to. Nic se tím nemaže: série dnů, úspěchy i záznamy zůstávají. Plamen se jen znovu rozhoří od chvíle, kdy se to stalo.',
       whenLegend: 'Kdy to bylo?',
       choices: Object.freeze({
@@ -125,12 +181,14 @@ export const cs = Object.freeze({
       exactLabel: 'Datum a čas',
       noteLabel: 'Poznámka (nepovinná)',
       save: 'Uložit a rozhořet znovu',
+      saveDay: 'Uložit včerejšek jako neabstinentní',
       saveAnyway: 'Uložit přesto',
       cancel: 'Zrušit',
       errors: Object.freeze({
         future: 'Čas nesmí být v budoucnu.',
         invalid: 'Zadej platný čas.',
         needChoice: 'Vyber, kdy to bylo.',
+        needTime: 'Zadej čas.',
       }),
       beforeAnchor: 'Tenhle čas je dřívější než tvoje poslední zapsaná sklenice, takže hodiny neposune. Uložit přesto?',
       saved: (when) => `Zapsáno. Plamen se znovu rozhořívá od ${when}.`,
@@ -154,7 +212,7 @@ export const cs = Object.freeze({
     }),
     counts: (confirmed, lapse, unrecorded) =>
       `Za měsíc: ${confirmed} bez alkoholu, ${lapse} neabstinentních, ${unrecorded} bez záznamu.`,
-    status: Object.freeze({ confirmed: 'Bez alkoholu', lapse: 'Neabstinentní den', unrecorded: 'Bez záznamu' }),
+    status: Object.freeze({ confirmed: 'Bez alkoholu', lapse: 'Neabstinentní den', open: 'Dnešek: zatím otevřený', unrecorded: 'Bez záznamu' }),
     mood: (n) => `nálada ${n}/5`,
     symptoms: (n) => (n === 1 ? '1 příznak' : n >= 2 && n <= 4 ? `${n} příznaky` : `${n} příznaků`),
     edit: 'Upravit',
@@ -162,6 +220,7 @@ export const cs = Object.freeze({
     empty: 'V tomto výběru nejsou žádné dny.',
     editHeading: (date) => `Záznam ze dne ${date}`,
     relapseNote: 'Pro tento den je zaznamenán relaps; počítá se jako neabstinentní bez ohledu na odpověď níže.',
+    notClosed: 'Dnešek lze zapsat jen jako neabstinentní; bez alkoholu ho potvrdíš zítra, až skončí.',
     backfillNote: 'Doplnění minulého dne: odpověď vybereš sám/sama, nic se nedoplňuje automaticky.',
     hours: Object.freeze({
       heading: 'Hodinový průběh',
@@ -320,6 +379,7 @@ export const cs = Object.freeze({
       heading: 'První hodiny',
       intro: 'Prvních 48 hodin se počítá po hodinách. Je to nejtěžší začátek a právě proto se každá hodina počítá.',
       elapsed: (hours, minutes) => `Od poslední sklenice: ${hours} h ${minutes} min`,
+      elapsedShort: (hours) => `Uplynulo ${hours} h.`,
       chapterOf: (index, total) => `Kapitola ${index} z ${total}`,
       nextIn: (name, hours, minutes) => `Další kapitola „${name}“ za ${hours} h ${minutes} min`,
       dailyIn: (hours, minutes) => `Za ${hours} h ${minutes} min přecházíš na denní průběh`,

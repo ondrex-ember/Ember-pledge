@@ -46,7 +46,7 @@ function readForm(form, date) {
   };
 }
 
-export function checkinForm({ existing, date, heading, onSubmit, onCancel = null, note = '' }) {
+export function checkinForm({ existing, date, heading, onSubmit, onCancel = null, note = '', legend = t.abstinentLegend }) {
   const form = el('form', { class: 'card', 'aria-labelledby': 'checkin-heading' });
   form.append(el('h3', { id: 'checkin-heading' }, heading));
   if (note) form.append(el('p', { class: 'muted' }, note));
@@ -56,7 +56,7 @@ export function checkinForm({ existing, date, heading, onSubmit, onCancel = null
     el(
       'fieldset',
       {},
-      el('legend', {}, t.abstinentLegend),
+      el('legend', {}, legend),
       el(
         'label',
         { class: 'choice' },

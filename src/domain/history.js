@@ -27,7 +27,7 @@ export function shiftMonth(month, delta) {
 
 /**
  * One row per calendar day of `month` up to and including `today`, newest first.
- * status: 'confirmed' | 'lapse' | 'unrecorded'. `hasRelapse` tells that a relapse event
+ * status: 'confirmed' | 'lapse' | 'open' (today, not over yet) | 'unrecorded'. `hasRelapse` tells that a relapse event
  * (not just a check-in) marks the day, which then wins over an abstinent check-in.
  */
 export function buildRows({ month, today, checkins, relapses }) {
@@ -65,7 +65,7 @@ export function filterRows(rows, filter) {
 }
 
 export function countByStatus(rows) {
-  const counts = { confirmed: 0, lapse: 0, unrecorded: 0 };
+  const counts = { confirmed: 0, lapse: 0, open: 0, unrecorded: 0 };
   for (const row of rows) counts[row.status] += 1;
   return counts;
 }

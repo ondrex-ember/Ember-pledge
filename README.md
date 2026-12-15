@@ -20,7 +20,8 @@ src/data/schema-validator.js  small JSON Schema 2020-12 validator (only the keyw
 src/data/schemas.js    loads the *.schema.json files in the browser
 src/data/export.js     export/import envelope: JCS + SHA-256, version/schema/checksum/integrity checks
 src/domain/streak.js   pure streak / confirmed-days logic (variant A), no storage
-src/domain/today.js    pure helpers for the Dnes view (check-in record, relapse-mode profile)
+src/domain/today.js    pure helpers for the Dnes view (check-in record, relapse events, morning review of yesterday, relapse-mode profile)
+src/domain/drinks.js   real drinks saved with a relapse event (catalogue copy or custom), pure; not the virtual bar
 tests/                 unit tests (npm test); tests/browser/ = browser + accessibility tests (npm run test:browser)
 src/domain/history.js  pure month view model (rows, filters, counts)
 src/domain/achievements.js  milestone catalog and unlock rules (MRD 12.9, 12.22), pure
@@ -32,7 +33,7 @@ src/domain/body.js     "Tělo" layer: qualitative body-system stages, evidence l
 src/domain/anchor.js   time anchor of the current run (later of profile.abstinence_started_at and the latest relapse), elapsed time, moment checks, runs; pure
 src/domain/body-hours.js  hourly game layer for the first 48 h: chapters, countdown, safety strip until 72 h, missions, "pocit" records; pure
 src/domain/hour-history.js  hourly history for Historie (chapters reached, moments, earlier runs); pure
-src/ui/                shell (6 tabs), body view + flame avatar + hourly mode (src/ui/body.js), "Uklouzl/a jsem" with a time (src/ui/slip.js), hourly history (src/ui/history-hours.js), hash router, views: today, history, achievements, settings (backup/restore/delete), profile form + disclaimer (test wording), risk-day questionnaire (hidden route #/dotaznik, test wording), bar (virtual portions, stats, chart, drink editor, BAC-pending card), achievements; shared checkin-form.js, dom.js
+src/ui/                shell (6 tabs), body view + flame avatar + hourly mode (src/ui/body.js), "Dal/a jsem si" with a time and drinks (src/ui/slip.js, drink-rows.js), morning card for yesterday (morning.js), series card (series.js), hourly history (src/ui/history-hours.js), hash router, views: today, history, achievements, settings (backup/restore/delete), profile form + disclaimer (test wording), risk-day questionnaire (hidden route #/dotaznik, test wording), bar (virtual portions, stats, chart, drink editor, BAC-pending card), achievements; shared checkin-form.js, dom.js
 src/i18n/cs.js         all Czech user-facing strings
 scripts/serve.mjs      dev static server
 assets/icons/          placeholder icons
@@ -43,8 +44,8 @@ docs/                  MRD.md, DATA_README.md, timeline_review.md (+ .json overl
 
 ```
 npm run serve        # http://localhost:8080/   (open it over http://localhost, not file://)
-npm test             # unit tests: core, validator, export, streak, today, history, achievements, bar, profile, risk, units, body, anchor, body-hours, hour-history
-npm run test:browser # 14 browser tests (Python Playwright); see tests/browser/run_all.py for setup
+npm test             # unit tests: core, validator, export, streak, today, history, achievements, bar, profile, risk, units, body, anchor, body-hours, hour-history, drinks, morning
+npm run test:browser # 15 browser tests (Python Playwright); see tests/browser/run_all.py for setup
                      #   pip install playwright && python3 -m playwright install chromium
                      #   npm i --no-save axe-core     (enables the automated accessibility checks 09/10)
 ```
@@ -53,6 +54,9 @@ Everything user-facing marked "Testovací verze" (disclaimer, risk-day questionn
 without medical or legal review (MRD 12.3, 12.6) and must be reviewed before any public release.
 
 ## Rules baked into the skeleton
+
+- A day is confirmed only after it is over (MRD 4.2a). Today is "open": an abstinent check-in dated today is refused by `buildCheckin` and ignored by `statusByDay`; a lapse (check-in "no", relapse event) counts at once. Yesterday is confirmed in the morning card on Dnes (`src/ui/morning.js`); the day boundary is local midnight. "Začít novou sérii" (`src/ui/series.js`) only moves the hour anchor and confirms no day.
+- `relapse_events[].drinks` hold real drinks (a copy of the catalogue values or a custom drink); the virtual bar stays virtual. The export schema version is unchanged pending approval (MRD 12.25 e).
 
 - No network calls; the CSP in `index.html` limits everything to the app's own origin.
 - `sw.js` precaches the app shell only and never touches user data. Bump `SHELL_VERSION` whenever a precached file changes. A new worker waits until the user accepts the update banner.

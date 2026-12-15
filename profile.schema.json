@@ -248,7 +248,7 @@
     "abstinence_started_at": {
       "type": "string",
       "format": "date-time",
-      "description": "Volitelné (od 1.3.0). Čas poslední sklenice zadaný uživatelem (RFC 3339). Kotva hodinového průběhu v záložce Tělo; pozdější záznam relapsu ji posouvá."
+      "description": "Volitelné (od 1.3.0). Čas poslední sklenice, nebo začátku nové série (tlačítko „Začít novou sérii“), zadaný uživatelem (RFC 3339). Kotva hodinového průběhu v záložce Tělo; pozdější záznam relapsu ji posouvá. Nepotvrzuje žádný den série."
     }
   },
   "required": [],

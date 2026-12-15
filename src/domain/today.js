@@ -1,7 +1,8 @@
 // Pure helpers behind the "Dnes" view (MRD FR-03, FR-05, 4.2). No DOM, no storage, no clock.
 
-import { checkMoment, toLocalRfc3339 } from './anchor.js';
-import { RELAPSE_MODES } from './streak.js';
+import { checkMoment, instantOf, toLocalRfc3339 } from './anchor.js';
+import { totalPortions } from './drinks.js';
+import { RELAPSE_MODES, addDays, daysBetween, localDateFromTimestamp, statusByDay } from './streak.js';
 
 // Default until the owner decides otherwise (MRD 12.8): the streak restarts after a
 // non-abstinent day, history and achievements are kept either way.
@@ -46,11 +47,20 @@ export function profileWithCurrency(profile, currency) {
 /**
  * Build a daily check-in record from form values. Throws RangeError on values the form
  * should never produce; schema validation still happens in the data layer.
+ * A day can be confirmed as abstinent only after it is over (MRD 4.2a): `abstinent: true`
+ * for today or later is rejected with `.code` 'not_closed'; a date after `today` is
+ * rejected with `.code` 'future'. A lapse (`abstinent: false`) may be saved for today.
  * @param {{date:string, abstinent:boolean, mood:number|null, symptoms:{name:string, severity:number}[], notes:string}} input
- * @param {{existing: {id:string}|null, newId: () => string}} context
+ * @param {{existing: {id:string}|null, newId: () => string, today: string}} context
  */
-export function buildCheckin(input, { existing, newId }) {
+export function buildCheckin(input, { existing, newId, today }) {
+  if (typeof today !== 'string') throw new RangeError('today is required');
   if (typeof input.abstinent !== 'boolean') throw new RangeError('abstinent must be answered');
+  const ahead = daysBetween(today, input.date); // RangeError for a malformed date
+  if (ahead > 0) throw Object.assign(new RangeError('date is in the future'), { code: 'future' });
+  if (input.abstinent && ahead >= 0) {
+    throw Object.assign(new RangeError('a day can be confirmed only after it is over'), { code: 'not_closed' });
+  }
 
   let mood = input.mood ?? null;
   if (mood !== null && !(Number.isInteger(mood) && mood >= 1 && mood <= 5)) {
@@ -91,7 +101,10 @@ export function buildCheckin(input, { existing, newId }) {
  * @returns {{event:object}|{warning:'before_anchor'}}
  * @throws {RangeError} with `.code` 'future' | 'invalid'
  */
-export function buildRelapseEvent({ atMs, nowMs, anchorMs = null, note = '', confirmedBeforeAnchor = false }, { newId }) {
+export function buildRelapseEvent(
+  { atMs, nowMs, anchorMs = null, note = '', confirmedBeforeAnchor = false, drinks = [] },
+  { newId }
+) {
   const check = checkMoment({ atMs, nowMs, anchorMs });
   if (!check.ok) {
     const error = new RangeError(`Slip time rejected: ${check.reason}`);
@@ -102,7 +115,25 @@ export function buildRelapseEvent({ atMs, nowMs, anchorMs = null, note = '', con
   const event = { id: newId(), occurred_at: toLocalRfc3339(atMs) };
   const text = String(note ?? '').trim();
   if (text !== '') event.notes = text;
+  if (drinks.length > 0) event.drinks = drinks;
   return { event };
+}
+
+/**
+ * Relapse event for a day that is already over, reported later ("Pil/a jsem" in the morning
+ * card for yesterday). `time` is the local wall-clock time 'HH:MM' on `date`.
+ * Same result and errors as buildRelapseEvent; `.code` 'invalid' for a malformed time.
+ */
+export function buildDayRelapseEvent({ date, time, ...rest }, context) {
+  const match = /^(\d{2}):(\d{2})$/.exec(String(time ?? ''));
+  const [year, month, day] = String(date).split('-').map(Number);
+  const hours = match ? Number(match[1]) : Number.NaN;
+  const minutes = match ? Number(match[2]) : Number.NaN;
+  if (!match || hours > 23 || minutes > 59 || !Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) {
+    throw Object.assign(new RangeError('Day relapse rejected: invalid'), { code: 'invalid' });
+  }
+  const atMs = new Date(year, month - 1, day, hours, minutes, 0, 0).getTime();
+  return buildRelapseEvent({ atMs, ...rest }, context);
 }
 
 /** New profile with the user's own "last drink" time; everything else is carried over. */
@@ -114,4 +145,41 @@ export function profileWithAbstinenceStart(profile, atMs, nowMs) {
     throw error;
   }
   return { ...(profile ?? {}), abstinence_started_at: toLocalRfc3339(atMs) };
+}
+
+// ---------------------------------------------------------------- morning review ("včerejšek")
+
+/**
+ * What the morning card for yesterday needs (MRD 4.2a), or null when there is nothing to ask:
+ * no record, relapse or series start exists yet, or the first one is today.
+ *  status: 'confirmed' | 'lapse' | 'unrecorded' for yesterday.
+ *  portions: total drinks logged with relapse events on yesterday's local date (0 if none).
+ *  olderUnrecorded: closed days before yesterday without a record, counted from the first
+ *  day the user recorded anything (never before it, so a new user is not asked about the past).
+ * @returns {null | {date:string, status:string, checkin:object|null, hasRelapse:boolean,
+ *                   portions:number, olderUnrecorded:number}}
+ */
+export function morningReview({ checkins, relapses, profile, today }) {
+  const date = addDays(today, -1);
+  const status = statusByDay({ checkins, relapses, today });
+
+  const days = checkins.map((checkin) => checkin.date);
+  for (const relapse of relapses) days.push(localDateFromTimestamp(relapse.occurred_at));
+  if (instantOf(profile?.abstinence_started_at) !== null) days.push(localDateFromTimestamp(profile.abstinence_started_at));
+  const first = days.filter((day) => day <= today).sort()[0] ?? null;
+  if (first === null || first > date) return null;
+
+  const ofYesterday = relapses.filter((relapse) => localDateFromTimestamp(relapse.occurred_at) === date);
+  let olderUnrecorded = 0;
+  const from = first > addDays(date, -366) ? first : addDays(date, -366);
+  for (let day = from; day < date; day = addDays(day, 1)) if (!status.has(day)) olderUnrecorded += 1;
+
+  return {
+    date,
+    status: status.get(date) ?? 'unrecorded',
+    checkin: checkins.find((checkin) => checkin.date === date) ?? null,
+    hasRelapse: ofYesterday.length > 0,
+    portions: ofYesterday.reduce((sum, relapse) => sum + totalPortions(relapse.drinks), 0),
+    olderUnrecorded,
+  };
 }

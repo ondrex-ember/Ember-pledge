@@ -166,6 +166,47 @@
           "notes": {
             "type": "string",
             "description": "Volitelná poznámka uživatele."
+          },
+          "drinks": {
+            "type": "array",
+            "description": "Volitelný seznam skutečně vypitých nápojů při této události (nejde o virtuální bar). Aplikace z něj nic neodvozuje ani nehodnotí.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "drink_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Volitelný odkaz na nápoj z katalogu baru v době zápisu; název, objem a síla níže jsou kopie, takže pozdější úprava katalogu historii nemění."
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Název nápoje (z katalogu, nebo vlastní)."
+                },
+                "count": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1000,
+                  "description": "Počet porcí (smí být zlomek, např. 0,5)."
+                },
+                "volume_ml": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Volitelný objem jedné porce v ml."
+                },
+                "abv_percent": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "description": "Volitelná síla v % obj."
+                }
+              },
+              "required": [
+                "name",
+                "count"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [

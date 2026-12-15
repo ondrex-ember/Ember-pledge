@@ -19,14 +19,16 @@ test('shiftMonth crosses year boundaries both ways and validates input', () => {
 
 test('statusByDay: relapse beats abstinent check-in, future ignored, unrecorded absent', () => {
   const status = statusByDay({
-    checkins: [ok('2026-12-01'), ok('2026-12-02'), slip('2026-12-03'), ok('2026-12-20')],
+    checkins: [ok('2026-12-01'), ok('2026-12-02'), slip('2026-12-03'), ok('2026-12-08'), ok('2026-12-20')],
     relapses: [{ occurred_at: '2026-12-02T21:00:00+01:00' }],
     today: '2026-12-08',
   });
+  // an abstinent check-in dated today is ignored: today is open until midnight
   assert.deepEqual([...status], [
     ['2026-12-01', 'confirmed'],
     ['2026-12-02', 'lapse'],
     ['2026-12-03', 'lapse'],
+    ['2026-12-08', 'open'],
   ]);
 });
 
@@ -63,10 +65,11 @@ test('filters and counts', () => {
     ],
     relapses: [],
   });
-  assert.deepEqual(countByStatus(rows), { confirmed: 2, lapse: 1, unrecorded: 2 });
+  assert.deepEqual(countByStatus(rows), { confirmed: 2, lapse: 1, open: 1, unrecorded: 1 });
   assert.equal(filterRows(rows, 'all').length, 5);
   assert.deepEqual(filterRows(rows, 'lapse').map((r) => r.date), ['2026-12-03']);
-  assert.deepEqual(filterRows(rows, 'unrecorded').map((r) => r.date), ['2026-12-05', '2026-12-04']);
+  assert.deepEqual(filterRows(rows, 'unrecorded').map((r) => r.date), ['2026-12-04']);
+  assert.equal(rows[0].status, 'open'); // today
   assert.deepEqual(filterRows(rows, 'notes').map((r) => r.date), ['2026-12-02', '2026-12-01']);
   assert.throws(() => filterRows(rows, 'weird'), RangeError);
 });

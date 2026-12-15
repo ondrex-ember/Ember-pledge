@@ -40,19 +40,20 @@ function rowItem(row, onOpen) {
   if (row.checkin?.mood != null) details.push(t.mood(row.checkin.mood));
   if (row.checkin?.symptoms.length) details.push(t.symptoms(row.checkin.symptoms.length));
 
-  const button = el(
-    'button',
-    { type: 'button', class: 'secondary', 'data-date': row.date },
-    row.checkin ? t.edit : t.add
-  );
-  button.addEventListener('click', () => onOpen(row.date));
+  // Today is open until midnight: it is confirmed tomorrow morning (Dnes), so there is
+  // nothing to fill in here; a lapse of today can still be edited.
+  let button = null;
+  if (row.status !== 'open') {
+    button = el('button', { type: 'button', class: 'secondary', 'data-date': row.date }, row.checkin ? t.edit : t.add);
+    button.addEventListener('click', () => onOpen(row.date));
+  }
 
   const item = el(
     'li',
     { class: 'day-row', 'data-status': row.status },
     el('span', { class: 'day-date' }, `${weekday(row.date)} ${formatDate(row.date)}`),
     el('span', { class: 'day-info' }, details.join(' · ')),
-    button
+    ...(button ? [button] : [])
   );
   if (row.checkin?.notes) item.append(el('span', { class: 'day-note' }, excerpt(row.checkin.notes)));
   return item;
@@ -143,20 +144,20 @@ export function renderHistory(container, ctx) {
           existing,
           date: row.date,
           heading: t.editHeading(formatDate(row.date)),
-          note,
+          note: row.date === today ? `${t.notClosed} ${note}`.trim() : note,
           onCancel: () => {
             state.open = null;
             refresh().catch(fail);
           },
           onSubmit: async (values) => {
             try {
-              await saveCheckin(db, buildCheckin(values, { existing, newId }));
+              await saveCheckin(db, buildCheckin(values, { existing, newId, today }));
               state.open = null;
               const fresh = await syncQuietly(db);
               const note = fresh.length > 0 ? ` ${cs.achievements.newlyUnlocked(fresh.map(cs.achievements.name))}` : '';
               await refresh(cs.today.saved + note);
-            } catch {
-              if (body.isConnected) status.textContent = cs.today.saveFailed;
+            } catch (error) {
+              if (body.isConnected) status.textContent = error?.code === 'not_closed' ? t.notClosed : cs.today.saveFailed;
             }
           },
         })

@@ -59,7 +59,8 @@ async def main():
             await page.click('nav a[href="#/historie"]'); await page.wait_for_selector('#history-month')
             rows = await page.locator('.day-row').count()
             check('lists every day of the month up to today', rows == day, (rows, day))
-            check('month counts', f'1 bez alkoholu, 2 neabstinentních, {day-3} bez záznamu' in await text(page, '#history-counts'), await text(page, '#history-counts'))
+            check('month counts', f'1 bez alkoholu, 2 neabstinentních, {day-4} bez záznamu' in await text(page, '#history-counts'), await text(page, '#history-counts'))
+            check('today is an open row without a button', await page.locator('.day-row[data-status=open]').count() == 1 and await page.locator(f'.day-row[data-status=open] button').count() == 0 and 'zatím otevřený' in await page.inner_text('.day-row[data-status=open]'))
             await page.select_option('#history-filter', 'lapse')
             check('filter: only lapse days', await eventually(lambda: eq(page.locator('.day-row').count(), 2)))
             await page.select_option('#history-filter', 'notes')
@@ -81,7 +82,7 @@ async def main():
             await page.check('input[name=abstinent][value=yes]')
             await page.click('button[type=submit]')
             await page.wait_for_selector("#history-message:has-text('Uloženo.')")
-            check('back-fill saved and counted', f'2 bez alkoholu, 2 neabstinentních, {day-4} bez záznamu' in await text(page, '#history-counts'), await text(page, '#history-counts'))
+            check('back-fill saved and counted', f'2 bez alkoholu, 2 neabstinentních, {day-5} bez záznamu' in await text(page, '#history-counts'), await text(page, '#history-counts'))
             # edit existing
             await page.click('button[data-date="%s"]' % (await page.evaluate("(async()=>{const s=await import('/src/domain/streak.js');return s.addDays(s.localDate(new Date()),-3)})()")))
             await page.wait_for_selector('form input[value=yes]')

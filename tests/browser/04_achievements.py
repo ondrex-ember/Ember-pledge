@@ -22,11 +22,16 @@ async def main():
             check('next milestones shown', '1. potvrzený den (ještě 1 den)' in await text(page,'#next-list') and 'počítá se od prvního potvrzeného dne' in await text(page,'#next-list'), await text(page,'#next-list'))
             await page.click('summary'); check('rules visible', 'Získané milníky zůstávají' in await page.inner_text('details'))
 
-            # first check-in unlocks days-1 and says so
-            await page.click('nav a[href="#/dnes"]'); await page.wait_for_selector('form')
-            await page.check('input[name=abstinent][value=yes]'); await page.click('button[type=submit]')
+            # a series was started yesterday; the first confirmed day is yesterday, confirmed this morning
+            await page.evaluate("""(async()=>{
+              const db=await import('/src/data/db.js'); const td=await import('/src/domain/today.js');
+              const c=await db.openDb(); const now=Date.now();
+              await db.saveProfile(c, td.profileWithAbstinenceStart(null, now-30*3600*1000, now)); c.close();})()""")
+            await page.click('nav a[href="#/dnes"]'); await page.wait_for_selector('#morning-yes')
+            check('today itself never earns a milestone: still none before the morning confirmation', await page.locator('#morning-card[data-status=unrecorded]').count() == 1)
+            await page.click('#morning-yes')
             await page.wait_for_selector("#today-message:has-text('Nový milník: 1. potvrzený den.')")
-            check('save reports the new milestone', True)
+            check('confirming yesterday reports the new milestone', True)
             await page.click('nav a[href="#/uspechy"]'); await page.wait_for_selector('#unlocked-list')
             check('milestone is listed', await page.locator('#unlocked-list li[data-id="days-1"]').count()==1)
 
@@ -43,8 +48,9 @@ async def main():
 
             # a lapse never removes anything
             before=await page.evaluate("document.querySelectorAll('#unlocked-list li').length")
-            await page.click('nav a[href="#/dnes"]'); await page.wait_for_selector('form')
-            await page.check('input[name=abstinent][value=no]'); await page.click('button[type=submit]')
+            await page.click('nav a[href="#/dnes"]'); await page.wait_for_selector('#morning-details')
+            await page.click('#morning-details summary')
+            await page.check('#morning-details input[name=abstinent][value=no]'); await page.click('#morning-details button[type=submit]')
             await page.wait_for_selector("#today-message:has-text('Uloženo.')")
             await page.click('nav a[href="#/uspechy"]'); await page.wait_for_selector('#unlocked-list')
             after=await page.evaluate("document.querySelectorAll('#unlocked-list li').length")

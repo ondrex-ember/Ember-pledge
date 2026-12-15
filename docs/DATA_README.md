@@ -55,6 +55,12 @@ Mapujte stores na samostatné `@Entity` třídy: `ProfileEntity` (stálý klíč
 - Exporty verzí 1.0.0 až 1.2.0 se nadále importují beze změny. Novější minor (např. 1.4.0) a jiný major se odmítají.
 - IndexedDB `abstinence-local` má od této verze verzi 2 (přibylo úložiště `body_moments`); data starší databáze zůstávají při otevření zachována.
 
+## Nepřidělená verze: `relapse_events[].drinks` (čeká na schválení čísla verze)
+
+- `relapse_events[].drinks` (volitelné pole): skutečně vypité nápoje při události relapsu (ne virtuální bar). Položka má `name` (povinný) a `count` (> 0, povinný), volitelně `drink_id` (odkaz na katalog baru), `volume_ml` a `abv_percent`. U nápoje z katalogu se hodnoty ukládají jako kopie, takže úprava katalogu historii nemění.
+- Jde o kompatibilní přidání volitelného pole, tedy podle pravidel výše minor verze exportu (navrhováno 1.4.0). `EXPORT_SCHEMA_VERSION` zůstává 1.3.0, dokud číslo neschválí vlastník (MRD 12.25 e). Starší aplikace se schématem 1.3.0 by export s tímto polem odmítla.
+- `profile.abstinence_started_at` znamená „poslední sklenice, nebo začátek nové série“ (tlačítko „Začít novou sérii“); datový tvar se nemění.
+
 ## Poznámky k jednotkám a vrstvě Tělo
 
 - Data se ukládají vždy v kg, cm a ml. Volba `unit_preference` (`metric` / `imperial`) ovlivňuje jen zobrazení a zadání (`src/domain/units.js`); export proto na jednotkách nezávisí.

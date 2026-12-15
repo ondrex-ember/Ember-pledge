@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import {
   addDays,
   daysBetween,
+  isClosedDay,
   localDateFromTimestamp,
+  statusByDay,
   summarize,
 } from '../src/domain/streak.js';
 
@@ -52,25 +54,80 @@ test('nothing recorded', () => {
   const result = run([], { today: MON });
   assert.equal(result.confirmedDays, 0);
   assert.equal(result.streak.days, 0);
-  assert.equal(result.todayStatus, 'unrecorded');
+  assert.equal(result.todayStatus, 'open'); // today is never "unrecorded": it is not over yet
   assert.equal(result.latestLapse, null);
 });
 
 test('worked example: an unrecorded day does not break the streak (variant A)', () => {
   const checkins = [ok(MON), ok(TUE), ok(THU)]; // Wednesday not entered
-  const result = run(checkins, { today: THU });
+  const result = run(checkins, { today: FRI }); // Thursday is closed on Friday
   assert.equal(result.confirmedDays, 3);
   assert.deepEqual(result.streak, {
     days: 4, start: MON, end: THU, confirmed: 3, unrecorded: 1, lapses: 0,
   });
-  assert.equal(result.todayStatus, 'confirmed');
+  assert.equal(result.todayStatus, 'open');
 });
 
 test('today without a check-in is not counted and is not a lapse', () => {
   const result = run([ok(MON), ok(TUE)], { today: WED });
   assert.equal(result.streak.days, 2);
   assert.equal(result.streak.end, TUE);
-  assert.equal(result.todayStatus, 'unrecorded');
+  assert.equal(result.todayStatus, 'open');
+});
+
+test('a day is confirmed only after it is over: an abstinent check-in dated today is ignored (MRD 4.2a)', () => {
+  const early = run([ok(MON), ok(TUE), ok(WED)], { today: WED });
+  assert.equal(early.confirmedDays, 2);
+  assert.equal(early.streak.end, TUE);
+  assert.equal(early.todayStatus, 'open');
+
+  // the very same record counts as soon as the day is closed
+  const next = run([ok(MON), ok(TUE), ok(WED)], { today: THU });
+  assert.equal(next.confirmedDays, 3);
+  assert.deepEqual(next.streak, { days: 3, start: MON, end: WED, confirmed: 3, unrecorded: 0, lapses: 0 });
+
+  // the first day of a series cannot be confirmed on the day itself
+  const first = run([ok(MON)], { today: MON });
+  assert.equal(first.confirmedDays, 0);
+  assert.equal(first.streak.days, 0);
+});
+
+test('the night after: a series started in the evening does not count a day that ended with a drink', () => {
+  // Monday evening a series is "started" (the check-in cannot be saved yet). At 01:30 on
+  // Tuesday a drink is logged. Tuesday morning Monday is confirmed truthfully - and Tuesday,
+  // the day of the drink, is a lapse from the first moment.
+  const relapses = [relapse('2026-12-01T01:30:00+01:00')];
+  const result = run([ok(MON)], { relapses, today: TUE });
+  assert.equal(result.todayStatus, 'lapse');
+  assert.equal(result.confirmedDays, 1); // Monday
+  assert.equal(result.streak.days, 0); // reset_streak: nothing runs after the lapse yet
+
+  // a drink logged for Monday itself (before midnight) means Monday is never confirmed
+  const before = run([ok(MON)], { relapses: [relapse('2026-11-30T23:10:00+01:00')], today: TUE });
+  assert.equal(before.confirmedDays, 0);
+  assert.equal(before.latestLapse.start, MON);
+  assert.equal(before.todayStatus, 'open'); // Tuesday has nothing yet
+});
+
+test('a lapse today counts at once and is not "open"', () => {
+  const slipToday = run([ok(MON), slip(TUE)], { today: TUE });
+  assert.equal(slipToday.todayStatus, 'lapse');
+  const eventToday = run([ok(MON)], { relapses: [relapse('2026-12-01T21:00:00+01:00')], today: TUE });
+  assert.equal(eventToday.todayStatus, 'lapse');
+  assert.equal(eventToday.lapseDays, 1);
+});
+
+test('statusByDay always reports today, as open unless a lapse is recorded', () => {
+  assert.equal(statusByDay({ checkins: [], relapses: [], today: MON }).get(MON), 'open');
+  assert.equal(statusByDay({ checkins: [ok(MON)], relapses: [], today: MON }).get(MON), 'open');
+  assert.equal(statusByDay({ checkins: [slip(MON)], relapses: [], today: MON }).get(MON), 'lapse');
+});
+
+test('isClosedDay: only dates before today', () => {
+  assert.equal(isClosedDay(MON, TUE), true);
+  assert.equal(isClosedDay(TUE, TUE), false);
+  assert.equal(isClosedDay(WED, TUE), false);
+  assert.throws(() => isClosedDay('x', TUE), RangeError);
 });
 
 test('lapse in reset_streak mode: streak restarts, history is kept', () => {
@@ -82,7 +139,7 @@ test('lapse in reset_streak mode: streak restarts, history is kept', () => {
   assert.equal(result.todayStatus, 'lapse');
   assert.deepEqual(result.latestLapse, { start: FRI, end: FRI, days: 1, outcome: 'open' });
 
-  const next = run([...checkins, ok(SAT)], { today: SAT });
+  const next = run([...checkins, ok(SAT)], { today: '2026-12-06' }); // Saturday is closed on Sunday
   assert.equal(next.confirmedDays, 4);
   assert.deepEqual(next.streak, { days: 1, start: SAT, end: SAT, confirmed: 1, unrecorded: 0, lapses: 0 });
   assert.equal(next.latestLapse.outcome, 'isolated');
@@ -111,7 +168,7 @@ test('lapse outcomes are described neutrally', () => {
   const multi = run([ok(MON), slip(TUE), slip(WED)], { today: WED });
   assert.deepEqual(multi.latestLapse, { start: TUE, end: WED, days: 2, outcome: 'multi_day' });
 
-  const isolated = run([ok(MON), slip(TUE), ok(WED)], { today: WED });
+  const isolated = run([ok(MON), slip(TUE), ok(WED)], { today: THU });
   assert.equal(isolated.latestLapse.outcome, 'isolated');
 
   const open = run([ok(MON), slip(TUE)], { today: WED }); // next day not recorded (yet)
@@ -156,6 +213,7 @@ function reference(records, mode, today) {
 
   for (let day = first; day <= today; day = addDays(day, 1)) {
     const kind = records[day];
+    if (kind === 'confirmed' && day === today) continue; // not over yet: cannot be confirmed
     if (kind === 'confirmed') {
       confirmedDays += 1;
       if (start === null) start = day;

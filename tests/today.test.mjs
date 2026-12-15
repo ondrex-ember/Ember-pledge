@@ -27,10 +27,10 @@ test('Czech plural of days', () => {
 
 test('buildCheckin: minimal and full records validate against the schema', () => {
   const minimal = buildCheckin(
-    { date: '2026-12-08', abstinent: true, mood: null, symptoms: [], notes: '   ' },
-    { existing: null, newId }
+    { date: '2026-12-07', abstinent: true, mood: null, symptoms: [], notes: '   ' },
+    { existing: null, newId, today: '2026-12-08' }
   );
-  assert.deepEqual(minimal, { id: 'id-1', date: '2026-12-08', abstinent: true, mood: null, symptoms: [] });
+  assert.deepEqual(minimal, { id: 'id-1', date: '2026-12-07', abstinent: true, mood: null, symptoms: [] });
   assert.ok(valid('daily_checkin', minimal));
 
   const full = buildCheckin(
@@ -41,7 +41,7 @@ test('buildCheckin: minimal and full records validate against the schema', () =>
       symptoms: [{ name: '  neklid ', severity: '3' }, { name: '   ', severity: 1 }],
       notes: ' těžký den ',
     },
-    { existing: null, newId }
+    { existing: null, newId, today: '2026-12-08' }
   );
   assert.deepEqual(full.symptoms, [{ name: 'neklid', severity: 3 }]);
   assert.equal(full.notes, 'těžký den');
@@ -50,21 +50,36 @@ test('buildCheckin: minimal and full records validate against the schema', () =>
 
 test('buildCheckin: editing keeps the id; cleared notes are dropped', () => {
   const edited = buildCheckin(
-    { date: '2026-12-08', abstinent: true, mood: 4, symptoms: [], notes: '' },
-    { existing: { id: 'keep-me', notes: 'old' }, newId: () => assert.fail('must not create an id') }
+    { date: '2026-12-07', abstinent: true, mood: 4, symptoms: [], notes: '' },
+    { existing: { id: 'keep-me', notes: 'old' }, newId: () => assert.fail('must not create an id'), today: '2026-12-08' }
   );
   assert.equal(edited.id, 'keep-me');
   assert.equal('notes' in edited, false);
 });
 
 test('buildCheckin: rejects impossible values and an unanswered question', () => {
-  const base = { date: '2026-12-08', abstinent: true, mood: null, symptoms: [], notes: '' };
-  const ctx = { existing: null, newId };
+  const base = { date: '2026-12-07', abstinent: true, mood: null, symptoms: [], notes: '' };
+  const ctx = { existing: null, newId, today: '2026-12-08' };
   assert.throws(() => buildCheckin({ ...base, abstinent: undefined }, ctx), RangeError);
   assert.throws(() => buildCheckin({ ...base, mood: 0 }, ctx), RangeError);
   assert.throws(() => buildCheckin({ ...base, mood: 6 }, ctx), RangeError);
   assert.throws(() => buildCheckin({ ...base, mood: 2.5 }, ctx), RangeError);
   assert.throws(() => buildCheckin({ ...base, symptoms: [{ name: 'x', severity: 9 }] }, ctx), RangeError);
+});
+
+test('buildCheckin: abstinence can be confirmed only for a closed day (MRD 4.2a)', () => {
+  const ctx = { existing: null, newId, today: '2026-12-08' };
+  const base = { abstinent: true, mood: null, symptoms: [], notes: '' };
+  // yesterday: fine; today: not yet; tomorrow: never
+  assert.ok(buildCheckin({ ...base, date: '2026-12-07' }, ctx));
+  assert.throws(() => buildCheckin({ ...base, date: '2026-12-08' }, ctx), { code: 'not_closed' });
+  assert.throws(() => buildCheckin({ ...base, date: '2026-12-09' }, ctx), { code: 'future' });
+  // a lapse may be saved for today at once, but not for the future
+  assert.equal(buildCheckin({ ...base, abstinent: false, date: '2026-12-08' }, ctx).abstinent, false);
+  assert.throws(() => buildCheckin({ ...base, abstinent: false, date: '2026-12-09' }, ctx), { code: 'future' });
+  // the rule needs a clock value; it is never guessed
+  assert.throws(() => buildCheckin({ ...base, date: '2026-12-07' }, { existing: null, newId }), RangeError);
+  assert.throws(() => buildCheckin({ ...base, date: 'nonsense' }, ctx), RangeError);
 });
 
 test('relapse mode: default, read-back and a profile that stays schema-valid', () => {

@@ -4,8 +4,12 @@
 // Rules (owner decisions, MRD 12.8):
 //  - A day is NOT abstinent when it has a check-in with abstinent=false OR a relapse event
 //    on that local day (either is enough; a lapse wins over an abstinent check-in).
-//  - A day is CONFIRMED only by a check-in with abstinent=true. A day with no record is
-//    "unrecorded": never confirmed, never a lapse, and it does not break the streak.
+//  - A day is CONFIRMED only by a check-in with abstinent=true, and only once the day is
+//    CLOSED (its local date is before `today`, MRD 4.2a). Today is "open": an abstinent
+//    check-in dated today is ignored, so a series cannot start before the day is over. A
+//    lapse (check-in abstinent=false or a relapse event) counts at once, also today.
+//  - A closed day with no record is "unrecorded": never confirmed, never a lapse, and it
+//    does not break the streak.
 //  - reset_streak: the streak starts the day after the last lapse (or at the first confirmed
 //    day if there never was a lapse) and ends at the last confirmed day.
 //  - log_lapse: the streak is not reset; it spans from the first confirmed day to the last
@@ -22,6 +26,11 @@ const MS_PER_DAY = 86_400_000;
 export const RELAPSE_MODES = Object.freeze(['reset_streak', 'log_lapse']);
 
 // ---------------------------------------------------------------- dates
+
+/** A day is closed once its local date is before today; only closed days can be confirmed. */
+export function isClosedDay(date, today) {
+  return toDayNumber(date) < toDayNumber(today);
+}
 
 function toDayNumber(date) {
   const match = DATE_RE.exec(date);
@@ -75,14 +84,18 @@ export function localDate(now) {
 
 /**
  * Status of every day that has a record, up to and including `today`:
- * Map<YYYY-MM-DD, 'confirmed' | 'lapse'>. Days without a record are absent (unrecorded).
- * A relapse event beats an abstinent check-in of the same local day; later dates are ignored.
+ * Map<YYYY-MM-DD, 'confirmed' | 'lapse' | 'open'>. Closed days without a record are absent
+ * (unrecorded). `today` is always present: 'lapse' when a lapse is recorded, else 'open'.
+ * A relapse event beats an abstinent check-in of the same local day; later dates are ignored,
+ * and so is an abstinent check-in dated today (the day is not over yet).
  */
 export function statusByDay({ checkins, relapses, today }) {
   const todayNumber = toDayNumber(today);
   const status = new Map();
   for (const checkin of checkins) {
-    if (toDayNumber(checkin.date) > todayNumber) continue;
+    const day = toDayNumber(checkin.date);
+    if (day > todayNumber) continue;
+    if (checkin.abstinent && day === todayNumber) continue; // today cannot be confirmed yet
     status.set(checkin.date, checkin.abstinent ? 'confirmed' : 'lapse');
   }
   for (const relapse of relapses) {
@@ -90,6 +103,7 @@ export function statusByDay({ checkins, relapses, today }) {
     if (toDayNumber(date) > todayNumber) continue;
     status.set(date, 'lapse');
   }
+  if (!status.has(today)) status.set(today, 'open');
   return status;
 }
 
@@ -107,7 +121,10 @@ export function summarize({ checkins, relapses, relapseMode, today }) {
 
   const confirmed = [];
   const lapses = [];
-  for (const [date, kind] of status) (kind === 'confirmed' ? confirmed : lapses).push(date);
+  for (const [date, kind] of status) {
+    if (kind === 'confirmed') confirmed.push(date);
+    else if (kind === 'lapse') lapses.push(date);
+  }
   confirmed.sort();
   lapses.sort();
 
@@ -116,7 +133,7 @@ export function summarize({ checkins, relapses, relapseMode, today }) {
   const lastLapse = lapses.at(-1) ?? null;
 
   return {
-    todayStatus: status.get(today) ?? 'unrecorded',
+    todayStatus: status.get(today), // 'open' | 'lapse'
     confirmedDays: confirmed.length,
     lapseDays: lapses.length,
     streak: computeStreak({ relapseMode, status, firstConfirmed, lastConfirmed, lastLapse }),

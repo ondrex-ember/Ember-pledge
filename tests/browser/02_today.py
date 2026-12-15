@@ -27,50 +27,58 @@ async def main():
             page.on('request', lambda r: outside.append(r.url) if not r.url.startswith(URL) and not r.url.startswith('data:') else None)
             await page.goto(URL)
             await page.wait_for_selector('#today-status')
-            check('empty state: nothing recorded', 'zatím není zapsaný' in await text(page, '#today-status'))
-            check('empty state: streak message', 'Nová série začne' in await text(page, '#streak-days'))
-            check('no answer preselected', await page.evaluate("document.querySelectorAll('input[name=abstinent]:checked').length") == 0)
+            check('empty state: today is open, not a record', 'zatím otevřený' in await text(page, '#today-status'), await text(page, '#today-status'))
+            check('empty state: streak message', 'Série začne' in await text(page, '#streak-days'))
+            check('empty state: no check-in form for today', await page.locator('input[name=abstinent]').count() == 0)
+            check('empty state: nobody is asked about yesterday yet', await page.locator('#morning-card').count() == 0)
+            check('empty state: series card offers a start', await page.locator('#series-start').count() == 1 and 'zatím neběží' in await text(page, '#series-state'))
 
-            # required answer blocks the submit
-            await page.click('button[type=submit]')
-            check('unanswered form is not saved', await page.evaluate("""(async()=>{const m=await import('/src/data/db.js');return (await m.getAll(await m.openDb(),'daily_checkins')).length})()""") == 0)
-
-            # seed history: 3 days ago and 2 days ago confirmed, yesterday not recorded
+            # seed history: 4 days ago and 2 days ago confirmed; 3 days ago and yesterday not recorded
             await page.evaluate("""(async()=>{
               const db=await import('/src/data/db.js'); const st=await import('/src/domain/streak.js');
               const conn=await db.openDb(); const today=st.localDate(new Date());
-              for (const n of [3,2]) await db.saveCheckin(conn,{id:'seed'+n,date:st.addDays(today,-n),abstinent:true,mood:null,symptoms:[]});
+              for (const n of [4,2]) await db.saveCheckin(conn,{id:'seed'+n,date:st.addDays(today,-n),abstinent:true,mood:null,symptoms:[]});
               conn.close();})()""")
             await page.reload(); await page.wait_for_selector('#today-status')
-            check('seed: streak counts days up to the last confirmed day', await text(page, '#streak-days') == 'Série: 2 dny', await text(page, '#streak-days'))
+            check('seed: streak counts days up to the last confirmed day', await text(page, '#streak-days') == 'Série: 3 dny', await text(page, '#streak-days'))
+            check('seed: yesterday is asked about, nothing preselected', await page.locator('#morning-card[data-status=unrecorded]').count() == 1 and await page.evaluate("document.querySelectorAll('input[name=abstinent]:checked').length") == 0)
+            check('seed: older unrecorded day points to the history', 'Další 1 den před včerejškem' in await text(page, '#morning-older'), await text(page, '#morning-older'))
 
-            # answer yes with mood, a symptom and a note containing markup
-            await page.check('input[name=abstinent][value=yes]')
+            # one tap: "Bez alkoholu" for yesterday
+            await page.click('#morning-yes')
+            await page.wait_for_selector("#today-message:has-text('Včerejšek je zapsaný')")
+            check('yesterday confirmed: streak with one unrecorded day', await text(page, '#streak-days') == 'Série: 4 dny', await text(page, '#streak-days'))
+            check('yesterday confirmed: unrecorded day explained', 'Z toho 1 den bez záznamu' in await page.inner_text('#today-body'))
+            check('yesterday confirmed: confirmed counter', await text(page, '#confirmed-days') == 'Potvrzené dny celkem: 3', await text(page, '#confirmed-days'))
+            check('yesterday confirmed: today is still open', 'zatím otevřený' in await text(page, '#today-status'))
+            check('yesterday confirmed: card shows the state, no buttons', 'zapsaný jako den bez alkoholu' in await text(page, '#morning-state') and await page.locator('#morning-yes').count() == 0)
+
+            # add mood, a symptom and a note containing markup to yesterday
+            await page.click('#morning-details summary')
+            check('details form is pre-filled with the answer', await page.evaluate("document.querySelector('#morning-details input[value=yes]').checked"))
             await page.select_option('#mood', '4')
             await page.click('text=Přidat příznak')
             await page.fill('.symptom-row input[name=name]', 'neklid')
             await page.select_option('.symptom-row select[name=severity]', '3')
             await page.fill('#notes', '<b>poznámka</b>')
-            await page.click('button[type=submit]')
+            await page.click('#morning-details button[type=submit]')
             await page.wait_for_selector("#today-message:has-text('Uloženo.')")
-            check('saved: streak with one unrecorded day', await text(page, '#streak-days') == 'Série: 4 dny', await text(page, '#streak-days'))
-            check('saved: unrecorded day explained', 'Z toho 1 den bez záznamu' in await page.inner_text('#today-body'))
-            check('saved: confirmed counter', await text(page, '#confirmed-days') == 'Potvrzené dny celkem: 3', await text(page, '#confirmed-days'))
             check('notes are text, not markup', await page.evaluate("document.querySelector('#notes').value") == '<b>poznámka</b>' and await page.evaluate("document.querySelectorAll('#today-body b').length") == 0)
 
             await page.reload(); await page.wait_for_selector('#today-status')
+            await page.click('#morning-details summary')
             check('persists after reload (edit form pre-filled)',
-                  await page.evaluate("document.querySelector('input[value=yes]').checked") and await page.evaluate("document.querySelector('.symptom-row input[name=name]').value") == 'neklid')
+                  await page.evaluate("document.querySelector('#morning-details input[value=yes]').checked") and await page.evaluate("document.querySelector('.symptom-row input[name=name]').value") == 'neklid')
 
-            # edit same day -> lapse; still exactly one check-in for today
-            await page.check('input[name=abstinent][value=no]')
-            await page.click('button[type=submit]')
+            # correct yesterday to a lapse; still exactly one check-in for it
+            await page.check('#morning-details input[name=abstinent][value=no]')
+            await page.click('#morning-details button[type=submit]')
             await page.wait_for_selector("#today-message:has-text('Uloženo.')")
             count = await page.evaluate("""(async()=>{const m=await import('/src/data/db.js');const c=await m.openDb();const n=(await m.getAll(c,'daily_checkins')).length;c.close();return n})()""")
-            check('editing today does not duplicate the check-in', count == 3, count)
-            check('lapse: gentle status text', 'Nic se neodebírá' in await text(page, '#today-status'))
+            check('editing yesterday does not duplicate the check-in', count == 3, count)
+            check('lapse: gentle status text', 'Nic se neodebírá' in await text(page, '#morning-state'))
             check('lapse: streak restarts, confirmed days kept', (await text(page, '#confirmed-days')) == 'Potvrzené dny celkem: 2', await text(page, '#confirmed-days'))
-            check('lapse: reset mode shows no streak', 'Nová série začne' in await text(page, '#streak-days'), await text(page, '#streak-days'))
+            check('lapse: reset mode shows no streak', 'Série začne' in await text(page, '#streak-days'), await text(page, '#streak-days'))
 
             # switch mode -> log_lapse keeps the streak and reports the lapse
             await page.click('summary:has-text("Jak se počítá série")')

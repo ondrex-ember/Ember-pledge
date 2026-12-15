@@ -1,4 +1,5 @@
-// "Dnes" view: daily check-in, current streak and the relapse-mode switch.
+// "Dnes" view: yesterday's confirmation (a day is confirmed only after it is over, MRD 4.2a),
+// current streak, series and hours, drinks, and the relapse-mode switch.
 // Talks to storage only through src/data/db.js (MRD 7.3); all rules live in src/domain.
 
 import { cs, formatDate, formatDateTime } from '../i18n/cs.js';
@@ -7,9 +8,17 @@ import { anchorOf, instantOf } from '../domain/anchor.js';
 import { localDate, summarize } from '../domain/streak.js';
 import { reachedThreshold } from '../domain/profile.js';
 import { runDayOf, shouldPromptRiskDay } from '../domain/risk.js';
-import { buildCheckin, profileWithRelapseMode, relapseModeOf } from '../domain/today.js';
+import {
+  buildCheckin,
+  morningReview,
+  profileWithAbstinenceStart,
+  profileWithRelapseMode,
+  relapseModeOf,
+} from '../domain/today.js';
 import { RELAPSE_MODES } from '../domain/streak.js';
-import { checkinForm } from './checkin-form.js';
+import { systemOf } from '../domain/units.js';
+import { morningCard } from './morning.js';
+import { seriesCard } from './series.js';
 import { slipSection } from './slip.js';
 import { syncQuietly } from './achievements-sync.js';
 import { el } from './dom.js';
@@ -79,48 +88,78 @@ export function renderToday(container, ctx) {
   // Views are re-created on every route change; `body.isConnected` tells a stale async
   // continuation that the user has already navigated away.
   async function refresh(message = '') {
-    const today = localDate(new Date());
-    const [checkins, relapses, profile] = await Promise.all([
+    const nowMs = Date.now();
+    const today = localDate(new Date(nowMs));
+    const [checkins, relapses, profile, catalog] = await Promise.all([
       getAll(db, STORE.DAILY_CHECKINS),
       getAll(db, STORE.RELAPSE_EVENTS),
       getProfile(db),
+      getAll(db, STORE.BAR_DRINKS),
     ]);
     if (!body.isConnected) return;
 
     const mode = relapseModeOf(profile);
     const summary = summarize({ checkins, relapses, relapseMode: mode, today });
-    const existing = checkins.find((checkin) => checkin.date === today) ?? null;
+    const review = morningReview({ checkins, relapses, profile, today });
+    const anchor = anchorOf({ profile, relapses });
+    const system = systemOf(profile);
     const prompt = shouldPromptRiskDay(profile, runDayOf({ checkins, relapses, today }));
 
     status.textContent = message;
     const threshold = reachedThreshold(profile, summary.streak.days);
     const greeting = profile?.avatar_name ? [el('p', { id: 'avatar-greeting' }, t.greeting(profile.avatar_name))] : [];
     const thresholdNote = threshold ? [el('p', { id: 'threshold-note', class: 'notice-soft' }, t.thresholdNote(threshold))] : [];
+    const saveRelapse = (event) =>
+      run(async () => {
+        await putRecord(db, STORE.RELAPSE_EVENTS, event);
+        const note = await unlockedNote();
+        await refresh(t.slip.saved(formatDateTime(instantOf(event.occurred_at))) + note);
+      }, t.slip.failed);
+
     body.replaceChildren(
       ...greeting,
+      ...(review
+        ? [
+            morningCard({
+              review,
+              anchorMs: anchor?.ms ?? null,
+              catalog,
+              system,
+              onConfirm: async () => {
+                // errors reach the card, which shows its own message
+                await saveCheckin(
+                  db,
+                  buildCheckin({ date: review.date, abstinent: true, mood: null, symptoms: [], notes: '' }, { existing: null, newId, today })
+                );
+                const note = await unlockedNote();
+                // the answer is saved; a failed reload must not look like a failed save
+                refresh(t.morning.saved + note).catch(() => {
+                  if (body.isConnected) status.textContent = t.loadFailed;
+                });
+              },
+              onRelapse: saveRelapse,
+              onDetails: (values) =>
+                run(async () => {
+                  await saveCheckin(db, buildCheckin(values, { existing: review.checkin, newId, today }));
+                  await refresh(t.saved + (await unlockedNote()));
+                }),
+            }),
+          ]
+        : []),
       summarySection(summary),
       ...thresholdNote,
       ...(prompt ? [riskSection({ prompt })] : []),
-      checkinForm({
-        existing,
-        date: today,
-        heading: existing ? t.formHeadingEdit : t.formHeading,
-        onSubmit: (values) =>
-          run(async () => {
-            await saveCheckin(db, buildCheckin(values, { existing, newId }));
-            await refresh(t.saved + (await unlockedNote()));
-          }),
+      seriesCard({
+        anchorMs: anchor?.ms ?? null,
+        nowMs,
+        onStart: async () => {
+          const startMs = Date.now();
+          await saveProfile(db, profileWithAbstinenceStart(await getProfile(db), startMs, startMs));
+          await refresh(t.series.saved);
+        },
       }),
       ...(prompt ? [] : [riskSection({ prompt })]),
-      slipSection({
-        anchorMs: anchorOf({ profile, relapses })?.ms ?? null,
-        onSave: (event) =>
-          run(async () => {
-            await putRecord(db, STORE.RELAPSE_EVENTS, event);
-            const note = await unlockedNote();
-            await refresh(t.slip.saved(formatDateTime(instantOf(event.occurred_at))) + note);
-          }, t.slip.failed),
-      }),
+      slipSection({ anchorMs: anchor?.ms ?? null, catalog, system, onSave: saveRelapse }),
       modeSection({
         mode,
         onChange: (value) =>

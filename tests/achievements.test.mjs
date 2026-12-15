@@ -34,10 +34,25 @@ test('addMonths clamps to the end of shorter months and crosses years', () => {
 });
 
 test('day milestones count confirmed days only', () => {
-  const result = evaluate({ checkins: run(14), relapses: [], unlockedIds: [], today: '2026-01-14' });
+  // 14 days Jan 1-14; on Jan 15 all of them are closed
+  const result = evaluate({ checkins: run(14), relapses: [], unlockedIds: [], today: '2026-01-15' });
   assert.equal(result.confirmedDays, 14);
   assert.deepEqual(result.earned.filter((id) => id.startsWith('days-')).length, 14);
   assert.deepEqual(result.next.days, { id: 'days-16', n: 16, remaining: 2 });
+});
+
+test('a day cannot earn a milestone before it is over (MRD 4.2a)', () => {
+  // the 14th is still open on Jan 14: only 13 closed days count and days-14 is not earned
+  const during = evaluate({ checkins: run(14), relapses: [], unlockedIds: [], today: '2026-01-14' });
+  assert.equal(during.confirmedDays, 13);
+  assert.ok(!during.earned.includes('days-14'));
+  assert.deepEqual(during.next.days, { id: 'days-14', n: 14, remaining: 1 });
+  // the same record counts the morning after
+  const after = evaluate({ checkins: run(14), relapses: [], unlockedIds: [], today: '2026-01-15' });
+  assert.ok(after.earned.includes('days-14'));
+  // a first day confirmed "today" earns nothing yet
+  const first = evaluate({ checkins: [ok('2026-01-01')], relapses: [], unlockedIds: [], today: '2026-01-01' });
+  assert.deepEqual(first.earned, []);
 });
 
 test('a lapse day does not count, nothing earned is lost, unlocked ids are not reported twice', () => {
@@ -54,7 +69,7 @@ test('a relapse event removes the day from the confirmed count', () => {
     checkins: run(3),
     relapses: [{ occurred_at: '2026-01-02T20:00:00+01:00' }],
     unlockedIds: [],
-    today: '2026-01-03',
+    today: '2026-01-04',
   });
   assert.equal(result.confirmedDays, 2);
 });
@@ -64,12 +79,13 @@ test('calendar milestone needs a covered period: 90 % of days confirmed (guarant
   const make = (confirmedCount) => run(confirmedCount, '2026-01-31');
   const at = (checkins, today) => evaluate({ checkins, relapses: [], unlockedIds: [], today });
 
+  // on 2026-02-27 the 27th is still open, so 27 of the 28 days are closed and confirmed
   const early = at(make(28), '2026-02-27');
   assert.ok(!early.earned.includes('month-1'));
-  assert.deepEqual(early.next.months.progress, { confirmed: 28, needed: 26, length: 28 });
+  assert.deepEqual(early.next.months.progress, { confirmed: 27, needed: 26, length: 28 });
   assert.equal(early.next.months.date, '2026-02-28');
 
-  assert.ok(at(make(28), '2026-02-28').earned.includes('month-1'));
+  assert.ok(at(make(28), '2026-02-28').earned.includes('month-1')); // every day of the period is closed
 
   // 26 of 28 confirmed (gaps tolerated) is enough, 25 is not
   const gaps = (missing) => make(28).filter((c) => !missing.includes(c.date));

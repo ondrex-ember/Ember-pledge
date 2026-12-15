@@ -35,14 +35,14 @@ async def main():
             check('profile save keeps warnings', (await page.evaluate(PROF))['settings']['warnings']['threshold_days']==[1,3])
             await page.evaluate("""(async()=>{const d=await import('/src/data/db.js');const s=await import('/src/domain/streak.js');
               const c=await d.openDb();const t=s.localDate(new Date());
-              for (let n=0;n<3;n++) await d.saveCheckin(c,{id:'k'+n,date:s.addDays(t,-n),abstinent:true,mood:null,symptoms:[]});
+              for (let n=1;n<=3;n++) await d.saveCheckin(c,{id:'k'+n,date:s.addDays(t,-n),abstinent:true,mood:null,symptoms:[]});
               c.close();})()""")
             await page.goto(URL+'#/dnes'); await page.reload(); await page.wait_for_selector('#streak-days')
             check('greeting with avatar name', 'Sova' in await text(page,'#avatar-greeting'))
             check('threshold note on day 3 (neutral)', '3 dny' in await text(page,'#threshold-note'), await page.inner_text('main'))
             await page.evaluate("""(async()=>{const d=await import('/src/data/db.js');const s=await import('/src/domain/streak.js');
               const c=await d.openDb();const t=s.localDate(new Date());
-              await d.saveCheckin(c,{id:'k3',date:s.addDays(t,-3),abstinent:true,mood:null,symptoms:[]});c.close();})()""")
+              await d.saveCheckin(c,{id:'k4',date:s.addDays(t,-4),abstinent:true,mood:null,symptoms:[]});c.close();})()""")
             await page.reload(); await page.wait_for_selector('#streak-days')
             check('no note on day 4', await page.locator('#threshold-note').count()==0)
             # questionnaire delete

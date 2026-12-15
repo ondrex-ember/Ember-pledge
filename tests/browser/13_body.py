@@ -50,8 +50,9 @@ async def main():
             check('abstract-only label shown for heart sources', 'prověřeno jen podle souhrnu' in await text(page,'#body-heart details'))
 
             # a relapse resets the body stages but the flame stays
-            await page.goto(URL+'#/dnes'); await page.wait_for_selector('form')
-            await page.check('input[name=abstinent][value=no]'); await page.click('button[type=submit]')
+            await page.goto(URL+'#/dnes'); await page.wait_for_selector('#morning-details')
+            await page.click('#morning-details summary')
+            await page.check('#morning-details input[name=abstinent][value=no]'); await page.click('#morning-details button[type=submit]')
             await page.wait_for_selector("#today-message:has-text('Uloženo.')")
             await page.click('nav a[href="#/telo"]'); await page.wait_for_selector('#body-systems')
             stages=await page.evaluate("[...document.querySelectorAll('.body-system')].map(s=>s.dataset.stage)")

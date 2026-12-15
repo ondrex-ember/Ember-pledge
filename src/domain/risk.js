@@ -4,9 +4,8 @@
 // never says that something is safe, and "no" answers never rule out the need for care.
 
 import { cs } from '../i18n/cs.js';
-import { evaluate } from './achievements.js';
 import { localTimestamp } from './bar.js';
-import { daysBetween } from './streak.js';
+import { addDays, daysBetween, statusByDay } from './streak.js';
 
 export const QUESTIONNAIRE_VERSION = 'test-1';
 export const ANSWERS = Object.freeze(['yes', 'no', 'unknown']);
@@ -97,9 +96,17 @@ export function buildRecord(answers, { now, newId }) {
   };
 }
 
-/** Day of the current run (1 = first day after the last non-abstinent day), or null. */
+/**
+ * Day of the current run (1 = first day after the last non-abstinent day), or null.
+ * Without any non-abstinent day the run starts at the first confirmed day. It does not wait
+ * for a confirmed day after a lapse: since a day is confirmed only after it is over
+ * (MRD 4.2a), that would hide the questionnaire exactly in the first days.
+ */
 export function runDayOf({ checkins, relapses, today }) {
-  const { runStart } = evaluate({ checkins, relapses, unlockedIds: [], today });
+  const status = statusByDay({ checkins, relapses, today });
+  const days = (kind) => [...status].filter(([, value]) => value === kind).map(([date]) => date).sort();
+  const lapses = days('lapse');
+  const runStart = lapses.length > 0 ? addDays(lapses.at(-1), 1) : (days('confirmed')[0] ?? null);
   if (runStart === null || runStart > today) return null;
   return daysBetween(runStart, today) + 1;
 }
