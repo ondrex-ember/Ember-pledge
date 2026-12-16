@@ -23,6 +23,13 @@ export function pluralYears(n) {
   return `${n} let`;
 }
 
+/** Whole chutě: 1 chuť, 2–4 chutě, 0 and 5+ chutí. */
+export function pluralCravings(n) {
+  if (n === 1) return '1 chuť';
+  if (n >= 2 && n <= 4) return `${n} chutě`;
+  return `${n} chutí`;
+}
+
 /** YYYY-MM-DD -> "8. 12. 2026". */
 export function formatDate(iso) {
   const [year, month, day] = iso.split('-').map(Number);
@@ -63,6 +70,7 @@ export const cs = Object.freeze({
     body: Object.freeze({ title: 'Tělo a plamen' }),
     settings: Object.freeze({ title: 'Profil a nastavení' }),
     risk: Object.freeze({ title: 'Dotazník rizikového dne' }),
+    craving: Object.freeze({ title: 'Chuť' }),
   }),
 
   today: Object.freeze({
@@ -395,6 +403,9 @@ export const cs = Object.freeze({
       renewDay: 'Potřeby se obnoví o půlnoci.',
       help: 'Potřebuju pomoc',
       helpHint: 'Otevře stránku s čísly 155 a 112 a dotazníkem rizikového dne.',
+      cravingCount: (n) => `Přečkané chutě: ${n}`,
+      cravingPassedNote: (minutes) => `Chuť odezněla po ${minutes} min.`,
+      cravingActiveNote: 'Právě trvá chuť. Plamen se mihotá, nic se neubírá.',
       keeperAlt: (pose) => ({ sit: 'Strážce sedí u ohně', refresh: 'Strážce se občerstvuje u ohně', rest: 'Strážce odpočívá u ohně' })[pose],
     }),
     hours: Object.freeze({
@@ -642,6 +653,136 @@ export const cs = Object.freeze({
           }),
         }),
       }),
+    }),
+  }),
+
+  // TESTOVACÍ VERZE: pracovní znění bez lékařské revize (MRD 12.3). Chuť na alkohol (DESIGN_craving.md).
+  // Aplikace neslibuje, jak dlouho chuť potrvá: jen zapisuje, jak dlouho trvala. Žádná čísla o těle,
+  // žádné předpovědi, žádné hodnocení "lepší/horší". Seznam spouštěčů a hranice 60 minut čekají na revizi.
+  craving: Object.freeze({
+    badge: 'testovací znění',
+    button: 'Mám chuť',
+    entryHeading: 'Chuť na alkohol',
+    entryHint: 'Jedno klepnutí zapíše, že chuť začala. Nic dalšího se po tobě nechce.',
+    entryRunning: (since, minutes) => `Chuť začala ${since} a zatím trvá ${minutes} min.`,
+    runningHeading: 'Ještě ti trvá chuť?',
+    runningOpen: 'Otevřít chuť',
+    intro: 'Zapisuju, jak dlouho chuť trvá právě tobě. Předem nic neslibuju, čísla si později přečteš ve svých záznamech.',
+    heading: 'Chuť právě teď',
+    startHeading: 'Chuť na alkohol',
+    startText: 'Zapsat chuť můžeš kdykoli, i bez zadaného času poslední sklenice. Chuť neovlivní tvoje dny, sérii ani milníky.',
+    started: (time) => `Začala ${time}.`,
+    timer: (minutes, seconds) => `Trvá: ${minutes} min ${String(seconds).padStart(2, '0')} s`,
+    intensityLegend: 'Jak silná je chuť teď? (nepovinné)',
+    intensityNone: 'neuvádím',
+    intensity: (n) => ({ 1: '1 – slabá', 2: '2', 3: '3', 4: '4', 5: '5 – velmi silná' })[n],
+    tryHeading: 'Co můžeš zkusit',
+    tryHint: 'Nepovinné. Nic z toho není úkol a nic nemusíš splnit.',
+    tryNoAnchor: 'Malé kroky se zapíšou do hry, až zadáš čas poslední sklenice na stránce Tělo. Zatím je máš jako nápady.',
+    extras: Object.freeze({
+      distract: 'Zaměstnat se něčím jiným',
+      move: 'Pohnout se: projít se nebo se protáhnout',
+    }),
+    passedButton: 'Odeznělo to',
+    drankButton: 'Dal/a jsem si',
+    drankText: 'Zapíše se jako běžný záznam „Dal/a jsem si“. Nic se tím neubírá, dosavadní dny, záznamy i úspěchy zůstávají.',
+    help: 'Potřebuju pomoc',
+    helpHint: 'Otevře stránku s čísly 155 a 112 a dotazníkem rizikového dne.',
+    soft: Object.freeze({
+      heading: 'Trvá to dlouho',
+      text: 'Chuť trvá už přes hodinu. Řekni to někomu nebo se poraď. Vydržet znamená i požádat o pomoc.',
+      tell: 'Říct to někomu',
+      told: 'Zapsáno jako krok péče.',
+    }),
+    close: Object.freeze({
+      heading: 'Chuť odezněla',
+      whenLegend: 'Kdy odezněla?',
+      whenNow: 'Právě teď',
+      whenExact: 'V jiný čas',
+      exactLabel: 'Datum a čas',
+      intensityLabel: 'Nejsilnější chuť (nepovinné)',
+      triggersLegend: 'Co chuť spustilo? (nepovinné)',
+      copingLegend: 'Co jsi zkoušel/a? (nepovinné)',
+      copingNote: 'Jen zápis toho, co jsi dělal/a. Neznamená, že to způsobilo úlevu.',
+      noteLabel: 'Poznámka (nepovinná)',
+      save: 'Zapsat, že chuť odezněla',
+      failed: 'Zápis se nepodařil.',
+      errors: Object.freeze({
+        invalid: 'Zadej platné datum a čas.',
+        future: 'Čas nemůže být v budoucnu.',
+        before_start: 'Konec nemůže být dřív, než chuť začala.',
+        note: 'Poznámka může mít nejvýš 500 znaků.',
+        not_running: 'Tahle chuť už je uzavřená.',
+      }),
+    }),
+    result: Object.freeze({
+      heading: 'Zapsáno',
+      lasted: (minutes) => `Chuť trvala ${minutes} min.`,
+      total: (n) => `Přečkaných chutí celkem: ${n}.`,
+      back: 'Zpět na Tělo',
+      drank: 'Zapsáno. Nic se neubírá, dosavadní dny, záznamy i úspěchy zůstávají. Zítra můžeš navázat.',
+    }),
+    triggers: Object.freeze({
+      stress: 'Stres',
+      boredom: 'Nuda',
+      loneliness: 'Samota',
+      social: 'Společnost nebo oslava',
+      place: 'Místo nebo situace',
+      tiredness: 'Únava',
+      hunger: 'Hlad',
+      conflict: 'Hádka nebo konflikt',
+      seeing_alcohol: 'Viděl/a jsem alkohol',
+      other: 'Něco jiného',
+    }),
+    coping: Object.freeze({
+      other: 'Něco jiného',
+    }),
+    retro: Object.freeze({
+      summary: 'Měl/a jsem chuť dřív',
+      text: 'Zapíše se jako přečkaná chuť. Čas a délka jsou odhad, proto se nepočítají do statistiky délky.',
+      whenLegend: 'Kdy chuť začala?',
+      choices: Object.freeze({ h1: 'Před hodinou', h3: 'Před 3 hodinami', h6: 'Před 6 hodinami', exact: 'Přesný čas' }),
+      exactLabel: 'Datum a čas',
+      bucketLegend: 'Jak dlouho zhruba trvala?',
+      buckets: Object.freeze({ le5: 'Do 5 minut', '5to15': '5 až 15 minut', '15to30': '15 až 30 minut', '30to60': '30 až 60 minut', gt60: 'Přes hodinu' }),
+      save: 'Zapsat zpětně',
+      saved: 'Zapsáno zpětně.',
+      errors: Object.freeze({
+        needChoice: 'Vyber, kdy chuť začala.',
+        needBucket: 'Vyber, jak dlouho zhruba trvala.',
+        invalid: 'Zadej platné datum a čas.',
+        future: 'Čas nemůže být v budoucnu.',
+        bucket: 'Vyber, jak dlouho zhruba trvala.',
+        note: 'Poznámka může mít nejvýš 500 znaků.',
+      }),
+    }),
+    stats: Object.freeze({
+      heading: 'Moje chutě',
+      empty: 'Zatím nemáš nic zapsaného.',
+      note: 'Počítá se jen z toho, co sis zapsal/a. Nic z toho není předpověď ani hodnocení.',
+      recent: (days, total, passed, drank) =>
+        `Posledních ${days} dní: ${pluralCravings(total)}; odeznělo ${passed}${drank > 0 ? `, skončilo pitím ${drank}` : ''}.`,
+      passedTotal: (n) => `Přečkaných chutí celkem: ${n}.`,
+      durationsHeading: 'Jak dlouho trvaly',
+      durations: (n, median, min, max) => `Z ${n} změřených chutí: typicky ${median} min, od ${min} do ${max} min.`,
+      durationsLater: (n, need) => `Délku ukážu od ${need} změřených chutí. Zatím jich je ${n}.`,
+      buckets: Object.freeze({ le5: 'do 5 min', '5to15': '5–15 min', '15to30': '15–30 min', '30to60': '30–60 min', gt60: 'přes 60 min' }),
+      timeHeading: 'Kdy se objevují',
+      timeLater: (n, need) => `Denní dobu ukážu od ${need} živě zapsaných chutí. Zatím jich je ${n}.`,
+      bands: Object.freeze({ night: 'v noci (0–6 h)', morning: 'ráno (6–12 h)', afternoon: 'odpoledne (12–18 h)', evening: 'večer (18–24 h)' }),
+      triggersHeading: 'Co je spustilo (podle tebe)',
+      copingHeading: 'Co jsi zkoušel/a',
+      copingNote: 'Jen přehled toho, co jsi dělal/a. Neznamená, že to způsobilo úlevu.',
+      copingLater: (n, need) => `Přehled ukážu od ${need} přečkaných chutí s vyplněným „co jsem zkoušel/a“. Zatím jich je ${n}.`,
+      weeklyHeading: 'Počet po týdnech',
+      weeklyNote: 'Jen počty. Víc nebo méně zapsaných chutí neříká nic o tom, jak se ti daří.',
+      week: (weeksAgo) => (weeksAgo === 0 ? 'posledních 7 dní' : `před ${weeksAgo} t.`),
+      count: (n) => String(n),
+    }),
+    errors: Object.freeze({
+      start: 'Chuť se nepodařilo zapsat.',
+      load: 'Chutě se nepodařilo načíst.',
+      step: 'Krok se nepodařilo uložit.',
     }),
   }),
 

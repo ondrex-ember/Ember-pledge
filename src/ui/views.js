@@ -5,6 +5,7 @@ import { cs } from '../i18n/cs.js';
 import { renderAchievements } from './achievements.js';
 import { renderBar } from './bar.js';
 import { renderBody } from './body.js';
+import { renderCraving } from './craving.js';
 import { renderHistory } from './history.js';
 import { renderRisk } from './risk.js';
 import { renderSettings } from './settings.js';
@@ -18,4 +19,5 @@ export const VIEWS = Object.freeze({
   body: renderBody,
   settings: renderSettings,
   risk: renderRisk,
+  craving: renderCraving,
 });

@@ -47,8 +47,8 @@ async def main():
           out.drink_idx=[...b.indexNames]; out.drink_unique=b.index('drink_id').unique;
           out.profile_key=tx.objectStore('profile').keyPath; out.meta_key=tx.objectStore('metadata').keyPath; out.ach_key=tx.objectStore('achievements_unlocked').keyPath;
           db.close(); return out;}""")
-        check('db name/version', info['name']=='abstinence-local' and info['version']==3, info)
-        check('10 stores', info['stores']==sorted(['profile','daily_checkins','risk_day_questionnaires','relapse_events','achievements_unlocked','bar_drinks','bar_consumption_log','body_moments','care_actions','metadata']), info['stores'])
+        check('db name/version', info['name']=='abstinence-local' and info['version']==4, info)
+        check('11 stores', info['stores']==sorted(['profile','daily_checkins','risk_day_questionnaires','relapse_events','achievements_unlocked','bar_drinks','bar_consumption_log','body_moments','care_actions','craving_episodes','metadata']), info['stores'])
         check('date index unique', info['date_unique'] is True)
         check('drink_id index non-unique', info['drink_idx']==['drink_id'] and info['drink_unique'] is False)
         check('key paths', info['checkin_key']=='id' and info['profile_key'] is None and info['meta_key']=='key' and info['ach_key']=='id', info)
@@ -81,7 +81,7 @@ async def main():
           try{await dbm.replaceSnapshot(db,invalidItem);r.invalid_import=false}catch(e){r.invalid_import=e.name}
           r.rollback2 = JSON.stringify(await dbm.readSnapshot(db))===before;
           // full round trip of the sample export
-          const snap={profile:sample.profile,records:{...sample.records,body_moments:[],care_actions:[]},bar:sample.bar};
+          const snap={profile:sample.profile,records:{...sample.records,body_moments:[],care_actions:[],craving_episodes:[]},bar:sample.bar};
           await dbm.replaceSnapshot(db,snap);
           const back=await dbm.readSnapshot(db);
           const norm=(x)=>JSON.stringify(x,(k,val)=>Array.isArray(val)?[...val].sort((a,b)=>JSON.stringify(a)<JSON.stringify(b)?-1:1):val);
@@ -113,7 +113,7 @@ async def main():
           const built=await exm.buildExport(db,{appVersion:'t',now:new Date('2026-12-08T12:00:00Z')});
           const again=await exm.parseExport(exm.serializeExport(built));
           const norm=(x)=>JSON.stringify(x,(k,val)=>Array.isArray(val)?[...val].sort((a,b)=>JSON.stringify(a)<JSON.stringify(b)?-1:1):val);
-          r.roundtrip = norm({p:again.profile,r:again.records,b:again.bar})===norm({p:sample.profile,r:{...sample.records,body_moments:[],care_actions:[]},b:sample.bar});
+          r.roundtrip = norm({p:again.profile,r:again.records,b:again.bar})===norm({p:sample.profile,r:{...sample.records,body_moments:[],care_actions:[],craving_episodes:[]},b:sample.bar});
           r.checksum_matches_sample = (await exm.computeChecksum(sample)).value===sample.checksum.value;
           const before=JSON.stringify(await dbm.readSnapshot(db));
           const tampered=text.replace('Fiktivní záznam.','Upraveno');

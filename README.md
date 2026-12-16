@@ -34,9 +34,11 @@ src/domain/anchor.js   time anchor of the current run (later of profile.abstinen
 src/domain/body-hours.js  hourly game layer for the first 48 h: chapters, countdown, safety strip until 72 h, "pocit" records; pure
 src/domain/hour-history.js  hourly history for Historie (chapters reached, moments, earlier runs); pure
 src/domain/flame-art.js  layout of the painted flame (atlas rectangles, tier sizes, coal spots; mirrors assets/atlas.json), pure geometry only
-src/domain/game.js       game layer: the five needs, 6 h / daily windows, fuel, keeper pose (`gameState`), pure
+src/domain/game.js       game layer: the five needs, 6 h / daily windows, fuel (the sixth slot is a feeling or a craving that passed), keeper pose, craving counters (`gameState`), pure
+src/domain/craving.js    cravings (MRD 4.6d): build/close records, derived duration, 12 h "unknown", retro entries, own-numbers statistics with minimum counts, pure
 src/domain/keeper-art.js abstract keeper silhouette (three poses) and its placement, pure data
 src/ui/keeper.js, src/ui/needs.js  draw the keeper and the "Strážce ohně" needs card
+src/ui/craving.js, src/ui/care.js  "Mám chuť" entry, the craving screen (hidden route #/chut), close/retro forms, statistics card; shared tick of a need
 src/ui/                shell (6 tabs), body view + painted flame avatar, hourly and daily phase (src/ui/body.js), "Dal/a jsem si" with a time and drinks (src/ui/slip.js, drink-rows.js), morning card for yesterday (morning.js), series card (series.js), hourly history (src/ui/history-hours.js), hash router, views: today, history, achievements, settings (backup/restore/delete), profile form + disclaimer (test wording), risk-day questionnaire (hidden route #/dotaznik, test wording), bar (virtual portions, stats, chart, drink editor, BAC-pending card), achievements; shared checkin-form.js, dom.js
 src/i18n/cs.js         all Czech user-facing strings
 scripts/serve.mjs      dev static server
@@ -49,8 +51,8 @@ docs/                  MRD.md, DATA_README.md, timeline_review.md (+ .json overl
 
 ```
 npm run serve        # http://localhost:8080/   (open it over http://localhost, not file://)
-npm test             # unit tests: core, validator, export, streak, today, history, achievements, bar, profile, risk, units, body, anchor, body-hours, hour-history, drinks, morning, flame-art, game
-npm run test:browser # 15 browser tests (Python Playwright); see tests/browser/run_all.py for setup
+npm test             # unit tests: core, validator, export, streak, today, history, achievements, bar, profile, risk, units, body, anchor, body-hours, hour-history, drinks, morning, flame-art, game, craving
+npm run test:browser # 16 browser tests (Python Playwright); see tests/browser/run_all.py for setup
                      #   pip install playwright && python3 -m playwright install chromium
                      #   npm i --no-save axe-core     (enables the automated accessibility checks 09/10)
 ```
@@ -61,7 +63,7 @@ without medical or legal review (MRD 12.3, 12.6) and must be reviewed before any
 ## Rules baked into the skeleton
 
 - A day is confirmed only after it is over (MRD 4.2a). Today is "open": an abstinent check-in dated today is refused by `buildCheckin` and ignored by `statusByDay`; a lapse (check-in "no", relapse event) counts at once. Yesterday is confirmed in the morning card on Dnes (`src/ui/morning.js`); the day boundary is local midnight. "Začít novou sérii" (`src/ui/series.js`) only moves the hour anchor and confirms no day.
-- `relapse_events[].drinks` hold real drinks (a copy of the catalogue values or a custom drink); the virtual bar stays virtual. Export schema 1.4.0 (approved, MRD 12.25 e) also adds `records.care_actions`, the done needs of the keeper of the fire (MRD 4.6c); IndexedDB is at version 3.
+- `relapse_events[].drinks` hold real drinks (a copy of the catalogue values or a custom drink); the virtual bar stays virtual. Export schema 1.4.0 (approved, MRD 12.25 e) also adds `records.care_actions`, the done needs of the keeper of the fire (MRD 4.6c). Export schema 1.5.0 adds `records.craving_episodes` (MRD 4.6d; the duration of a craving is derived, never stored, and the app promises no duration); IndexedDB is at version 4.
 
 - No network calls; the CSP in `index.html` limits everything to the app's own origin.
 - `sw.js` precaches the app shell only and never touches user data. Bump `SHELL_VERSION` whenever a precached file changes. A new worker waits until the user accepts the update banner.

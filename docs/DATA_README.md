@@ -46,13 +46,13 @@ Mapujte stores na samostatné `@Entity` třídy: `ProfileEntity` (stálý klíč
 ## Změna 1.2.0 (schéma exportu)
 
 - `risk_day_questionnaires[].questionnaire_version` (volitelné, neprázdný řetězec): verze znění a pravidel dotazníku, podle kterých byl záznam vytvořen. Testovací znění má `test-1`. Starší záznamy pole nemají.
-- Exporty verzí 1.0.0 a 1.1.0 se nadále importují beze změny; aplikace od 1.4.0 vytváří exporty verze 1.4.0 (viz níže). Exporty 1.2.0 a 1.3.0 se importují také.
+- Exporty verzí 1.0.0 a 1.1.0 se nadále importují beze změny; aplikace od 1.5.0 vytváří exporty verze 1.5.0 (viz níže). Exporty 1.2.0 až 1.4.0 se importují také.
 
 ## Změna 1.3.0 (schéma exportu)
 
 - `profile.abstinence_started_at` (volitelné, RFC 3339 date-time): čas poslední sklenice zadaný uživatelem; kotva hodinového průběhu v záložce Tělo. Kotva je pozdější z tohoto času a nejnovějšího `relapse_events[].occurred_at`.
 - `records.body_moments` (volitelná kolekce): zápisy „pocit“ s `id`, `occurred_at`, volitelně `mood` (1–5 nebo null), `symptoms` (`name`, `severity` 1–5) a `notes`. V importu starším než 1.3.0 chybí a bere se jako prázdná.
-- Exporty verzí 1.0.0 až 1.2.0 se nadále importují beze změny. Novější minor (od 1.4.0 např. 1.5.0) a jiný major se odmítají.
+- Exporty verzí 1.0.0 až 1.2.0 se nadále importují beze změny. Novější minor, než aplikace zná (od 1.5.0 např. 1.6.0), a jiný major se odmítají.
 - IndexedDB `abstinence-local` má od této verze verzi 2 (přibylo úložiště `body_moments`); data starší databáze zůstávají při otevření zachována.
 
 ## Změna 1.4.0 (schéma exportu)
@@ -63,6 +63,14 @@ Mapujte stores na samostatné `@Entity` třídy: `ProfileEntity` (stálý klíč
 - Obojí jsou kompatibilní přidání volitelných polí, tedy minor verze (schváleno vlastníkem, MRD 12.25 e). Exporty 1.0.0 až 1.3.0 se nadále importují beze změny. Starší aplikace se schématem 1.3.0 by export 1.4.0 odmítla.
 - IndexedDB `abstinence-local` má od této verze verzi 3 (přibylo úložiště `care_actions` s indexem `occurred_at`; existující data zůstávají, migrace je testována z verze 1 i 2).
 - Android / Room: `CareActionEntity` (`id`, `need` jako enum, `occurred_at`).
+
+## Změna 1.5.0 (schéma exportu)
+
+- `records.craving_episodes` (volitelná kolekce): zaznamenané chutí na alkohol (MRD 4.6d). Položka má povinné `id`, `started_at` (RFC 3339, nikdy v budoucnu) a `source` (`live` = zapsáno za chodu, `retro` = zpětně). Volitelně `ended_at` (jen uzavřený živý zápis, ne před začátkem), `outcome` (`passed` = odeznělo, `drank` = uživatel si dal, `unknown` = zápis zůstal 12 hodin bez odpovědi; chybí-li, chuť zatím trvá), `duration_bucket` (jen `retro`: `le5`, `5to15`, `15to30`, `30to60`, `gt60`), `peak_intensity` (1–5, platí nejvyšší zadaná), `triggers[]` (`stress`, `boredom`, `loneliness`, `social`, `place`, `tiredness`, `hunger`, `conflict`, `seeing_alcohol`, `other`), `coping[]` (`water`, `food`, `breath`, `rest`, `connection`, `distract`, `move`, `other`), `note` (1 až 500 znaků) a `relapse_event_id` (jen u `drank`; záznam relapsu zůstává jediným zdrojem pravdy). **Délka se neukládá**, odvozuje se z `started_at` a `ended_at`.
+- Tvar, který schéma nevyjádří, kontroluje import jako integritu (`ExportError` s kódem `integrity`): konec před začátkem, zpětný zápis bez pásma délky nebo s koncem, živý zápis s pásmem délky, `ended_at` bez `outcome` passed/drank a naopak, `relapse_event_id` mimo `drank`. Odkaz na relaps se při importu nekontroluje (relaps jde smazat, chuť zůstane).
+- Chuť nemění check-iny, sérii ani milníky. V importu starším než 1.5.0 kolekce chybí a bere se jako prázdná. Exporty 1.0.0 až 1.4.0 se nadále importují beze změny; starší aplikace se schématem 1.4.0 by export 1.5.0 odmítla.
+- IndexedDB `abstinence-local` má od této verze verzi 4 (přibylo úložiště `craving_episodes` s indexem `started_at`; existující data zůstávají, migrace je testována z verze 1, 2 i 3).
+- Android / Room: `CravingEpisodeEntity` (`id`, `started_at`, `ended_at?`, `outcome?` jako enum, `source` jako enum, `duration_bucket?`, `peak_intensity?`, `triggers` a `coping` jako seznamy enumů, `note?`, `relapse_event_id?`).
 
 ## Poznámky k jednotkám a vrstvě Tělo
 

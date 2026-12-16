@@ -345,6 +345,114 @@
         "description": "Jeden splněný krok péče ve hře (potřeba postavy). Od 1.4.0."
       },
       "description": "Volitelná kolekce splněných kroků péče pro herní vrstvu (od 1.4.0). Chybí-li v exportu, bere se jako prázdná."
+    },
+    "craving_episodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Stabilní lokální identifikátor."
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Začátek chuti v RFC 3339 (u zpětného zápisu odhad); nikdy v budoucnu."
+          },
+          "ended_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Konec chuti v RFC 3339; jen u živého zápisu, který uživatel uzavřel. Nikdy před začátkem a nikdy v budoucnu. Délka se neukládá, odvozuje se."
+          },
+          "outcome": {
+            "enum": [
+              "passed",
+              "drank",
+              "unknown"
+            ],
+            "description": "Jak chuť skončila: odezněla, uživatel si dal (pak je navázaná na záznam relapsu), nebo se to neví (zápis zůstal bez odpovědi). Chybí-li, chuť zatím trvá."
+          },
+          "source": {
+            "enum": [
+              "live",
+              "retro"
+            ],
+            "description": "live = zapsáno v době chuti, retro = zapsáno zpětně. Statistiky délky počítají jen live."
+          },
+          "duration_bucket": {
+            "enum": [
+              "le5",
+              "5to15",
+              "15to30",
+              "30to60",
+              "gt60"
+            ],
+            "description": "Jen u retro zápisu: hrubá délka v minutách (do 5, 5–15, 15–30, 30–60, přes 60)."
+          },
+          "peak_intensity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "description": "Nepovinná subjektivní síla chuti na stupnici 1–5; platí nejvyšší zadaná. Bez klinického výkladu."
+          },
+          "triggers": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "stress",
+                "boredom",
+                "loneliness",
+                "social",
+                "place",
+                "tiredness",
+                "hunger",
+                "conflict",
+                "seeing_alcohol",
+                "other"
+              ]
+            },
+            "uniqueItems": true,
+            "description": "Nepovinný výběr toho, co chuť spustilo, podle uživatele. Jen výčet; aplikace z něj nic nehodnotí."
+          },
+          "coping": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "water",
+                "food",
+                "breath",
+                "rest",
+                "connection",
+                "distract",
+                "move",
+                "other"
+              ]
+            },
+            "uniqueItems": true,
+            "description": "Co uživatel během chuti zkusil. Neznamená, že to způsobilo úlevu."
+          },
+          "note": {
+            "type": "string",
+            "pattern": "^[\\s\\S]{1,500}$",
+            "description": "Volná poznámka, 1 až 500 znaků; prázdná se neukládá."
+          },
+          "relapse_event_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "U outcome = drank odkaz na záznam relapsu (relapse_events[].id), který je jediným zdrojem pravdy o tom, že si uživatel dal."
+          }
+        },
+        "required": [
+          "id",
+          "started_at",
+          "source"
+        ],
+        "additionalProperties": false,
+        "description": "Jedna chuť na alkohol (craving). Od 1.5.0. Nemá vliv na check-iny, sérii ani milníky."
+      },
+      "description": "Volitelná kolekce zaznamenaných chutí (od 1.5.0). Chybí-li v exportu, bere se jako prázdná."
     }
   },
   "required": [

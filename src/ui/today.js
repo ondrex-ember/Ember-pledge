@@ -16,7 +16,9 @@ import {
   relapseModeOf,
 } from '../domain/today.js';
 import { RELAPSE_MODES } from '../domain/streak.js';
+import { runningEpisode } from '../domain/craving.js';
 import { systemOf } from '../domain/units.js';
+import { cravingCard, loadCravings } from './craving.js';
 import { morningCard } from './morning.js';
 import { seriesCard } from './series.js';
 import { slipSection } from './slip.js';
@@ -90,11 +92,12 @@ export function renderToday(container, ctx) {
   async function refresh(message = '') {
     const nowMs = Date.now();
     const today = localDate(new Date(nowMs));
-    const [checkins, relapses, profile, catalog] = await Promise.all([
+    const [checkins, relapses, profile, catalog, cravings] = await Promise.all([
       getAll(db, STORE.DAILY_CHECKINS),
       getAll(db, STORE.RELAPSE_EVENTS),
       getProfile(db),
       getAll(db, STORE.BAR_DRINKS),
+      loadCravings(db, nowMs),
     ]);
     if (!body.isConnected) return;
 
@@ -148,6 +151,7 @@ export function renderToday(container, ctx) {
         : []),
       summarySection(summary),
       ...thresholdNote,
+      cravingCard({ db, episode: runningEpisode(cravings), nowMs }),
       ...(prompt ? [riskSection({ prompt })] : []),
       seriesCard({
         anchorMs: anchor?.ms ?? null,

@@ -9,11 +9,12 @@
 // referential integrity. Only after all of them pass may importExport() touch the database,
 // and it then replaces everything in ONE transaction (db.js replaceSnapshot).
 
+import { episodeProblems } from '../domain/craving.js';
 import { readSnapshot, replaceSnapshot } from './db.js';
 import { assertValid, validate } from './validate.js';
 
 /** Version of the export contract this build writes and fully understands. */
-export const EXPORT_SCHEMA_VERSION = '1.4.0';
+export const EXPORT_SCHEMA_VERSION = '1.5.0';
 /** Placeholder until a release process assigns real application versions. */
 export const APP_VERSION = 'dev';
 
@@ -87,7 +88,12 @@ export async function buildExportFromSnapshot(
     exported_at: now.toISOString(),
     app_version: appVersion,
     profile: snapshot.profile ?? {},
-    records: { ...snapshot.records, body_moments: snapshot.records.body_moments ?? [], care_actions: snapshot.records.care_actions ?? [] },
+    records: {
+      ...snapshot.records,
+      body_moments: snapshot.records.body_moments ?? [],
+      care_actions: snapshot.records.care_actions ?? [],
+      craving_episodes: snapshot.records.craving_episodes ?? [],
+    },
     bar: snapshot.bar,
   };
   const document = { ...envelope, checksum: await computeChecksum(envelope) };
@@ -136,6 +142,7 @@ function checkIntegrity(document) {
   uniqueIds('records/achievements_unlocked', records.achievements_unlocked);
   uniqueIds('records/body_moments', records.body_moments ?? []);
   uniqueIds('records/care_actions', records.care_actions ?? []);
+  uniqueIds('records/craving_episodes', records.craving_episodes ?? []);
   uniqueIds('bar/drinks', bar.drinks);
   uniqueIds('bar/consumption_log', bar.consumption_log);
 
@@ -145,6 +152,12 @@ function checkIntegrity(document) {
       problems.push({ code: 'duplicate_date', path: `/records/daily_checkins/${index}` });
     }
     dates.add(checkin.date);
+  });
+
+  (records.craving_episodes ?? []).forEach((episode, index) => {
+    for (const code of episodeProblems(episode)) {
+      problems.push({ code, path: `/records/craving_episodes/${index}` });
+    }
   });
 
   const drinkIds = new Set(bar.drinks.map((drink) => drink.id));

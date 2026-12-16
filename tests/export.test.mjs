@@ -120,7 +120,7 @@ test('invalid JSON', async () => {
 });
 
 test('unsupported versions are refused before anything else', async () => {
-  for (const version of ['2.0.0', '0.9.0', '1.4.1', '1.5.0']) {
+  for (const version of ['2.0.0', '0.9.0', '1.5.1', '1.6.0']) {
     await rejects(JSON.stringify({ ...clone(sample), schema_version: version }), 'unsupported_version');
   }
 });
@@ -188,7 +188,7 @@ test('referential integrity is enforced even when the checksum is valid', async 
 test('build -> serialize -> parse round trip', async () => {
   const snapshot = {
     profile: sample.profile,
-    records: { ...sample.records, body_moments: [], care_actions: [] },
+    records: { ...sample.records, body_moments: [], care_actions: [], craving_episodes: [] },
     bar: sample.bar,
   };
   const built = await buildExportFromSnapshot(snapshot, {
@@ -243,7 +243,7 @@ test('an export from the previous minor version (1.1.0) is still accepted', asyn
 
 test('a newer minor version than supported is refused', async () => {
   const document = clone(sample);
-  document.schema_version = '1.5.0';
+  document.schema_version = '1.6.0';
   await assert.rejects(parseExport(JSON.stringify(await signed(document))), { code: 'unsupported_version' });
 });
 
@@ -253,9 +253,10 @@ test('newly built exports carry the current schema version', async () => {
     records: { daily_checkins: [], risk_day_questionnaires: [], relapse_events: [], achievements_unlocked: [] },
     bar: { drinks: [], consumption_log: [] },
   });
-  assert.equal(built.schema_version, '1.4.0');
+  assert.equal(built.schema_version, '1.5.0');
   assert.deepEqual(built.records.body_moments, []);
   assert.deepEqual(built.records.care_actions, []);
+  assert.deepEqual(built.records.craving_episodes, []);
   await parseExport(serializeExport(built));
 });
 
@@ -323,7 +324,7 @@ test('care_actions survive build and parse (1.4.0)', async () => {
     { id: 'c2', need: 'connection', occurred_at: '2026-12-09T07:00:00.000+01:00' },
   ];
   const parsed = await parseExport(serializeExport(await buildExportFromSnapshot(snapshot)));
-  assert.equal(parsed.schema_version, '1.4.0');
+  assert.equal(parsed.schema_version, '1.5.0');
   assert.deepEqual(parsed.records.care_actions.map((a) => a.need), ['water', 'connection']);
 });
 
@@ -357,4 +358,70 @@ test('relapse_events[].drinks survive build and parse (1.4.0)', async () => {
   ];
   const parsed = await parseExport(serializeExport(await buildExportFromSnapshot(snapshot)));
   assert.deepEqual(parsed.records.relapse_events[0].drinks, [{ name: 'Pivo 12°', count: 2, volume_ml: 500, abv_percent: 5 }]);
+});
+
+// ---------------------------------------------------------------- craving_episodes (1.5.0)
+
+const LIVE = { id: 'c1', started_at: '2026-12-09T20:10:00.000+01:00', ended_at: '2026-12-09T20:24:30.000+01:00', outcome: 'passed', source: 'live' };
+
+test('an export from 1.4.0 (no craving_episodes) is still accepted and imports as empty', async () => {
+  const document = clone(sample);
+  document.schema_version = '1.4.0';
+  assert.equal(document.records.craving_episodes, undefined);
+  await parseExport(JSON.stringify(await signed(document)));
+});
+
+test('craving_episodes survive build and parse (1.5.0)', async () => {
+  const snapshot = clone({ profile: sample.profile, records: sample.records, bar: sample.bar });
+  snapshot.records.craving_episodes = [
+    { ...LIVE, peak_intensity: 4, triggers: ['stress', 'tiredness'], coping: ['water', 'distract'], note: 'Po práci.' },
+    { id: 'c2', started_at: '2026-12-09T21:00:00.000+01:00', source: 'live' },
+    { id: 'c3', started_at: '2026-12-08T22:00:00.000+01:00', source: 'retro', outcome: 'passed', duration_bucket: '15to30' },
+    { id: 'c4', started_at: '2026-12-07T22:00:00.000+01:00', source: 'live', outcome: 'unknown' },
+    { id: 'c5', started_at: '2026-12-06T22:00:00.000+01:00', ended_at: '2026-12-06T22:30:00.000+01:00', source: 'live', outcome: 'drank', relapse_event_id: 'r9' },
+  ];
+  const parsed = await parseExport(serializeExport(await buildExportFromSnapshot(snapshot)));
+  assert.deepEqual(parsed.records.craving_episodes, snapshot.records.craving_episodes);
+});
+
+test('craving_episodes reject unknown values, extra fields, a stored duration and duplicate ids', async () => {
+  const base = clone(sample);
+  base.schema_version = '1.5.0';
+  const withEpisodes = (episodes) => ({ ...base, records: { ...base.records, craving_episodes: episodes } });
+  const bad = async (episode, code = 'schema_invalid') => rejects(JSON.stringify(await signed(withEpisodes([episode]))), code);
+
+  await bad({ ...LIVE, outcome: 'won' });
+  await bad({ ...LIVE, source: 'guess' });
+  await bad({ ...LIVE, peak_intensity: 6 });
+  await bad({ ...LIVE, peak_intensity: 0 });
+  await bad({ ...LIVE, peak_intensity: 2.5 });
+  await bad({ ...LIVE, triggers: ['stress', 'stress'] });
+  await bad({ ...LIVE, triggers: ['money'] });
+  await bad({ ...LIVE, coping: ['pray'] });
+  await bad({ ...LIVE, duration_minutes: 14 });
+  await bad({ ...LIVE, note: '' });
+  await bad({ ...LIVE, note: 'x'.repeat(501) });
+  await bad({ ...LIVE, started_at: '2026-12-09' });
+  await bad({ id: 'c1', source: 'live' });
+  await rejects(JSON.stringify(await signed(withEpisodes([LIVE, { ...LIVE, started_at: '2026-12-10T10:00:00.000+01:00', ended_at: '2026-12-10T10:10:00.000+01:00' }]))), 'integrity');
+});
+
+test('craving_episodes: the rules a schema cannot express are checked as integrity', async () => {
+  const base = clone(sample);
+  base.schema_version = '1.5.0';
+  const bad = async (episode, expectedCode) => {
+    const document = await signed({ ...base, records: { ...base.records, craving_episodes: [episode] } });
+    await assert.rejects(parseExport(JSON.stringify(document)), (error) => {
+      assert.equal(error.code, 'integrity');
+      assert.ok(error.details.some((detail) => detail.code === expectedCode), JSON.stringify(error.details));
+      return true;
+    });
+  };
+  await bad({ ...LIVE, ended_at: '2026-12-09T20:00:00.000+01:00' }, 'craving_ends_before_start');
+  await bad({ ...LIVE, duration_bucket: 'le5' }, 'craving_live_bucket');
+  await bad({ id: 'c2', started_at: LIVE.started_at, source: 'retro', outcome: 'passed' }, 'craving_retro_shape');
+  await bad({ id: 'c2', started_at: LIVE.started_at, source: 'retro', outcome: 'passed', duration_bucket: 'le5', ended_at: LIVE.ended_at }, 'craving_retro_shape');
+  await bad({ id: 'c2', started_at: LIVE.started_at, source: 'live', outcome: 'passed' }, 'craving_outcome_without_end');
+  await bad({ id: 'c2', started_at: LIVE.started_at, ended_at: LIVE.ended_at, source: 'live' }, 'craving_end_without_outcome');
+  await bad({ ...LIVE, relapse_event_id: 'r1' }, 'craving_relapse_link');
 });

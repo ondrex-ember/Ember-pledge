@@ -13,6 +13,7 @@ export const ROUTES = Object.freeze([
   { id: 'body', hash: '#/telo' },
   { id: 'settings', hash: '#/nastaveni' },
   { id: 'risk', hash: '#/dotaznik', nav: false }, // reachable from Dnes and Nastavení, not a tab
+  { id: 'craving', hash: '#/chut', nav: false }, // reached from the "Mám chuť" button on Tělo and Dnes
 ]);
 
 /**

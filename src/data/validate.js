@@ -14,6 +14,7 @@ export const KIND_SCHEMA = Object.freeze({
   achievement_unlocked: 'records.schema.json#/properties/achievements_unlocked/items',
   body_moment: 'records.schema.json#/properties/body_moments/items',
   care_action: 'records.schema.json#/properties/care_actions/items',
+  craving_episode: 'records.schema.json#/properties/craving_episodes/items',
   bar_drink: 'bar.schema.json#/properties/drinks/items',
   bar_consumption: 'bar.schema.json#/properties/consumption_log/items',
   export: 'export.schema.json',

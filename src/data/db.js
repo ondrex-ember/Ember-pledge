@@ -10,7 +10,7 @@
 import { assertValid } from './validate.js';
 
 export const DB_NAME = 'abstinence-local';
-export const DB_VERSION = 3; // database version; independent of the export schema_version
+export const DB_VERSION = 4; // database version; independent of the export schema_version
 
 export const STORE = Object.freeze({
   PROFILE: 'profile',
@@ -22,6 +22,7 @@ export const STORE = Object.freeze({
   BAR_CONSUMPTION_LOG: 'bar_consumption_log',
   BODY_MOMENTS: 'body_moments',
   CARE_ACTIONS: 'care_actions',
+  CRAVING_EPISODES: 'craving_episodes',
   METADATA: 'metadata',
 });
 
@@ -41,6 +42,7 @@ const KIND_BY_STORE = Object.freeze({
   [STORE.BAR_CONSUMPTION_LOG]: 'bar_consumption',
   [STORE.BODY_MOMENTS]: 'body_moment',
   [STORE.CARE_ACTIONS]: 'care_action',
+  [STORE.CRAVING_EPISODES]: 'craving_episode',
 });
 
 // ---------------------------------------------------------------- helpers
@@ -92,7 +94,8 @@ function migrate(db, oldVersion) {
   if (oldVersion < 1) createSchemaV1(db);
   if (oldVersion < 2) createSchemaV2(db);
   if (oldVersion < 3) createSchemaV3(db);
-  // Future migrations: `if (oldVersion < 3) { ... }` — each one needs a test (MRD 6.3).
+  if (oldVersion < 4) createSchemaV4(db);
+  // Future migrations: `if (oldVersion < 5) { ... }` — each one needs a test (MRD 6.3).
 }
 
 // v2: hourly "pocit" log for the Tělo tab (export schema 1.3.0). Additive only: existing
@@ -106,6 +109,12 @@ function createSchemaV2(db) {
 function createSchemaV3(db) {
   const actions = db.createObjectStore(STORE.CARE_ACTIONS, { keyPath: 'id' });
   actions.createIndex('occurred_at', 'occurred_at', { unique: false });
+}
+
+// v4: recorded cravings (export schema 1.5.0). Additive only.
+function createSchemaV4(db) {
+  const episodes = db.createObjectStore(STORE.CRAVING_EPISODES, { keyPath: 'id' });
+  episodes.createIndex('started_at', 'started_at', { unique: false });
 }
 
 function createSchemaV1(db) {
@@ -234,7 +243,7 @@ export async function readSnapshot(db) {
   const tx = db.transaction(SNAPSHOT_STORES, 'readonly');
   const done = transactionDone(tx);
   const all = (name) => promisify(tx.objectStore(name).getAll());
-  const [profile, checkins, questionnaires, relapses, achievements, drinks, consumption, moments, careActions] =
+  const [profile, checkins, questionnaires, relapses, achievements, drinks, consumption, moments, careActions, cravings] =
     await Promise.all([
       promisify(tx.objectStore(STORE.PROFILE).get(PROFILE_KEY)),
       all(STORE.DAILY_CHECKINS),
@@ -245,6 +254,7 @@ export async function readSnapshot(db) {
       all(STORE.BAR_CONSUMPTION_LOG),
       all(STORE.BODY_MOMENTS),
       all(STORE.CARE_ACTIONS),
+      all(STORE.CRAVING_EPISODES),
     ]);
   await done;
   return {
@@ -256,6 +266,7 @@ export async function readSnapshot(db) {
       achievements_unlocked: achievements,
       body_moments: moments,
       care_actions: careActions,
+      craving_episodes: cravings,
     },
     bar: { drinks, consumption_log: consumption },
   };
@@ -278,6 +289,8 @@ export async function replaceSnapshot(db, snapshot) {
     [STORE.BODY_MOMENTS, snapshot.records.body_moments ?? []],
     // Absent in exports older than 1.4.0.
     [STORE.CARE_ACTIONS, snapshot.records.care_actions ?? []],
+    // Absent in exports older than 1.5.0.
+    [STORE.CRAVING_EPISODES, snapshot.records.craving_episodes ?? []],
   ];
 
   if (snapshot.profile !== null) assertValid('profile', snapshot.profile);

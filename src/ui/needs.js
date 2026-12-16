@@ -19,8 +19,15 @@ function countText(game) {
   return g.count(game.needs.filter((need) => need.state === 'done').length, NEEDS.length);
 }
 
-/** Card with one check box per need. `name` is the optional avatar name from the profile. */
-export function needsCard(game, { name = '', onToggle }) {
+function cravingCountText(game) {
+  return g.cravingCount(game.passedTotal ?? 0);
+}
+
+/**
+ * Card with one check box per need. `name` is the optional avatar name from the profile;
+ * `extra` is an optional node (the "Mám chuť" entry) shown above the permanent help link.
+ */
+export function needsCard(game, { name = '', onToggle, extra = null }) {
   const list = el('ul', { class: 'plain-list' });
   for (const need of game.needs) {
     const box = el('input', { type: 'checkbox', id: `need-${need.id}`, 'data-need': need.id, checked: need.state === 'done' });
@@ -37,6 +44,8 @@ export function needsCard(game, { name = '', onToggle }) {
     el('p', { class: 'muted', id: 'needs-count' }, countText(game)),
     el('p', { class: 'muted', id: 'needs-feeling' }, game.feeling.state === 'done' ? g.feelingDone : g.feelingOpen),
     el('p', { class: 'muted', id: 'needs-renewal' }, renewalText(game)),
+    el('p', { class: 'muted', id: 'needs-craving-count', hidden: (game.passedTotal ?? 0) === 0 }, cravingCountText(game)),
+    ...(extra ? [extra] : []),
     el('p', { class: 'needs-help' }, el('a', { class: 'button-link', id: 'needs-help', href: '#/dotaznik' }, g.help)),
     el('p', { class: 'muted' }, g.helpHint)
   );
@@ -56,4 +65,9 @@ export function syncNeedsCard(root, game) {
   set('#needs-count', countText(game));
   set('#needs-feeling', game.feeling.state === 'done' ? g.feelingDone : g.feelingOpen);
   set('#needs-renewal', renewalText(game));
+  const counter = root.querySelector('#needs-craving-count');
+  if (counter) {
+    counter.textContent = cravingCountText(game);
+    counter.hidden = (game.passedTotal ?? 0) === 0;
+  }
 }

@@ -7,9 +7,13 @@
 //  - the reward is deterministic and small: every done need (and a logged feeling) is +1 fuel,
 //    at most FUEL_MAX; fuel brightens the flame a little and only for the current window;
 //  - nothing here says anything about the person's body; it is a game about small real steps;
-//  - "I need help" is not a need and has no state: the UI shows it permanently.
+//  - "I need help" is not a need and has no state: the UI shows it permanently;
+//  - a craving that passed shares the SIXTH fuel slot with the logged feeling (either one fills it),
+//    so writing cravings down can never outweigh care and time; there are no craving streaks, no
+//    random rewards and nothing is ever taken away (DESIGN_craving.md, section 5).
 
 import { MS_PER_HOUR, checkMoment, elapsedSince, instantOf, toLocalRfc3339 } from './anchor.js';
+import { durationMs, elapsedMs, runningEpisode } from './craving.js';
 import { FUEL_MAX_STEPS, HOURLY_PHASE_HOURS, chapterAt, flameScale, hourlyState } from './body-hours.js';
 
 /** The five needs, in the order the UI shows them. Ids are stored in `care_actions[].need`. */
@@ -18,7 +22,7 @@ export const NEEDS = Object.freeze(['water', 'food', 'breath', 'rest', 'connecti
 /** In the hourly mode (first 48 h) every need renews after this many hours since the anchor. */
 export const NEED_WINDOW_HOURS = 6;
 
-/** Fuel = done needs + the logged feeling. Matches the six coals of the flame. */
+/** Fuel = done needs + the sixth slot (a logged feeling or a craving that passed). Matches the six coals of the flame. */
 export const FUEL_MAX = FUEL_MAX_STEPS;
 
 /** Which of the three poses the keeper takes after a need: sitting, refreshing or resting. */
@@ -86,12 +90,15 @@ function inWindow(ms, window, nowMs) {
  *  fuel      : done needs + the feeling, 0..FUEL_MAX.
  *  pose      : pose of the newest done need in the window, else 'sit'.
  *  scale     : flame scale in the hourly mode (flameScale of the hours and the fuel), else null.
+ *  craving   : { state: 'none'|'active', startedAtMs, elapsedMs, passedInWindow }; `passedInWindow` fills the sixth slot.
+ *  passedTotal / passedInRun : cravings that passed, all time / since the anchor (a counter, never a streak).
+ *  lastPassed: { endedAtMs, durationMs } of the newest live craving that passed, else null.
  */
-export function gameState({ anchorMs, nowMs, careActions = [], moments = [] }) {
+export function gameState({ anchorMs, nowMs, careActions = [], moments = [], cravings = [] }) {
   const base = hourlyState({ anchorMs: anchorMs ?? null, nowMs });
   const mode = base.mode;
   if (mode === 'none') {
-    return { mode, window: null, msToRenewal: 0, needs: [], feeling: { state: 'open', atMs: null }, fuel: 0, pose: 'sit', scale: null };
+    return { mode, window: null, msToRenewal: 0, needs: [], feeling: { state: 'open', atMs: null }, fuel: 0, pose: 'sit', scale: null, ...cravingPart({ anchorMs: null, nowMs, cravings, window: null }) };
   }
 
   const window = needWindow({ mode, anchorMs, nowMs });
@@ -113,7 +120,10 @@ export function gameState({ anchorMs, nowMs, careActions = [], moments = [] }) {
   }
   const feeling = { state: feelingAt === null ? 'open' : 'done', atMs: feelingAt };
 
-  const fuel = Math.min(FUEL_MAX, needs.filter((need) => need.state === 'done').length + (feeling.state === 'done' ? 1 : 0));
+  const craving = cravingPart({ anchorMs, nowMs, cravings, window });
+  // The sixth slot: a logged feeling OR a craving that passed in this window, never both.
+  const sixth = feeling.state === 'done' || craving.craving.passedInWindow;
+  const fuel = Math.min(FUEL_MAX, needs.filter((need) => need.state === 'done').length + (sixth ? 1 : 0));
 
   // Newest done need decides the pose; the same instant is settled by the order of NEEDS (later wins).
   const newest = needs.filter((need) => need.state === 'done').sort((a, b) => b.atMs - a.atMs || NEEDS.indexOf(b.id) - NEEDS.indexOf(a.id))[0];
@@ -129,5 +139,39 @@ export function gameState({ anchorMs, nowMs, careActions = [], moments = [] }) {
     pose,
     scale: mode === 'hours' ? flameScale(base.hours, fuel) : null,
     chapterId: mode === 'hours' ? chapterAt(base.hours).id : null,
+    ...craving,
+  };
+}
+
+/** Craving part of the game state (see gameState). `window` may be null (no anchor). */
+function cravingPart({ anchorMs, nowMs, cravings, window }) {
+  const running = runningEpisode(cravings);
+  const passed = cravings.filter((episode) => episode?.outcome === 'passed');
+
+  let passedTotal = 0;
+  let passedInRun = 0;
+  let passedInWindow = false;
+  let lastPassed = null;
+  for (const episode of passed) {
+    const startMs = instantOf(episode.started_at);
+    if (startMs === null || startMs > nowMs) continue;
+    passedTotal += 1;
+    if (anchorMs !== null && startMs >= anchorMs) passedInRun += 1;
+    // A live craving counts when it ended in the window, a remembered one when it started in it.
+    const endMs = episode.source === 'live' ? instantOf(episode.ended_at) : startMs;
+    if (window && endMs !== null && inWindow(endMs, window, nowMs)) passedInWindow = true;
+    const length = durationMs(episode);
+    const endedAtMs = instantOf(episode.ended_at);
+    if (length !== null && endedAtMs !== null && (lastPassed === null || endedAtMs > lastPassed.endedAtMs)) {
+      lastPassed = { endedAtMs, durationMs: length };
+    }
+  }
+  return {
+    craving: running
+      ? { state: 'active', startedAtMs: instantOf(running.started_at), elapsedMs: elapsedMs(running, nowMs), passedInWindow }
+      : { state: 'none', startedAtMs: null, elapsedMs: 0, passedInWindow },
+    passedTotal,
+    passedInRun,
+    lastPassed,
   };
 }

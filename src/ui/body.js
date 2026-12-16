@@ -2,14 +2,17 @@
 // Reads storage only through src/data/db.js; all rules live in src/domain/body.js.
 
 import { cs } from '../i18n/cs.js';
-import { STORE, deleteById, getAll, getProfile, putRecord, saveProfile } from '../data/db.js';
+import { STORE, getAll, getProfile, putRecord, saveProfile } from '../data/db.js';
 import { anchorOf } from '../domain/anchor.js';
 import { REFERENCES, avatarTierFor, bodyOverview, nextAvatarTier } from '../domain/body.js';
 import { buildMoment, currentMood, hourCells, hourlyState, sparkCount, splitDuration } from '../domain/body-hours.js';
-import { buildCareAction, gameState, needWindow } from '../domain/game.js';
+import { minutesOf, runningEpisode } from '../domain/craving.js';
+import { gameState, needWindow } from '../domain/game.js';
 import { localDate, summarize } from '../domain/streak.js';
 import { profileWithAbstinenceStart, relapseModeOf } from '../domain/today.js';
 import { syncQuietly } from './achievements-sync.js';
+import { toggleCareNeed } from './care.js';
+import { cravingCard, cravingEntry, loadCravings } from './craving.js';
 import { el, svg } from './dom.js';
 import { keeperGroup } from './keeper.js';
 import { needsCard, syncNeedsCard } from './needs.js';
@@ -26,6 +29,9 @@ const SPARK_SPOTS = [
 ];
 const FRAME_MS = { dim: 190, flicker: 110, rekindle: 140, days: 120 };
 const BURST_MS = 1350;
+// A craving that passed is mentioned on Tělo for a while; the spark burst plays once per craving.
+const CRAVING_NOTE_MS = 15 * 60_000;
+let lastBurstSeenMs = 0;
 
 // Hourly mode: the flame grows and flickers by chapter (see HOUR_CHAPTERS.phase).
 const HOUR_TIER = { embers: 'spark', storm: 'ember', night: 'ember', peak: 'ember', turn: 'flame' };
@@ -327,7 +333,7 @@ function stripCaption(hours) {
   return el('p', { class: 'muted strip-caption', id: 'hour-strip-caption', 'aria-hidden': 'true' }, h.stripCaption(Math.floor(Math.min(Math.max(hours, 0), 48)), 48));
 }
 
-function hourCard(state, avatar, game, name, onToggle) {
+function hourCard(state, avatar, game, name, onToggle, extra) {
   const chapter = state.chapter;
   const text = h.chapters[chapter.id];
   const left = formatLeft(state.msToNext);
@@ -358,7 +364,7 @@ function hourCard(state, avatar, game, name, onToggle) {
   sources.append(list);
   card.append(sources);
 
-  return [card, needsCard(game, { name, onToggle })];
+  return [card, needsCard(game, { name, onToggle, extra })];
 }
 
 export function renderBody(container, ctx) {
@@ -377,16 +383,18 @@ export function renderBody(container, ctx) {
   const body = el('div', { id: 'body-content' });
   container.append(body);
 
-  let rendered = { mode: null, chapter: null, anchorMs: null, windowStart: null, fuel: 0, mood: null, milestoneDays: 0, tierId: 'spark', name: '', careActions: [], moments: [] };
+  let rendered = { mode: null, chapter: null, anchorMs: null, windowStart: null, fuel: 0, mood: null, milestoneDays: 0, tierId: 'spark', name: '', careActions: [], moments: [], cravings: [] };
   let timer = null;
 
   /** The flame (with the keeper once there is an anchor) for `state`; `game` supplies fuel, scale and pose. */
   function drawAvatar(state, game, { burst = false } = {}) {
     const pose = game.mode === 'none' ? null : game.pose;
+    // While a craving lasts the flame flickers faster; it never shrinks and nothing is taken away.
+    const craving = game.craving.state === 'active';
     if (state.mode === 'hours') {
       return avatarSvg(HOUR_TIER[state.chapter.id], {
         mode: 'hours',
-        phase: state.chapter.phase,
+        phase: craving ? 'flicker' : state.chapter.phase,
         label: h.phases[state.chapter.phase],
         scale: game.scale,
         sparks: sparkCount(state.hours),
@@ -397,12 +405,12 @@ export function renderBody(container, ctx) {
         burst,
       });
     }
-    return avatarSvg(rendered.tierId, { days: state.mode === 'days' ? state.days : null, fuel: game.fuel, pose, burst });
+    return avatarSvg(rendered.tierId, { days: state.mode === 'days' ? state.days : null, fuel: game.fuel, pose, burst, phase: craving ? 'flicker' : null });
   }
 
   /** Re-reads the records the game depends on and updates the flame and the needs card in place. */
   async function refreshGame({ burst = false } = {}) {
-    const [careActions, moments] = await Promise.all([getAll(db, STORE.CARE_ACTIONS), getAll(db, STORE.BODY_MOMENTS)]);
+    const [careActions, moments, cravings] = await Promise.all([getAll(db, STORE.CARE_ACTIONS), getAll(db, STORE.BODY_MOMENTS), getAll(db, STORE.CRAVING_EPISODES)]);
     if (!body.isConnected || rendered.anchorMs === null) return;
     const nowMs = Date.now();
     const state = hourlyState({ anchorMs: rendered.anchorMs, nowMs });
@@ -410,25 +418,17 @@ export function renderBody(container, ctx) {
       await load();
       return;
     }
-    const game = gameState({ anchorMs: rendered.anchorMs, nowMs, careActions, moments });
-    rendered = { ...rendered, fuel: game.fuel, mood: currentMood(moments, rendered.anchorMs), careActions, moments };
+    const game = gameState({ anchorMs: rendered.anchorMs, nowMs, careActions, moments, cravings });
+    rendered = { ...rendered, fuel: game.fuel, mood: currentMood(moments, rendered.anchorMs), careActions, moments, cravings };
     body.querySelector('svg.avatar')?.replaceWith(drawAvatar(state, game, { burst }));
     syncNeedsCard(body.querySelector('#needs-card'), game);
   }
 
   /** Tick a need on (a new care action) or take the tick back (removes this window's actions of that need). */
   async function toggleNeed(need) {
-    if (rendered.anchorMs === null) return;
-    const nowMs = Date.now();
-    const [careActions, moments] = await Promise.all([getAll(db, STORE.CARE_ACTIONS), getAll(db, STORE.BODY_MOMENTS)]);
-    const entry = gameState({ anchorMs: rendered.anchorMs, nowMs, careActions, moments }).needs.find((item) => item.id === need);
-    if (!entry) return;
-    if (entry.state === 'done') {
-      for (const id of entry.actionIds) await deleteById(db, STORE.CARE_ACTIONS, id);
-    } else {
-      await putRecord(db, STORE.CARE_ACTIONS, buildCareAction({ need, atMs: nowMs, nowMs }, { newId }));
-    }
-    await refreshGame({ burst: entry.state === 'open' });
+    const toggled = await toggleCareNeed(db, { anchorMs: rendered.anchorMs, need, nowMs: Date.now() });
+    if (!toggled) return;
+    await refreshGame({ burst: toggled.wasOpen });
   }
   const onToggleNeed = (need) => toggleNeed(need).catch(() => load().catch(() => {}));
 
@@ -440,17 +440,18 @@ export function renderBody(container, ctx) {
 
   async function load(message = '') {
     await syncQuietly(db);
-    const [checkins, relapses, unlocked, profile, moments, careActions] = await Promise.all([
+    const nowMs = Date.now();
+    const [checkins, relapses, unlocked, profile, moments, careActions, cravings] = await Promise.all([
       getAll(db, STORE.DAILY_CHECKINS),
       getAll(db, STORE.RELAPSE_EVENTS),
       getAll(db, STORE.ACHIEVEMENTS_UNLOCKED),
       getProfile(db),
       getAll(db, STORE.BODY_MOMENTS),
       getAll(db, STORE.CARE_ACTIONS),
+      loadCravings(db, nowMs),
     ]);
     if (!body.isConnected) return;
 
-    const nowMs = Date.now();
     const anchor = anchorOf({ profile, relapses });
     const state = hourlyState({ anchorMs: anchor?.ms ?? null, nowMs });
     const summary = summarize({ checkins, relapses, relapseMode: relapseModeOf(profile), today: localDate(new Date(nowMs)) });
@@ -459,7 +460,12 @@ export function renderBody(container, ctx) {
     const tier = overview.avatar;
     const tierText = t.avatar.tiers[tier.id];
     const mood = anchor ? currentMood(moments, anchor.ms) : null;
-    const game = gameState({ anchorMs: anchor?.ms ?? null, nowMs, careActions, moments });
+    const game = gameState({ anchorMs: anchor?.ms ?? null, nowMs, careActions, moments, cravings });
+    const running = runningEpisode(cravings);
+    // A craving that just passed: one spark burst (once per craving) and a short note.
+    const justPassed = game.lastPassed && nowMs - game.lastPassed.endedAtMs < CRAVING_NOTE_MS ? game.lastPassed : null;
+    const burst = justPassed !== null && justPassed.endedAtMs > lastBurstSeenMs && game.fuel > 0;
+    if (justPassed !== null) lastBurstSeenMs = Math.max(lastBurstSeenMs, justPassed.endedAtMs);
     rendered = {
       milestoneDays: overview.milestoneDays,
       mode: state.mode,
@@ -472,13 +478,17 @@ export function renderBody(container, ctx) {
       name: profile?.avatar_name ?? '',
       careActions,
       moments,
+      cravings,
     };
 
     const parts = [];
+    const craving = cravingEntry({ db, episode: running, nowMs, headingLevel: 'h4' });
     if (message) parts.push(el('p', { id: 'body-message', role: 'status' }, message));
+    if (justPassed) parts.push(el('p', { id: 'craving-passed-note', class: 'notice-soft', role: 'status' }, t.game.cravingPassedNote(minutesOf(justPassed.durationMs))));
+    if (running) parts.push(el('p', { id: 'craving-active-note', class: 'muted' }, t.game.cravingActiveNote));
 
     if (state.mode === 'hours') {
-      parts.push(...hourCard(state, drawAvatar(state, game), game, rendered.name, onToggleNeed));
+      parts.push(...hourCard(state, drawAvatar(state, game, { burst }), game, rendered.name, onToggleNeed, craving));
       if (state.safetyStrip) parts.push(safetyStrip());
     } else {
       parts.push(
@@ -486,15 +496,15 @@ export function renderBody(container, ctx) {
           'section',
           { class: 'card avatar-card', id: 'avatar-card', 'aria-labelledby': 'avatar-h' },
           el('h3', { id: 'avatar-h' }, t.avatar.heading),
-          drawAvatar(state, game),
+          drawAvatar(state, game, { burst }),
           el('p', { class: 'big', id: 'avatar-name' }, tierText.name),
           el('p', {}, tierText.text),
           ...(state.mode === 'days' ? dailyPhaseNotes(overview.effectiveDays) : []),
           el('p', { class: 'muted' }, t.avatar.note)
         )
       );
-      if (state.mode === 'days') parts.push(needsCard(game, { name: rendered.name, onToggle: onToggleNeed }));
-      if (state.mode === 'none') parts.push(startForm({ nowMs, prefillMs: null, collapsed: false, onSave: saveStart }));
+      if (state.mode === 'days') parts.push(needsCard(game, { name: rendered.name, onToggle: onToggleNeed, extra: craving }));
+      if (state.mode === 'none') parts.push(cravingCard({ db, episode: running, nowMs }), startForm({ nowMs, prefillMs: null, collapsed: false, onSave: saveStart }));
       if (state.safetyStrip) parts.push(safetyStrip());
       const systems = el('div', { id: 'body-systems' }, el('h3', { class: 'body-heading' }, t.systemsHeading));
       systems.append(
@@ -538,7 +548,7 @@ export function renderBody(container, ctx) {
       load().catch(() => {});
       return;
     }
-    const game = gameState({ anchorMs: rendered.anchorMs, nowMs, careActions: rendered.careActions, moments: rendered.moments });
+    const game = gameState({ anchorMs: rendered.anchorMs, nowMs, careActions: rendered.careActions, moments: rendered.moments, cravings: rendered.cravings });
     syncNeedsCard(body.querySelector('#needs-card'), game);
     if (state.mode === 'days') {
       // A new whole day passed while the view is open: update the caption in place (no re-render, so an open form is kept).

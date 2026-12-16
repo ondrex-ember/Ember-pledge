@@ -1,4 +1,4 @@
-"""Hourly Tělo mode, slip with a time, moment log, Historie hours and the v1 -> v2 migration."""
+"""Hourly Tělo mode, slip with a time, moment log, Historie hours and the v1/v2/v3 -> v4 migrations."""
 import os
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LAUNCH = {'executable_path': os.environ['CHROME_PATH']} if os.environ.get('CHROME_PATH') else {}
@@ -38,10 +38,25 @@ LEGACY2 = """async()=>{
       tx.objectStore('body_moments').put({id:'m-old',occurred_at:'2026-12-01T10:00:00+01:00',mood:3});
       tx.objectStore('profile').put({avatar_name:'Dvojka'},'current');
       tx.oncomplete=()=>{db.close();res()};tx.onerror=()=>rej(tx.error)};r.onerror=()=>rej(r.error)})}"""
+LEGACY3 = """async()=>{
+  await new Promise((res,rej)=>{const r=indexedDB.open('abstinence-local',3);
+    r.onupgradeneeded=()=>{const db=r.result;db.createObjectStore('profile');
+      const c=db.createObjectStore('daily_checkins',{keyPath:'id'});c.createIndex('date','date',{unique:true});
+      db.createObjectStore('risk_day_questionnaires',{keyPath:'id'});db.createObjectStore('relapse_events',{keyPath:'id'});
+      db.createObjectStore('achievements_unlocked',{keyPath:'id'});db.createObjectStore('bar_drinks',{keyPath:'id'});
+      const b=db.createObjectStore('bar_consumption_log',{keyPath:'id'});b.createIndex('drink_id','drink_id',{unique:false});
+      db.createObjectStore('metadata',{keyPath:'key'});
+      const m=db.createObjectStore('body_moments',{keyPath:'id'});m.createIndex('occurred_at','occurred_at',{unique:false});
+      const a=db.createObjectStore('care_actions',{keyPath:'id'});a.createIndex('occurred_at','occurred_at',{unique:false});};
+    r.onsuccess=()=>{const db=r.result;const tx=db.transaction(['care_actions','profile'],'readwrite');
+      tx.objectStore('care_actions').put({id:'a-old',need:'water',occurred_at:'2026-12-01T10:00:00.000+01:00'});
+      tx.objectStore('profile').put({avatar_name:'Trojka'},'current');
+      tx.oncomplete=()=>{db.close();res()};tx.onerror=()=>rej(tx.error)};r.onerror=()=>rej(r.error)})}"""
 READ = """async()=>{const d=await import('/src/data/db.js');const db=await d.openDb();
   const out={version:db.version,stores:[...db.objectStoreNames].sort(),
     checkins:(await d.getAll(db,'daily_checkins')).length,profile:(await d.getProfile(db))?.avatar_name,
-    moments:(await d.getAll(db,'body_moments')).length,actions:(await d.getAll(db,'care_actions')).length,relapses:await d.getAll(db,'relapse_events')};db.close();return out}"""
+    moments:(await d.getAll(db,'body_moments')).length,actions:(await d.getAll(db,'care_actions')).length,
+    cravings:(await d.getAll(db,'craving_episodes')).length,relapses:await d.getAll(db,'relapse_events')};db.close();return out}"""
 async def set_start(page, hours_ago):
     await page.fill('#start-input', await page.evaluate(LOCAL, hours_ago))
     await page.click('#start-save')
@@ -56,8 +71,8 @@ async def main():
             await page.goto(URL + 'manifest.webmanifest'); await page.evaluate(LEGACY)
             await page.goto(URL + '#/telo'); await page.wait_for_selector('#body-content')
             info = await page.evaluate(READ)
-            check('migration v1 -> v3: version 3, body_moments and care_actions created', info['version'] == 3 and 'body_moments' in info['stores'] and 'care_actions' in info['stores'], info)
-            check('migration: v1 data intact', info['checkins'] == 1 and info['profile'] == 'Stará' and info['moments'] == 0 and info['actions'] == 0, info)
+            check('migration v1 -> v4: version 4, body_moments, care_actions and craving_episodes created', info['version'] == 4 and 'body_moments' in info['stores'] and 'care_actions' in info['stores'] and 'craving_episodes' in info['stores'], info)
+            check('migration: v1 data intact', info['checkins'] == 1 and info['profile'] == 'Stará' and info['moments'] == 0 and info['actions'] == 0 and info['cravings'] == 0, info)
             await ctx.close()
 
             # ---- migration v2 -> v3 keeps data
@@ -65,8 +80,17 @@ async def main():
             await page.goto(URL + 'manifest.webmanifest'); await page.evaluate(LEGACY2)
             await page.goto(URL + '#/telo'); await page.wait_for_selector('#body-content')
             info = await page.evaluate(READ)
-            check('migration v2 -> v3: version 3, care_actions created', info['version'] == 3 and 'care_actions' in info['stores'], info)
-            check('migration v2 -> v3: moments and profile intact', info['moments'] == 1 and info['profile'] == 'Dvojka' and info['actions'] == 0, info)
+            check('migration v2 -> v4: version 4, care_actions and craving_episodes created', info['version'] == 4 and 'care_actions' in info['stores'] and 'craving_episodes' in info['stores'], info)
+            check('migration v2 -> v4: moments and profile intact', info['moments'] == 1 and info['profile'] == 'Dvojka' and info['actions'] == 0 and info['cravings'] == 0, info)
+            await ctx.close()
+
+            # ---- migration v3 -> v4 keeps data
+            ctx = await b.new_context(); page = await ctx.new_page()
+            await page.goto(URL + 'manifest.webmanifest'); await page.evaluate(LEGACY3)
+            await page.goto(URL + '#/telo'); await page.wait_for_selector('#body-content')
+            info = await page.evaluate(READ)
+            check('migration v3 -> v4: version 4, craving_episodes created', info['version'] == 4 and 'craving_episodes' in info['stores'], info)
+            check('migration v3 -> v4: care actions and profile intact', info['actions'] == 1 and info['profile'] == 'Trojka' and info['cravings'] == 0, info)
             await ctx.close()
 
             # ---- hourly flows (strict CSP, no bypass)
