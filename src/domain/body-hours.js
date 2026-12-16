@@ -70,14 +70,15 @@ export function sparkCount(hours) {
 
 /**
  * The 48 hour cells: 'done' for every whole hour passed, one 'current' (the hour being lived),
- * the rest 'todo'. After 48 h every cell is 'done'.
+ * the rest 'todo'. After 48 h every cell is 'done'. `chapterStart` is true on the first cell of
+ * every chapter except the first, so the strip can show where one chapter ends.
  */
 export function hourCells(hours) {
   const whole = Math.floor(clampHours(hours));
+  const starts = new Set(HOUR_CHAPTERS.map((chapter) => chapter.from).filter((from) => from > 0));
   return Array.from({ length: HOURLY_PHASE_HOURS }, (_, index) => {
-    if (index < whole) return { index, state: 'done' };
-    if (index === whole) return { index, state: 'current' };
-    return { index, state: 'todo' };
+    const state = index < whole ? 'done' : index === whole ? 'current' : 'todo';
+    return { index, state, chapterStart: starts.has(index) };
   });
 }
 

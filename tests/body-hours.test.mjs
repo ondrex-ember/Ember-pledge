@@ -168,6 +168,12 @@ test('hourCells: 48 cells, whole hours done, one current, the rest todo', () => 
   assert.equal(hourCells(NaN)[0].state, 'current');
 });
 
+test('hourCells: chapterStart marks the first cell of every chapter but the first', () => {
+  const starts = hourCells(10).filter((c) => c.chapterStart).map((c) => c.index);
+  assert.deepEqual(starts, [6, 12, 24, 36]);
+  assert.deepEqual(starts, HOUR_CHAPTERS.slice(1).map((c) => c.from));
+});
+
 test('currentMood: newest mood of the current run, older runs and bad data ignored', () => {
   const anchor = Date.parse('2026-12-08T22:00:00+01:00');
   const at = (hours) => new Date(anchor + hours * H).toISOString();

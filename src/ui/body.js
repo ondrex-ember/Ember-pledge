@@ -297,6 +297,8 @@ function momentForm({ nowMs, onSave }) {
 const STRIP_CELL = 10;
 const STRIP_HEIGHT = 18;
 const STRIP_GAP = 2;
+/** Extra space before the first cell of each chapter (6, 12, 24 and 36 h). */
+const STRIP_CHAPTER_GAP = 5;
 
 /** Daily phase: says that the hourly journey is over and what the next day-based upgrade is. */
 function dailyPhaseNotes(effectiveDays) {
@@ -307,16 +309,24 @@ function dailyPhaseNotes(effectiveDays) {
   ];
 }
 
-/** 48 cells, one per hour: done, the current one, and the hours still ahead. */
+/** 48 cells, one per hour: done, the current one, and the hours still ahead; wider gaps mark chapters. */
 function hourStrip(hours) {
   const cells = hourCells(hours);
   const done = cells.filter((cell) => cell.state === 'done').length;
-  const width = cells.length * (STRIP_CELL + STRIP_GAP) - STRIP_GAP;
+  const chapters = cells.filter((cell) => cell.chapterStart).length;
+  const width = cells.length * (STRIP_CELL + STRIP_GAP) - STRIP_GAP + chapters * STRIP_CHAPTER_GAP;
   const root = svg('svg', { class: 'hour-strip', id: 'hour-strip', viewBox: `0 0 ${width} ${STRIP_HEIGHT}`, role: 'img', 'aria-label': h.stripLabel(done, cells.length), 'data-done': done });
+  let shift = 0;
   for (const cell of cells) {
-    root.append(svg('rect', { class: `hs-${cell.state}`, x: cell.index * (STRIP_CELL + STRIP_GAP), y: 0, width: STRIP_CELL, height: STRIP_HEIGHT, rx: 2 }));
+    if (cell.chapterStart) shift += STRIP_CHAPTER_GAP;
+    root.append(svg('rect', { class: `hs-${cell.state}${cell.chapterStart ? ' hs-chapter' : ''}`, x: cell.index * (STRIP_CELL + STRIP_GAP) + shift, y: 0, width: STRIP_CELL, height: STRIP_HEIGHT, rx: 2 }));
   }
   return root;
+}
+
+/** Visible "37 / 48 h" under the strip; the strip itself carries the screen-reader text. */
+function stripCaption(hours) {
+  return el('p', { class: 'muted strip-caption', id: 'hour-strip-caption', 'aria-hidden': 'true' }, h.stripCaption(Math.floor(Math.min(Math.max(hours, 0), 48)), 48));
 }
 
 function hourCard(state, anchorMs, stored, mood, onToggle) {
@@ -329,7 +339,6 @@ function hourCard(state, anchorMs, stored, mood, onToggle) {
   const minutes = Math.floor((state.hours - whole) * 60);
 
   const doneMissions = missionsDone(stored, anchorMs);
-  const progress = el('progress', { id: 'hours-progress', max: '48', value: state.hours.toFixed(2), 'aria-label': h.progressLabel });
   const card = el(
     'section',
     { class: 'card avatar-card', id: 'hours-card', 'data-chapter': chapter.id, 'data-phase': chapter.phase, 'aria-labelledby': 'hours-h' },
@@ -340,8 +349,8 @@ function hourCard(state, anchorMs, stored, mood, onToggle) {
     el('p', { id: 'hours-lead' }, text.lead),
     el('p', { class: 'muted', id: 'hours-scene' }, `${h.sceneLabel}: ${text.scene}`),
     el('p', { id: 'hours-elapsed' }, h.elapsed(whole, minutes)),
-    progress,
     hourStrip(state.hours),
+    stripCaption(state.hours),
     el('p', { class: 'muted', id: 'hours-next' }, nextText),
     el('p', { class: 'body-text', id: 'hours-text' }, text.text),
     el('p', { class: 'muted' }, h.flameNote)
@@ -516,10 +525,10 @@ export function renderBody(container, ctx) {
     const whole = Math.floor(state.hours);
     const elapsedEl = body.querySelector('#hours-elapsed');
     if (elapsedEl) elapsedEl.textContent = h.elapsed(whole, Math.floor((state.hours - whole) * 60));
-    body.querySelector('#hours-progress')?.setAttribute('value', state.hours.toFixed(2));
     const strip = body.querySelector('#hour-strip');
     if (strip && Number(strip.getAttribute('data-done')) !== hourCells(state.hours).filter((cell) => cell.state === 'done').length) {
       strip.replaceWith(hourStrip(state.hours));
+      body.querySelector('#hour-strip-caption')?.replaceWith(stripCaption(state.hours));
       const flame = body.querySelector('#hours-card svg.avatar');
       flame?.replaceWith(
         avatarSvg(HOUR_TIER[state.chapter.id], {

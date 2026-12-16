@@ -203,7 +203,6 @@ button { max-width: 100%; white-space: normal; }
 .body-system, .body-system p, .body-system a, #body-disclaimer, #body-disclaimer p, .avatar-card p { overflow-wrap: anywhere; }
 
 /* "Tělo" hourly mode (first 48 h) and the slip form. Presentation only, no inline styles. */
-#hours-progress { width: 100%; height: .9rem; accent-color: #e8590c; }
 #hours-card p, #hours-safety p, #hours-missions li, #moment-card label, #slip-card label { overflow-wrap: anywhere; }
 /* Painted flame (assets/*.png). The frames are swapped by JS (viewBox of .flame-sprite); the rules below
    only add glow, smoke, spark and burst motion. Never animate an element that carries a `transform`
@@ -258,6 +257,7 @@ button { max-width: 100%; white-space: normal; }
 .hs-done { fill: #e8590c; }
 .hs-current { fill: #ffd43b; stroke: #e8590c; stroke-width: 1.5; animation: hour-pulse 2s ease-in-out infinite; }
 .hs-todo { fill: #e6e1da; }
+.strip-caption { margin: 0 0 .5rem; text-align: right; font-variant-numeric: tabular-nums; }
 @keyframes hour-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .hs-current { animation: none; } }
 .avatar-days { font-size: 24px; font-weight: 600; fill: var(--fg); }

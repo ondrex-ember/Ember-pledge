@@ -58,7 +58,11 @@ async def main():
             check('8 h -> chapter Bouře (2/5)', await text(page, '#hours-chapter') == 'Bouře' and 'Kapitola 2 z 5' in await text(page, '#hours-chapter-no'))
             check('elapsed shows 8 h', 'Od poslední sklenice: 8 h' in await text(page, '#hours-elapsed'), await text(page, '#hours-elapsed'))
             check('countdown to next chapter', 'Dlouhá noc' in await text(page, '#hours-next'), await text(page, '#hours-next'))
-            check('progress element in 48 h scale', await page.get_attribute('#hours-progress', 'max') == '48')
+            check('no separate progress bar, one strip only', await page.locator('#hours-progress, progress').count() == 0 and await page.locator('#hour-strip').count() == 1)
+            check('strip caption shows 8 / 48 h', (await page.text_content('#hour-strip-caption')).strip() == '8 / 48 h', await page.text_content('#hour-strip-caption'))
+            xs = await page.evaluate("[...document.querySelectorAll('#hour-strip rect')].map(r=>+r.getAttribute('x'))")
+            gaps = [round(xs[i+1]-xs[i], 1) for i in range(47)]
+            check('wider gap before chapters at 6, 12, 24 and 36 h', [i+1 for i,g in enumerate(gaps) if g > 12.5] == [6, 12, 24, 36], gaps)
             check('flame flickers in the storm', await page.get_attribute('svg.avatar', 'data-phase') == 'flicker')
             check('no body systems in hourly mode', await page.locator('.body-system').count() == 0)
             safety = await text(page, '#hours-safety')
