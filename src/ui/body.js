@@ -10,47 +10,139 @@ import { localDate, summarize } from '../domain/streak.js';
 import { profileWithAbstinenceStart, relapseModeOf } from '../domain/today.js';
 import { syncQuietly } from './achievements-sync.js';
 import { el, svg } from './dom.js';
+import { ATLAS, BRAZIER_RECTS, EFFECT, EFFECT_RECTS, FLAME_FRAMES, GLOW_ART, SMOKE_ART, flameLayout, frameAt, hourSpriteScale } from '../domain/flame-art.js';
 
 const t = cs.body;
 
-// Flame outline in a 120 x 140 box, base centred at (60, 126). Tiers only change the
-// scale, the number of halo rings and the number of sparks.
-const OUTER = 'M60 8 C70 30 92 48 92 82 C92 108 78 126 60 126 C42 126 28 108 28 82 C28 62 40 52 46 36 C50 46 54 50 58 50 C58 34 56 22 60 8 Z';
-const INNER = 'M60 52 C66 66 78 76 78 94 C78 108 70 118 60 118 C50 118 42 108 42 94 C42 82 50 76 54 66 C56 72 58 74 60 74 C60 66 58 58 60 52 Z';
-const SCALE = { spark: 0.3, ember: 0.45, flame: 0.62, steady: 0.78, bright: 0.92, beacon: 1 };
-const RINGS = { spark: 0, ember: 0, flame: 0, steady: 1, bright: 2, beacon: 3 };
+// Painted "Living Flame" (assets/*.png). The geometry lives in src/domain/flame-art.js; the tier,
+// phase, scale, sparks and mood come from the domain layer, this file only draws them.
 const SPARKS = { spark: 0, ember: 1, flame: 2, steady: 3, bright: 4, beacon: 6 };
+// Spark offsets: [share of the brazier width from the centre, share of the flame height above its foot].
 const SPARK_SPOTS = [
-  [22, 40], [98, 34], [14, 78], [106, 74], [30, 18], [90, 14],
+  [-0.42, 0.55], [0.45, 0.7], [-0.62, 0.25], [0.62, 0.35], [-0.2, 0.95], [0.25, 1.0],
 ];
+const FRAME_MS = { dim: 190, flicker: 110, rekindle: 140, days: 120 };
+const BURST_MS = 1350;
 
 // Hourly mode: the flame grows and flickers by chapter (see HOUR_CHAPTERS.phase).
 const HOUR_TIER = { embers: 'spark', storm: 'ember', night: 'ember', peak: 'ember', turn: 'flame' };
 
+let gradientCounter = 0;
+// Set when the person just ticked a mission on; the next hourly render plays the burst once (never on load).
+let burstPending = false;
+function takeBurst() {
+  const value = burstPending;
+  burstPending = false;
+  return value;
+}
+
+/** A crop of an atlas, drawn at (x, y) with size (w, h): a nested <svg> whose viewBox is the cell. */
+function sprite(atlas, rect, x, y, w, h, attributes = {}) {
+  const [rx, ry, rw, rh] = rect;
+  return svg(
+    'svg',
+    { x: x.toFixed(2), y: y.toFixed(2), width: w.toFixed(2), height: h.toFixed(2), viewBox: `${rx} ${ry} ${rw} ${rh}`, ...attributes },
+    svg('image', { href: atlas.href, x: 0, y: 0, width: atlas.width, height: atlas.height })
+  );
+}
+
+function reducedMotion() {
+  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/** Plays the 8 flame frames on one avatar; stops by itself when the avatar leaves the page. */
+function startFlameLoop(root, intervalMs) {
+  const view = root.querySelector('.flame-sprite');
+  if (!view || reducedMotion()) return;
+  let step = 0;
+  const timer = setInterval(() => {
+    if (!root.isConnected) {
+      // Not yet attached on the first ticks is fine; give up only after it has been attached once.
+      if (root.dataset.attached === '1') clearInterval(timer);
+      return;
+    }
+    root.dataset.attached = '1';
+    if (document.hidden) return;
+    step += 1;
+    view.setAttribute('viewBox', frameAt(step).join(' '));
+  }, intervalMs);
+}
+
 /**
- * `scale`, `sparks` and `mood` override the tier defaults in the hourly view (continuous growth,
- * one spark per 8 h, light colour by the newest logged mood). Presentation only.
- * `days` (whole days since the anchor) adds a caption under the flame; the flame itself may be
- * smaller in daily mode than at the end of the hourly mode, so the count is the constant part.
+ * `mode` 'hours' (first 48 h: `scale` from flameScale, `sparks` = one per 8 h, `mood` = light colour of the
+ * newest logged mood) or 'days' (tier defaults). `fuel` lights that many of the six mission coals, `burst`
+ * plays the short spark burst on the newest one (only right after the person ticked a mission).
+ * `days` adds a caption under the flame (the constant part when the flame is smaller in daily mode).
  */
-export function avatarSvg(tierId, { phase = null, label = null, scale: scaleOverride = null, sparks = null, mood = null, days = null } = {}) {
-  const scale = scaleOverride ?? SCALE[tierId];
+export function avatarSvg(tierId, { mode = 'days', phase = null, label = null, scale: scaleOverride = null, sparks = null, mood = null, days = null, fuel = 0, burst = false } = {}) {
+  const hourly = mode === 'hours';
+  const layout = flameLayout(tierId, { mode: hourly ? 'hours' : 'days', spriteScale: hourly && scaleOverride !== null ? hourSpriteScale(scaleOverride) : null });
+  const { view, brazier, flame, coals, glow } = layout;
   const sparkTotal = sparks ?? SPARKS[tierId];
-  const about = `translate(60 126) scale(${scale}) translate(-60 -126)`;
   const base = label ?? t.avatar.alt(t.avatar.tiers[tierId].name);
   const text = days === null ? base : `${base}. ${t.avatar.daysLabel(days)}`;
-  const root = svg('svg', { class: 'avatar', viewBox: days === null ? '0 0 120 140' : '0 0 120 158', role: 'img', 'aria-label': text, 'data-tier': tierId, 'data-phase': phase, 'data-mood': mood, 'data-days': days });
-  if (mood !== null) root.append(svg('circle', { class: 'avatar-glow', cx: 60, cy: 90, r: 40 }));
-  for (let ring = RINGS[tierId]; ring >= 1; ring -= 1) {
-    root.append(svg('circle', { class: `avatar-ring ring-${ring}`, cx: 60, cy: 86, r: 40 + ring * 9 }));
+  const height = days === null ? view.ground + 18 : view.height;
+  const root = svg('svg', { class: 'avatar', viewBox: `0 0 ${view.width} ${height}`, role: 'img', 'aria-label': text, 'data-tier': tierId, 'data-phase': phase, 'data-mood': mood, 'data-days': days, 'data-mode': hourly ? 'hours' : 'days' });
+
+  gradientCounter += 1;
+  const gradientId = `coal-glow-${gradientCounter}`;
+  root.append(
+    svg('defs', {}, svg('radialGradient', { id: gradientId },
+      svg('stop', { offset: 0, 'stop-color': '#fff3bf' }),
+      svg('stop', { offset: 0.4, 'stop-color': '#ffa94d', 'stop-opacity': 0.9 }),
+      svg('stop', { offset: 1, 'stop-color': '#e8590c', 'stop-opacity': 0 })))
+  );
+
+  if (mood !== null) root.append(svg('circle', { class: 'avatar-glow', cx: glow.cx, cy: glow.cy - 40, r: Math.round(view.width * 0.3) }));
+
+  // Warm glow under the flame, smoke above the small tiers and while the flame is still dim.
+  const glowSize = 512 * glow.scale;
+  root.append(sprite(ATLAS.effects, EFFECT_RECTS[EFFECT.glow], glow.cx - GLOW_ART.cx * glow.scale, glow.cy - GLOW_ART.cy * glow.scale, glowSize, glowSize, { class: 'art-glow' }));
+  if (layout.index <= 1 || phase === 'dim') {
+    EFFECT.smoke.forEach((cell, i) => {
+      const art = SMOKE_ART[i];
+      const s = (layout.k * 0.45) * (layout.index === 0 ? 1 : 0.85);
+      const x = glow.cx + (i === 0 ? -14 : 12) * layout.k - art.cx * s;
+      root.append(svg('g', {}, svg('g', { class: `art-smoke art-smoke-${i + 1}` }, sprite(ATLAS.effects, EFFECT_RECTS[cell], x, layout.tipY - art.bottom * s, 512 * s, 512 * s))));
+    });
   }
-  root.append(svg('ellipse', { class: 'avatar-bed', cx: 60, cy: 128, rx: 30, ry: 7 }));
-  root.append(svg('path', { class: 'avatar-flame-outer', d: OUTER, transform: about }));
-  root.append(svg('path', { class: 'avatar-flame-inner', d: INNER, transform: about }));
-  for (const [x, y] of SPARK_SPOTS.slice(0, sparkTotal)) {
-    root.append(svg('circle', { class: 'avatar-spark', cx: x, cy: y, r: 2.5 }));
+
+  const [bx, by, bw, bh] = BRAZIER_RECTS[layout.index];
+  root.append(sprite(ATLAS.brazier, [bx, by, bw, bh], brazier.x, brazier.y, brazier.w, brazier.h, { class: 'art-brazier' }));
+  root.append(svg('ellipse', { class: 'avatar-bed', cx: view.width / 2, cy: view.ground + 2, rx: brazier.w * 0.5, ry: 4 }));
+
+  if (flame) {
+    root.append(sprite(ATLAS.flame, FLAME_FRAMES[0], flame.x, flame.y, flame.w, flame.h, { class: 'flame-sprite', 'data-scale': flame.scale }));
   }
-  if (days !== null) root.append(svg('text', { class: 'avatar-days', x: 60, y: 152, 'text-anchor': 'middle' }, t.avatar.daysLabel(days)));
+
+  // Mission coals: lit ones glow, the rest stay as quiet dots. Each lit coal is one done mission.
+  const lit = Math.min(Math.max(fuel, 0), coals.length);
+  coals.forEach((coal, i) => {
+    if (i < lit) {
+      root.append(svg('circle', { class: 'coal coal-lit', cx: coal.x.toFixed(1), cy: coal.y.toFixed(1), r: (layout.coalRadius * 2.4).toFixed(1), fill: `url(#${gradientId})` }));
+    } else {
+      root.append(svg('circle', { class: 'coal coal-off', cx: coal.x.toFixed(1), cy: coal.y.toFixed(1), r: (layout.coalRadius * 0.55).toFixed(1) }));
+    }
+  });
+  if (burst && lit > 0) {
+    const coal = coals[lit - 1];
+    EFFECT.spark.forEach((cell, i) => {
+      const s = layout.k * 0.28;
+      root.append(svg('g', { transform: `translate(${(coal.x - 256 * s).toFixed(1)} ${(coal.y - 256 * s).toFixed(1)})` }, svg('g', { class: `coal-burst coal-burst-${i + 1}` }, sprite(ATLAS.effects, EFFECT_RECTS[cell], 0, 0, 512 * s, 512 * s))));
+    });
+  }
+
+  // Time sparks: exactly `sparkTotal`, procedural. The wrapper carries the position, only the inner group animates.
+  const footHeight = Math.max(layout.baseY - layout.tipY, 40 * layout.k);
+  for (const [dx, up] of SPARK_SPOTS.slice(0, sparkTotal)) {
+    const x = (glow.cx + dx * brazier.w * 0.8).toFixed(1);
+    const y = (layout.baseY - up * footHeight).toFixed(1);
+    const index = SPARK_SPOTS.findIndex((spot) => spot[0] === dx && spot[1] === up) + 1;
+    root.append(svg('g', { transform: `translate(${x} ${y})` }, svg('g', { class: `spark-fx spark-fx-${index}` }, svg('circle', { class: 'avatar-spark', cx: 0, cy: 0, r: 4 }))));
+  }
+  if (days !== null) root.append(svg('text', { class: 'avatar-days', x: view.width / 2, y: view.caption, 'text-anchor': 'middle' }, t.avatar.daysLabel(days)));
+
+  startFlameLoop(root, FRAME_MS[phase ?? 'days'] ?? FRAME_MS.days);
   return root;
 }
 
@@ -231,7 +323,7 @@ function hourCard(state, anchorMs, stored, mood, onToggle) {
     'section',
     { class: 'card avatar-card', id: 'hours-card', 'data-chapter': chapter.id, 'data-phase': chapter.phase, 'aria-labelledby': 'hours-h' },
     el('h3', { id: 'hours-h' }, h.heading),
-    avatarSvg(tier, { phase: chapter.phase, label: h.phases[chapter.phase], scale: flameScale(state.hours, doneMissions.size), sparks: sparkCount(state.hours), mood, days: state.days }),
+    avatarSvg(tier, { mode: 'hours', phase: chapter.phase, label: h.phases[chapter.phase], scale: flameScale(state.hours, doneMissions.size), sparks: sparkCount(state.hours), mood, days: state.days, fuel: doneMissions.size, burst: takeBurst() }),
     el('p', { class: 'muted', id: 'hours-chapter-no' }, h.chapterOf(state.index + 1, state.total)),
     el('p', { class: 'big', id: 'hours-chapter' }, text.name),
     el('p', { id: 'hours-lead' }, text.lead),
@@ -322,7 +414,9 @@ export function renderBody(container, ctx) {
 
     if (state.mode === 'hours') {
       parts.push(...hourCard(state, anchor.ms, stored, mood, async (key) => {
-        await setMeta(db, MISSIONS_KEY, toggleMission(stored, anchor.ms, key));
+        const next = toggleMission(stored, anchor.ms, key);
+        burstPending = missionsDone(next, anchor.ms).size > missionsDone(stored, anchor.ms).size;
+        await setMeta(db, MISSIONS_KEY, next);
         await load();
       }));
       if (state.safetyStrip) parts.push(safetyStrip());
@@ -408,6 +502,8 @@ export function renderBody(container, ctx) {
       const flame = body.querySelector('#hours-card svg.avatar');
       flame?.replaceWith(
         avatarSvg(HOUR_TIER[state.chapter.id], {
+          mode: 'hours',
+          fuel: rendered.fuel,
           phase: state.chapter.phase,
           label: h.phases[state.chapter.phase],
           scale: flameScale(state.hours, rendered.fuel),

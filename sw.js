@@ -30,6 +30,7 @@ const PRECACHE_URLS = [
   './src/domain/anchor.js',
   './src/domain/body.js',
   './src/domain/body-hours.js',
+  './src/domain/flame-art.js',
   './src/domain/hour-history.js',
   './src/domain/history.js',
   './src/domain/profile.js',
@@ -64,6 +65,9 @@ const PRECACHE_URLS = [
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './assets/icons/icon-maskable-512.png',
+  './assets/brazier-atlas.png',
+  './assets/flame-atlas.png',
+  './assets/effects-atlas.png',
 ];
 
 const PRECACHE_ABSOLUTE = new Set(

@@ -196,11 +196,6 @@ button { max-width: 100%; white-space: normal; }
 .avatar-card { text-align: center; }
 .avatar { display: block; width: 9rem; max-width: 60%; height: auto; margin: .25rem auto .5rem; }
 .avatar-bed { fill: #6b3b1f; opacity: .55; }
-.avatar-flame-outer { fill: #e8590c; }
-.avatar-flame-inner { fill: #ffd43b; }
-.avatar-ring { fill: none; stroke: #f59f00; stroke-width: 1.5; opacity: .35; }
-.avatar-ring.ring-2 { opacity: .25; }
-.avatar-ring.ring-3 { opacity: .18; }
 .avatar-spark { fill: #ffa94d; }
 .body-heading { margin: 1rem 0 .25rem; font-size: 1.15rem; }
 .body-system .body-text { margin: .25rem 0; }
@@ -210,22 +205,49 @@ button { max-width: 100%; white-space: normal; }
 /* "Tělo" hourly mode (first 48 h) and the slip form. Presentation only, no inline styles. */
 #hours-progress { width: 100%; height: .9rem; accent-color: #e8590c; }
 #hours-card p, #hours-safety p, #hours-missions li, #moment-card label, #slip-card label { overflow-wrap: anywhere; }
-.avatar[data-phase="dim"] .avatar-flame-outer { fill: #b5532a; opacity: .75; }
-.avatar[data-phase="dim"] .avatar-flame-inner { fill: #e9a05a; opacity: .7; }
-/* The flicker only changes opacity. Do NOT add transform-box / transform-origin here: they re-base the
-   SVG `transform` attribute that scales the flame and push it out of the viewBox. */
-.avatar[data-phase="flicker"] .avatar-flame-outer,
-.avatar[data-phase="flicker"] .avatar-flame-inner { animation: flame-flicker 1.4s ease-in-out infinite; }
-.avatar[data-phase="rekindle"] .avatar-flame-outer,
-.avatar[data-phase="rekindle"] .avatar-flame-inner { animation: flame-flicker 2.8s ease-in-out infinite; }
-@keyframes flame-flicker {
-  0%, 100% { opacity: 1; }
-  35% { opacity: .78; }
-  60% { opacity: .95; }
+/* Painted flame (assets/*.png). The frames are swapped by JS (viewBox of .flame-sprite); the rules below
+   only add glow, smoke, spark and burst motion. Never animate an element that carries a `transform`
+   attribute with CSS transforms: the position lives on the wrapper <g>, the motion on the inner <g>. */
+.avatar { width: 12rem; max-width: 75%; }
+.avatar[data-phase="dim"] .flame-sprite { opacity: .8; }
+.art-glow { opacity: .85; }
+.avatar[data-phase="dim"] .art-glow { opacity: .55; }
+.avatar[data-phase="flicker"] .art-glow { animation: glow-breathe 2.2s ease-in-out infinite; }
+.avatar[data-phase="rekindle"] .art-glow { animation: glow-breathe 3.2s ease-in-out infinite; }
+@keyframes glow-breathe { 0%, 100% { opacity: .85; } 50% { opacity: .6; } }
+.art-smoke { opacity: 0; animation: smoke-drift 6s ease-in-out infinite; }
+.art-smoke-2 { animation-delay: 3s; }
+@keyframes smoke-drift {
+  0% { opacity: 0; transform: translateY(6px); }
+  35% { opacity: .5; }
+  100% { opacity: 0; transform: translateY(-16px); }
+}
+.coal-off { fill: #6b3b1f; opacity: .35; }
+.coal-lit { opacity: .95; animation: coal-pulse 2.6s ease-in-out infinite; }
+@keyframes coal-pulse { 0%, 100% { opacity: .95; } 50% { opacity: .7; } }
+.spark-fx { animation: spark-rise 2.8s ease-out infinite; }
+.spark-fx-2 { animation-delay: .5s; }
+.spark-fx-3 { animation-delay: 1s; }
+.spark-fx-4 { animation-delay: 1.4s; }
+.spark-fx-5 { animation-delay: 1.9s; }
+.spark-fx-6 { animation-delay: 2.3s; }
+@keyframes spark-rise {
+  0% { opacity: 0; transform: translateY(8px); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-22px); }
+}
+.coal-burst { opacity: 0; animation: coal-burst 1.35s ease-out 1 forwards; }
+.coal-burst-2 { animation-delay: .08s; }
+.coal-burst-3 { animation-delay: .16s; }
+@keyframes coal-burst {
+  0% { opacity: 0; transform: translateY(6px); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-34px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .avatar[data-phase] .avatar-flame-outer,
-  .avatar[data-phase] .avatar-flame-inner { animation: none; }
+  .art-glow, .art-smoke, .coal-lit, .spark-fx { animation: none; }
+  .art-smoke { opacity: .25; }
+  .coal-burst { display: none; }
 }
 #hours-safety a { font-weight: 600; }
 .moment-row { display: block; margin-bottom: .5rem; }
@@ -238,7 +260,8 @@ button { max-width: 100%; white-space: normal; }
 .hs-todo { fill: #e6e1da; }
 @keyframes hour-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .hs-current { animation: none; } }
-.avatar-days { font-size: 11px; font-weight: 600; fill: var(--fg); }
+.avatar-days { font-size: 24px; font-weight: 600; fill: var(--fg); }
+.avatar[data-mode="days"] .avatar-days { font-size: 22px; }
 .avatar-glow { fill: #ffd43b; opacity: .22; }
 .avatar[data-mood="1"] .avatar-glow, .avatar[data-mood="2"] .avatar-glow { fill: #9db4c0; }
 .avatar[data-mood="4"] .avatar-glow, .avatar[data-mood="5"] .avatar-glow { fill: #ffa94d; opacity: .3; }
