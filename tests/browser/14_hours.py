@@ -64,10 +64,22 @@ async def main():
             safety = await text(page, '#hours-safety')
             check('safety strip with 155/112 and questionnaire link', '155' in safety and '112' in safety and await page.get_attribute('#hours-risk-link', 'href') == '#/dotaznik', safety)
             check('disclaimer still visible', await page.locator('#body-disclaimer').count() == 1)
+            # pixel-level guard: the flame must sit inside its SVG box in every phase (regression: CSS transform-box pushed it out)
+            BOX = "()=>{const s=document.querySelector('svg.avatar');const f=s.querySelector('.avatar-flame-outer').getBoundingClientRect();const r=s.getBoundingClientRect();return {inside:f.left>=r.left-1&&f.right<=r.right+1&&f.top>=r.top-1&&f.bottom<=r.bottom+1,h:f.height,w:f.width}}"
+            box = await page.evaluate(BOX)
+            check('flame inside its SVG box (flicker phase)', box['inside'] and box['h'] > 10, box)
+            check('hour strip: 48 cells, 8 done at 8 h, one current', await page.locator('#hour-strip rect').count() == 48 and await page.locator('#hour-strip .hs-done').count() == 8 and await page.locator('#hour-strip .hs-current').count() == 1)
+            check('hour strip has a text alternative', 'Uplynulo 8 z 48 hodin' in (await page.get_attribute('#hour-strip', 'aria-label')))
+            check('day count caption in hourly mode (0 days)', (await page.text_content('svg.avatar .avatar-days')).strip() == 'Uplynulo: 0 dní', (await page.text_content('svg.avatar .avatar-days')).strip())
+            check('flame sparks follow hours (8 h -> 1 spark)', await page.locator('svg.avatar .avatar-spark').count() == 1)
+            scale8 = await page.evaluate("document.querySelector('.avatar-flame-outer').getAttribute('transform')")
             check('no percentages in hourly view', '%' not in await text(page, '#body-content'))
             check('missions: toggle counts', '0 z' in await text(page, '#hours-missions-count'))
             await page.check('#mission-storm-water'); await page.wait_for_selector("#hours-missions-count:has-text('Splněno 1 z')")
             check('mission persisted across re-render', await page.is_checked('#mission-storm-water'))
+            scale_fuel = await page.evaluate("document.querySelector('.avatar-flame-outer').getAttribute('transform')")
+            check('a done mission makes the flame slightly bigger', scale_fuel != scale8, [scale8, scale_fuel])
+            check('flame still inside its SVG box after re-render', (await page.evaluate(BOX))['inside'])
 
             # moment ("pocit")
             await page.click('#moment-card summary'); await page.select_option('#moment-mood', '2')
@@ -75,6 +87,8 @@ async def main():
             await page.click('#moment-save'); await page.wait_for_selector("#moment-message:has-text('Zápis uložen.')")
             await page.click('#moment-save'); await page.wait_for_selector("#moment-message:has-text('Vyplň aspoň')")
             check('empty moment is refused with a message', 'Vyplň aspoň' in await text(page, '#moment-message'))
+            await page.goto(URL + '#/dnes'); await page.goto(URL + '#/telo'); await page.wait_for_selector('#hours-card')
+            check('logged mood lights the flame (data-mood 2)', await page.get_attribute('svg.avatar', 'data-mood') == '2' and await page.locator('svg.avatar .avatar-glow').count() == 1)
 
             # slip: 3 hours ago, reported now
             await page.goto(URL + '#/dnes'); await page.wait_for_selector('#slip-card')
@@ -114,6 +128,7 @@ async def main():
             check('current-run moment listed with mood', 'nálada 4/5' in await text(page, '#history-moments'))
             await page.click('#history-moments button'); await page.wait_for_selector("#history-message:has-text('Zápis smazán.')")
             # the first moment was also written after the (back-dated) slip, so it stays in this run
+            await page.wait_for_function("document.querySelectorAll('#history-moments li').length === 1")
             check('moment deleted, the other kept', await page.locator('#history-moments li').count() == 1 and 'nálada 4/5' not in await text(page, '#history-moments'))
 
             # a slip is the anchor now, so there is no start-time correction card
@@ -125,12 +140,15 @@ async def main():
 
             ctx = await b.new_context(); page = await ctx.new_page()
             await page.goto(URL + '#/telo'); await page.wait_for_selector('#start-form')
-            await set_start(page, 50); await page.wait_for_selector('#body-systems')
+            await set_start(page, 50); await page.wait_for_selector("#body-streak:has-text('2 dny')")
             check('50 h: daily mode, no hour card', await page.locator('#hours-card').count() == 0 and '2 dny' in await text(page, '#body-streak'), await text(page, '#body-streak'))
+            check('50 h: day count caption under the flame', (await page.text_content('#avatar-card .avatar-days')).strip() == 'Uplynulo: 2 dny' and 'Uplynulo: 2 dny' in (await page.get_attribute('#avatar-card svg.avatar', 'aria-label')), (await page.text_content('#avatar-card .avatar-days')).strip())
+            check('50 h: flame and caption inside the SVG box', await page.evaluate("()=>{const s=document.querySelector('#avatar-card svg.avatar').getBoundingClientRect();return [...document.querySelectorAll('#avatar-card svg.avatar .avatar-flame-outer, #avatar-card svg.avatar .avatar-days')].every(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.left>=s.left-1&&r.right<=s.right+1&&r.top>=s.top-1&&r.bottom<=s.bottom+1})}"))
             check('50 h: safety strip still shown', await page.locator('#hours-safety').count() == 1)
             check('50 h: systems follow anchor days (day 2 = start stage)', await page.evaluate("[...document.querySelectorAll('.body-system')].every(s=>s.dataset.stage==='start')"))
             await page.click('#start-card summary'); await page.fill('#start-input', await page.evaluate(LOCAL, 80)); await page.click('#start-save')
             await page.wait_for_selector("#body-streak:has-text('3 dny')")
+            check('80 h: caption follows the anchor (3 days)', (await page.text_content('#avatar-card .avatar-days')).strip() == 'Uplynulo: 3 dny', (await page.text_content('#avatar-card .avatar-days')).strip())
             check('80 h: strip gone', await page.locator('#hours-safety').count() == 0 and '3 dny' in await text(page, '#body-streak'), await text(page, '#body-streak'))
             # a start time in the future is refused (browser max + domain check)
             await page.click('#start-card summary'); await page.fill('#start-input', await page.evaluate(LOCAL, -5)); await page.click('#start-save')

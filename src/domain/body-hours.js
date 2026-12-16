@@ -11,7 +11,7 @@
 //  - Bharadwaj & Kattimani 2013: minor withdrawal watched for up to ~36 h, seizure patients
 //    for 36-48 h (no exact hourly table available to the review).
 
-import { MS_PER_HOUR, checkMoment, elapsedSince, toLocalRfc3339 } from './anchor.js';
+import { MS_PER_HOUR, checkMoment, elapsedSince, instantOf, toLocalRfc3339 } from './anchor.js';
 
 /** After this many hours the Tělo tab switches to the daily stages of body.js. */
 export const HOURLY_PHASE_HOURS = 48;
@@ -37,6 +37,60 @@ export function chapterAt(hours) {
   const h = Number.isFinite(hours) && hours > 0 ? hours : 0;
   for (const chapter of HOUR_CHAPTERS) if (h >= chapter.from && h < chapter.to) return chapter;
   return null; // 48 h or more: daily mode
+}
+
+// ---------------------------------------------------------------- flame progression (game only)
+// Purely presentational numbers: they size and light the flame, they say nothing about the body.
+
+/** Flame scale at 0 h and at 48 h; the scale between them grows linearly and never shrinks. */
+export const FLAME_SCALE_START = 0.28;
+export const FLAME_SCALE_END = 0.62;
+/** Every done mission of the current run adds FUEL_STEP to the scale, at most FUEL_MAX_STEPS times. */
+export const FUEL_STEP = 0.01;
+export const FUEL_MAX_STEPS = 6;
+/** One extra spark around the flame per this many hours, at most SPARK_MAX. */
+export const SPARK_EVERY_HOURS = 8;
+export const SPARK_MAX = 6;
+
+function clampHours(hours) {
+  return Number.isFinite(hours) ? Math.min(Math.max(hours, 0), HOURLY_PHASE_HOURS) : 0;
+}
+
+/** Flame scale for the hourly view; `fuel` = number of done missions in this run. */
+export function flameScale(hours, fuel = 0) {
+  const base = FLAME_SCALE_START + ((FLAME_SCALE_END - FLAME_SCALE_START) * clampHours(hours)) / HOURLY_PHASE_HOURS;
+  const steps = Number.isInteger(fuel) ? Math.min(Math.max(fuel, 0), FUEL_MAX_STEPS) : 0;
+  return Number((base + steps * FUEL_STEP).toFixed(4));
+}
+
+/** Sparks around the flame: one more every SPARK_EVERY_HOURS hours. */
+export function sparkCount(hours) {
+  return Math.min(SPARK_MAX, Math.floor(clampHours(hours) / SPARK_EVERY_HOURS));
+}
+
+/**
+ * The 48 hour cells: 'done' for every whole hour passed, one 'current' (the hour being lived),
+ * the rest 'todo'. After 48 h every cell is 'done'.
+ */
+export function hourCells(hours) {
+  const whole = Math.floor(clampHours(hours));
+  return Array.from({ length: HOURLY_PHASE_HOURS }, (_, index) => {
+    if (index < whole) return { index, state: 'done' };
+    if (index === whole) return { index, state: 'current' };
+    return { index, state: 'todo' };
+  });
+}
+
+/** Mood (1-5) of the newest feeling record written during the current run, else null. */
+export function currentMood(moments, anchorMs) {
+  let best = null;
+  for (const moment of moments ?? []) {
+    const ms = instantOf(moment?.occurred_at);
+    const mood = moment?.mood;
+    if (ms === null || ms < anchorMs || !Number.isInteger(mood) || mood < 1 || mood > 5) continue;
+    if (best === null || ms > best.ms) best = { ms, mood };
+  }
+  return best === null ? null : best.mood;
 }
 
 export function safetyStripActive(hours) {

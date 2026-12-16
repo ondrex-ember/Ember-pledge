@@ -2,14 +2,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  FLAME_SCALE_END,
+  FLAME_SCALE_START,
+  FUEL_MAX_STEPS,
   HOURLY_PHASE_HOURS,
   HOUR_CHAPTERS,
   SAFETY_STRIP_UNTIL_HOURS,
   chapterAt,
+  currentMood,
+  flameScale,
+  hourCells,
   hourlyState,
   missionsDone,
   reachedChapters,
   safetyStripActive,
+  sparkCount,
   splitDuration,
   toggleMission,
 } from '../src/domain/body-hours.js';
@@ -114,4 +121,66 @@ test('missions are kept per run and reset when the anchor moves', () => {
   assert.deepEqual([...missionsDone(stored, A)], ['storm:tell']);
   assert.equal(missionsDone(stored, A + H).size, 0);
   assert.deepEqual(toggleMission(stored, A + H, 'embers:eat').done, ['embers:eat']);
+});
+
+test('flameScale: grows continuously from start to end and never shrinks', () => {
+  assert.equal(flameScale(0), FLAME_SCALE_START);
+  assert.equal(flameScale(48), FLAME_SCALE_END);
+  let previous = -1;
+  for (let minutes = 0; minutes <= 48 * 60; minutes += 10) {
+    const value = flameScale(minutes / 60);
+    assert.ok(value >= previous, `shrank at ${minutes} min`);
+    previous = value;
+  }
+  // inside one chapter the size still changes (the old tiers did not)
+  assert.ok(flameScale(18) > flameScale(13));
+  assert.ok(flameScale(33) > flameScale(26));
+});
+
+test('flameScale: out-of-range and bad input are clamped, fuel adds a capped bonus', () => {
+  assert.equal(flameScale(-5), FLAME_SCALE_START);
+  assert.equal(flameScale(NaN), FLAME_SCALE_START);
+  assert.equal(flameScale(200), FLAME_SCALE_END);
+  assert.ok(flameScale(10, 2) > flameScale(10, 0));
+  assert.equal(flameScale(10, 99), flameScale(10, FUEL_MAX_STEPS));
+  assert.equal(flameScale(10, -3), flameScale(10, 0));
+  assert.equal(flameScale(10, 1.5), flameScale(10, 0));
+});
+
+test('sparkCount: one more spark every 8 h, at most 6', () => {
+  assert.equal(sparkCount(0), 0);
+  assert.equal(sparkCount(7.99), 0);
+  assert.equal(sparkCount(8), 1);
+  assert.equal(sparkCount(32.5), 4);
+  assert.equal(sparkCount(48), 6);
+  assert.equal(sparkCount(500), 6);
+});
+
+test('hourCells: 48 cells, whole hours done, one current, the rest todo', () => {
+  const cells = hourCells(32.5);
+  assert.equal(cells.length, 48);
+  assert.equal(cells.filter((c) => c.state === 'done').length, 32);
+  assert.equal(cells.filter((c) => c.state === 'current').length, 1);
+  assert.equal(cells[32].state, 'current');
+  assert.equal(cells.filter((c) => c.state === 'todo').length, 15);
+  assert.ok(hourCells(0).every((c, i) => c.state === (i === 0 ? 'current' : 'todo')));
+  assert.ok(hourCells(48).every((c) => c.state === 'done'));
+  assert.equal(hourCells(NaN)[0].state, 'current');
+});
+
+test('currentMood: newest mood of the current run, older runs and bad data ignored', () => {
+  const anchor = Date.parse('2026-12-08T22:00:00+01:00');
+  const at = (hours) => new Date(anchor + hours * H).toISOString();
+  assert.equal(currentMood([], anchor), null);
+  assert.equal(currentMood(undefined, anchor), null);
+  const moments = [
+    { occurred_at: at(-5), mood: 1 },
+    { occurred_at: at(2), mood: 2 },
+    { occurred_at: at(9), mood: 4 },
+    { occurred_at: at(12), notes: 'bez nálady' },
+    { occurred_at: at(13), mood: 9 },
+    { occurred_at: 'nonsense', mood: 5 },
+  ];
+  assert.equal(currentMood(moments, anchor), 4);
+  assert.equal(currentMood(moments.slice(0, 1), anchor), null);
 });

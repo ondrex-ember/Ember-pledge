@@ -384,6 +384,7 @@ export const cs = Object.freeze({
       nextIn: (name, hours, minutes) => `Další kapitola „${name}“ za ${hours} h ${minutes} min`,
       dailyIn: (hours, minutes) => `Za ${hours} h ${minutes} min přecházíš na denní průběh`,
       progressLabel: 'Postup prvními 48 hodinami',
+      stripLabel: (done, total) => `Uplynulo ${done} z ${total} hodin`,
       sceneLabel: 'Scéna',
       flameNote: 'Plamen je jen hra: v prvních hodinách sotva žhne, mihotá se a pak se rozhoří. O tvém zdraví nic nevypovídá.',
       daysMode: (days) => `Od poslední sklenice: ${pluralDays(days)}. První dva dny máš za sebou, Tělo teď běží po dnech.`,
@@ -484,6 +485,7 @@ export const cs = Object.freeze({
       heading: 'Tvůj plamen',
       note: 'Plamen roste podle nejvyššího dosaženého milníku a nikdy se nezmenšuje. Je to jen hra, o tvém zdraví nic nevypovídá.',
       alt: (name) => `Plamen: ${name}`,
+      daysLabel: (days) => `Uplynulo: ${pluralDays(days)}`,
       tiers: Object.freeze({
         spark: Object.freeze({ name: 'Jiskra', text: 'Začátek. Každý potvrzený den přidává do ohně.' }),
         ember: Object.freeze({ name: 'Žhavé uhlíky', text: 'První potvrzený den je za tebou.' }),

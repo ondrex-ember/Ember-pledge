@@ -5,7 +5,7 @@ import { cs } from '../i18n/cs.js';
 import { STORE, getAll, getMeta, getProfile, putRecord, saveProfile, setMeta } from '../data/db.js';
 import { anchorOf } from '../domain/anchor.js';
 import { REFERENCES, bodyOverview } from '../domain/body.js';
-import { buildMoment, hourlyState, missionsDone, splitDuration, toggleMission } from '../domain/body-hours.js';
+import { buildMoment, currentMood, flameScale, hourCells, hourlyState, missionsDone, sparkCount, splitDuration, toggleMission } from '../domain/body-hours.js';
 import { localDate, summarize } from '../domain/streak.js';
 import { profileWithAbstinenceStart, relapseModeOf } from '../domain/today.js';
 import { syncQuietly } from './achievements-sync.js';
@@ -27,20 +27,30 @@ const SPARK_SPOTS = [
 // Hourly mode: the flame grows and flickers by chapter (see HOUR_CHAPTERS.phase).
 const HOUR_TIER = { embers: 'spark', storm: 'ember', night: 'ember', peak: 'ember', turn: 'flame' };
 
-export function avatarSvg(tierId, { phase = null, label = null } = {}) {
-  const scale = SCALE[tierId];
+/**
+ * `scale`, `sparks` and `mood` override the tier defaults in the hourly view (continuous growth,
+ * one spark per 8 h, light colour by the newest logged mood). Presentation only.
+ * `days` (whole days since the anchor) adds a caption under the flame; the flame itself may be
+ * smaller in daily mode than at the end of the hourly mode, so the count is the constant part.
+ */
+export function avatarSvg(tierId, { phase = null, label = null, scale: scaleOverride = null, sparks = null, mood = null, days = null } = {}) {
+  const scale = scaleOverride ?? SCALE[tierId];
+  const sparkTotal = sparks ?? SPARKS[tierId];
   const about = `translate(60 126) scale(${scale}) translate(-60 -126)`;
-  const text = label ?? t.avatar.alt(t.avatar.tiers[tierId].name);
-  const root = svg('svg', { class: 'avatar', viewBox: '0 0 120 140', role: 'img', 'aria-label': text, 'data-tier': tierId, 'data-phase': phase });
+  const base = label ?? t.avatar.alt(t.avatar.tiers[tierId].name);
+  const text = days === null ? base : `${base}. ${t.avatar.daysLabel(days)}`;
+  const root = svg('svg', { class: 'avatar', viewBox: days === null ? '0 0 120 140' : '0 0 120 158', role: 'img', 'aria-label': text, 'data-tier': tierId, 'data-phase': phase, 'data-mood': mood, 'data-days': days });
+  if (mood !== null) root.append(svg('circle', { class: 'avatar-glow', cx: 60, cy: 90, r: 40 }));
   for (let ring = RINGS[tierId]; ring >= 1; ring -= 1) {
     root.append(svg('circle', { class: `avatar-ring ring-${ring}`, cx: 60, cy: 86, r: 40 + ring * 9 }));
   }
   root.append(svg('ellipse', { class: 'avatar-bed', cx: 60, cy: 128, rx: 30, ry: 7 }));
   root.append(svg('path', { class: 'avatar-flame-outer', d: OUTER, transform: about }));
   root.append(svg('path', { class: 'avatar-flame-inner', d: INNER, transform: about }));
-  for (const [x, y] of SPARK_SPOTS.slice(0, SPARKS[tierId])) {
+  for (const [x, y] of SPARK_SPOTS.slice(0, sparkTotal)) {
     root.append(svg('circle', { class: 'avatar-spark', cx: x, cy: y, r: 2.5 }));
   }
+  if (days !== null) root.append(svg('text', { class: 'avatar-days', x: 60, y: 152, 'text-anchor': 'middle' }, t.avatar.daysLabel(days)));
   return root;
 }
 
@@ -190,7 +200,23 @@ function momentForm({ nowMs, onSave }) {
   return el('details', { class: 'card', id: 'moment-card' }, el('summary', {}, h.moment.heading), form);
 }
 
-function hourCard(state, anchorMs, stored, onToggle) {
+const STRIP_CELL = 10;
+const STRIP_HEIGHT = 18;
+const STRIP_GAP = 2;
+
+/** 48 cells, one per hour: done, the current one, and the hours still ahead. */
+function hourStrip(hours) {
+  const cells = hourCells(hours);
+  const done = cells.filter((cell) => cell.state === 'done').length;
+  const width = cells.length * (STRIP_CELL + STRIP_GAP) - STRIP_GAP;
+  const root = svg('svg', { class: 'hour-strip', id: 'hour-strip', viewBox: `0 0 ${width} ${STRIP_HEIGHT}`, role: 'img', 'aria-label': h.stripLabel(done, cells.length), 'data-done': done });
+  for (const cell of cells) {
+    root.append(svg('rect', { class: `hs-${cell.state}`, x: cell.index * (STRIP_CELL + STRIP_GAP), y: 0, width: STRIP_CELL, height: STRIP_HEIGHT, rx: 2 }));
+  }
+  return root;
+}
+
+function hourCard(state, anchorMs, stored, mood, onToggle) {
   const chapter = state.chapter;
   const text = h.chapters[chapter.id];
   const tier = HOUR_TIER[chapter.id];
@@ -199,18 +225,20 @@ function hourCard(state, anchorMs, stored, onToggle) {
   const whole = Math.floor(state.hours);
   const minutes = Math.floor((state.hours - whole) * 60);
 
+  const doneMissions = missionsDone(stored, anchorMs);
   const progress = el('progress', { id: 'hours-progress', max: '48', value: state.hours.toFixed(2), 'aria-label': h.progressLabel });
   const card = el(
     'section',
     { class: 'card avatar-card', id: 'hours-card', 'data-chapter': chapter.id, 'data-phase': chapter.phase, 'aria-labelledby': 'hours-h' },
     el('h3', { id: 'hours-h' }, h.heading),
-    avatarSvg(tier, { phase: chapter.phase, label: h.phases[chapter.phase] }),
+    avatarSvg(tier, { phase: chapter.phase, label: h.phases[chapter.phase], scale: flameScale(state.hours, doneMissions.size), sparks: sparkCount(state.hours), mood, days: state.days }),
     el('p', { class: 'muted', id: 'hours-chapter-no' }, h.chapterOf(state.index + 1, state.total)),
     el('p', { class: 'big', id: 'hours-chapter' }, text.name),
     el('p', { id: 'hours-lead' }, text.lead),
     el('p', { class: 'muted', id: 'hours-scene' }, `${h.sceneLabel}: ${text.scene}`),
     el('p', { id: 'hours-elapsed' }, h.elapsed(whole, minutes)),
     progress,
+    hourStrip(state.hours),
     el('p', { class: 'muted', id: 'hours-next' }, nextText),
     el('p', { class: 'body-text', id: 'hours-text' }, text.text),
     el('p', { class: 'muted' }, h.flameNote)
@@ -222,7 +250,7 @@ function hourCard(state, anchorMs, stored, onToggle) {
   sources.append(list);
   card.append(sources);
 
-  const done = missionsDone(stored, anchorMs);
+  const done = doneMissions;
   const missions = el('section', { class: 'card', id: 'hours-missions', 'aria-labelledby': 'hours-missions-h' }, el('h3', { id: 'hours-missions-h' }, h.missionsHeading));
   const mine = chapter.missions.map((id) => ({ id, key: `${chapter.id}:${id}` }));
   const list2 = el('ul', { class: 'plain-list' });
@@ -251,7 +279,7 @@ export function renderBody(container, ctx) {
   const body = el('div', { id: 'body-content' });
   container.append(body);
 
-  let rendered = { mode: null, chapter: null, anchorMs: null };
+  let rendered = { mode: null, chapter: null, anchorMs: null, fuel: 0, mood: null };
   let timer = null;
 
   async function saveStart(atMs) {
@@ -262,12 +290,13 @@ export function renderBody(container, ctx) {
 
   async function load(message = '') {
     await syncQuietly(db);
-    const [checkins, relapses, unlocked, profile, stored] = await Promise.all([
+    const [checkins, relapses, unlocked, profile, stored, moments] = await Promise.all([
       getAll(db, STORE.DAILY_CHECKINS),
       getAll(db, STORE.RELAPSE_EVENTS),
       getAll(db, STORE.ACHIEVEMENTS_UNLOCKED),
       getProfile(db),
       getMeta(db, MISSIONS_KEY),
+      getAll(db, STORE.BODY_MOMENTS),
     ]);
     if (!body.isConnected) return;
 
@@ -279,13 +308,20 @@ export function renderBody(container, ctx) {
     const overview = bodyOverview({ streakDays: stageDays, unlockedIds: unlocked.map((item) => item.id) });
     const tier = overview.avatar;
     const tierText = t.avatar.tiers[tier.id];
-    rendered = { mode: state.mode, chapter: state.chapter?.id ?? null, anchorMs: anchor?.ms ?? null };
+    const mood = anchor ? currentMood(moments, anchor.ms) : null;
+    rendered = {
+      mode: state.mode,
+      chapter: state.chapter?.id ?? null,
+      anchorMs: anchor?.ms ?? null,
+      fuel: anchor ? missionsDone(stored, anchor.ms).size : 0,
+      mood,
+    };
 
     const parts = [];
     if (message) parts.push(el('p', { id: 'body-message', role: 'status' }, message));
 
     if (state.mode === 'hours') {
-      parts.push(...hourCard(state, anchor.ms, stored, async (key) => {
+      parts.push(...hourCard(state, anchor.ms, stored, mood, async (key) => {
         await setMeta(db, MISSIONS_KEY, toggleMission(stored, anchor.ms, key));
         await load();
       }));
@@ -296,7 +332,7 @@ export function renderBody(container, ctx) {
           'section',
           { class: 'card avatar-card', id: 'avatar-card', 'aria-labelledby': 'avatar-h' },
           el('h3', { id: 'avatar-h' }, t.avatar.heading),
-          avatarSvg(tier.id),
+          avatarSvg(tier.id, { days: state.mode === 'days' ? state.days : null }),
           el('p', { class: 'big', id: 'avatar-name' }, tierText.name),
           el('p', {}, tierText.text),
           el('p', { class: 'muted' }, t.avatar.note)
@@ -342,6 +378,19 @@ export function renderBody(container, ctx) {
       load().catch(() => {});
       return;
     }
+    if (state.mode === 'days') {
+      // A new whole day passed while the view is open: update the caption in place (no re-render, so an open form is kept).
+      const flameEl = body.querySelector('#avatar-card svg.avatar');
+      if (flameEl && Number(flameEl.getAttribute('data-days')) !== state.days) {
+        flameEl.setAttribute('data-days', String(state.days));
+        flameEl.setAttribute('aria-label', `${t.avatar.alt(t.avatar.tiers[flameEl.getAttribute('data-tier')].name)}. ${t.avatar.daysLabel(state.days)}`);
+        const caption = flameEl.querySelector('.avatar-days');
+        if (caption) caption.textContent = t.avatar.daysLabel(state.days);
+        const streakEl = body.querySelector('#body-streak');
+        if (streakEl) streakEl.textContent = h.daysMode(state.days);
+      }
+      return;
+    }
     if (state.mode !== 'hours') return;
     const left = formatLeft(state.msToNext);
     const nextEl = body.querySelector('#hours-next');
@@ -353,6 +402,21 @@ export function renderBody(container, ctx) {
     const elapsedEl = body.querySelector('#hours-elapsed');
     if (elapsedEl) elapsedEl.textContent = h.elapsed(whole, Math.floor((state.hours - whole) * 60));
     body.querySelector('#hours-progress')?.setAttribute('value', state.hours.toFixed(2));
+    const strip = body.querySelector('#hour-strip');
+    if (strip && Number(strip.getAttribute('data-done')) !== hourCells(state.hours).filter((cell) => cell.state === 'done').length) {
+      strip.replaceWith(hourStrip(state.hours));
+      const flame = body.querySelector('#hours-card svg.avatar');
+      flame?.replaceWith(
+        avatarSvg(HOUR_TIER[state.chapter.id], {
+          phase: state.chapter.phase,
+          label: h.phases[state.chapter.phase],
+          scale: flameScale(state.hours, rendered.fuel),
+          sparks: sparkCount(state.hours),
+          mood: rendered.mood,
+          days: state.days,
+        })
+      );
+    }
   }
 
   load()

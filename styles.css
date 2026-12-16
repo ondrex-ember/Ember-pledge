@@ -212,10 +212,12 @@ button { max-width: 100%; white-space: normal; }
 #hours-card p, #hours-safety p, #hours-missions li, #moment-card label, #slip-card label { overflow-wrap: anywhere; }
 .avatar[data-phase="dim"] .avatar-flame-outer { fill: #b5532a; opacity: .75; }
 .avatar[data-phase="dim"] .avatar-flame-inner { fill: #e9a05a; opacity: .7; }
+/* The flicker only changes opacity. Do NOT add transform-box / transform-origin here: they re-base the
+   SVG `transform` attribute that scales the flame and push it out of the viewBox. */
 .avatar[data-phase="flicker"] .avatar-flame-outer,
-.avatar[data-phase="flicker"] .avatar-flame-inner { transform-box: fill-box; transform-origin: 50% 100%; animation: flame-flicker 1.4s ease-in-out infinite; }
+.avatar[data-phase="flicker"] .avatar-flame-inner { animation: flame-flicker 1.4s ease-in-out infinite; }
 .avatar[data-phase="rekindle"] .avatar-flame-outer,
-.avatar[data-phase="rekindle"] .avatar-flame-inner { transform-box: fill-box; transform-origin: 50% 100%; animation: flame-flicker 2.8s ease-in-out infinite; }
+.avatar[data-phase="rekindle"] .avatar-flame-inner { animation: flame-flicker 2.8s ease-in-out infinite; }
 @keyframes flame-flicker {
   0%, 100% { opacity: 1; }
   35% { opacity: .78; }
@@ -228,3 +230,15 @@ button { max-width: 100%; white-space: normal; }
 #hours-safety a { font-weight: 600; }
 .moment-row { display: block; margin-bottom: .5rem; }
 #slip-form textarea, #moment-form textarea { width: 100%; box-sizing: border-box; }
+
+/* Hour strip (48 cells) and mood glow around the hourly flame. */
+.hour-strip { display: block; width: 100%; height: auto; margin: .5rem 0; }
+.hs-done { fill: #e8590c; }
+.hs-current { fill: #ffd43b; stroke: #e8590c; stroke-width: 1.5; animation: hour-pulse 2s ease-in-out infinite; }
+.hs-todo { fill: #e6e1da; }
+@keyframes hour-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .hs-current { animation: none; } }
+.avatar-days { font-size: 11px; font-weight: 600; fill: var(--fg); }
+.avatar-glow { fill: #ffd43b; opacity: .22; }
+.avatar[data-mood="1"] .avatar-glow, .avatar[data-mood="2"] .avatar-glow { fill: #9db4c0; }
+.avatar[data-mood="4"] .avatar-glow, .avatar[data-mood="5"] .avatar-glow { fill: #ffa94d; opacity: .3; }
