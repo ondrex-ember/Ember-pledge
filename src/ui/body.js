@@ -4,7 +4,7 @@
 import { cs } from '../i18n/cs.js';
 import { STORE, getAll, getMeta, getProfile, putRecord, saveProfile, setMeta } from '../data/db.js';
 import { anchorOf } from '../domain/anchor.js';
-import { REFERENCES, bodyOverview } from '../domain/body.js';
+import { REFERENCES, avatarTierFor, bodyOverview, nextAvatarTier } from '../domain/body.js';
 import { buildMoment, currentMood, flameScale, hourCells, hourlyState, missionsDone, sparkCount, splitDuration, toggleMission } from '../domain/body-hours.js';
 import { localDate, summarize } from '../domain/streak.js';
 import { profileWithAbstinenceStart, relapseModeOf } from '../domain/today.js';
@@ -81,8 +81,10 @@ export function avatarSvg(tierId, { mode = 'days', phase = null, label = null, s
   const sparkTotal = sparks ?? SPARKS[tierId];
   const base = label ?? t.avatar.alt(t.avatar.tiers[tierId].name);
   const text = days === null ? base : `${base}. ${t.avatar.daysLabel(days)}`;
-  const height = days === null ? view.ground + 18 : view.height;
-  const root = svg('svg', { class: 'avatar', viewBox: `0 0 ${view.width} ${height}`, role: 'img', 'aria-label': text, 'data-tier': tierId, 'data-phase': phase, 'data-mood': mood, 'data-days': days, 'data-mode': hourly ? 'hours' : 'days' });
+  const bottom = days === null ? view.ground + 18 : view.height;
+  // Daily view: the frame starts just above the content (smoke included), so small tiers do not float in empty space.
+  const top = hourly ? 0 : Math.max(0, Math.round(Math.min(layout.tipY - (layout.index <= 1 ? 100 : 30), brazier.y - 10)));
+  const root = svg('svg', { class: 'avatar', viewBox: `0 ${top} ${view.width} ${bottom - top}`, role: 'img', 'aria-label': text, 'data-tier': tierId, 'data-phase': phase, 'data-mood': mood, 'data-days': days, 'data-mode': hourly ? 'hours' : 'days' });
 
   gradientCounter += 1;
   const gradientId = `coal-glow-${gradientCounter}`;
@@ -296,6 +298,15 @@ const STRIP_CELL = 10;
 const STRIP_HEIGHT = 18;
 const STRIP_GAP = 2;
 
+/** Daily phase: says that the hourly journey is over and what the next day-based upgrade is. */
+function dailyPhaseNotes(effectiveDays) {
+  const next = nextAvatarTier(effectiveDays);
+  return [
+    el('p', { class: 'phase-note', id: 'avatar-phase' }, el('strong', {}, `${t.avatar.phaseHeading}. `), t.avatar.phaseEntered),
+    el('p', { class: 'muted', id: 'avatar-next' }, next ? t.avatar.nextUpgrade(t.avatar.tiers[next.id].name, next.inDays) : t.avatar.topTier),
+  ];
+}
+
 /** 48 cells, one per hour: done, the current one, and the hours still ahead. */
 function hourStrip(hours) {
   const cells = hourCells(hours);
@@ -371,7 +382,7 @@ export function renderBody(container, ctx) {
   const body = el('div', { id: 'body-content' });
   container.append(body);
 
-  let rendered = { mode: null, chapter: null, anchorMs: null, fuel: 0, mood: null };
+  let rendered = { mode: null, chapter: null, anchorMs: null, fuel: 0, mood: null, milestoneDays: 0 };
   let timer = null;
 
   async function saveStart(atMs) {
@@ -397,11 +408,12 @@ export function renderBody(container, ctx) {
     const state = hourlyState({ anchorMs: anchor?.ms ?? null, nowMs });
     const summary = summarize({ checkins, relapses, relapseMode: relapseModeOf(profile), today: localDate(new Date(nowMs)) });
     const stageDays = state.mode === 'days' ? state.days : summary.streak.days;
-    const overview = bodyOverview({ streakDays: stageDays, unlockedIds: unlocked.map((item) => item.id) });
+    const overview = bodyOverview({ streakDays: stageDays, unlockedIds: unlocked.map((item) => item.id), elapsedDays: state.mode === 'days' ? state.days : 0 });
     const tier = overview.avatar;
     const tierText = t.avatar.tiers[tier.id];
     const mood = anchor ? currentMood(moments, anchor.ms) : null;
     rendered = {
+      milestoneDays: overview.milestoneDays,
       mode: state.mode,
       chapter: state.chapter?.id ?? null,
       anchorMs: anchor?.ms ?? null,
@@ -429,6 +441,7 @@ export function renderBody(container, ctx) {
           avatarSvg(tier.id, { days: state.mode === 'days' ? state.days : null }),
           el('p', { class: 'big', id: 'avatar-name' }, tierText.name),
           el('p', {}, tierText.text),
+          ...(state.mode === 'days' ? dailyPhaseNotes(overview.effectiveDays) : []),
           el('p', { class: 'muted' }, t.avatar.note)
         )
       );
@@ -476,6 +489,14 @@ export function renderBody(container, ctx) {
       // A new whole day passed while the view is open: update the caption in place (no re-render, so an open form is kept).
       const flameEl = body.querySelector('#avatar-card svg.avatar');
       if (flameEl && Number(flameEl.getAttribute('data-days')) !== state.days) {
+        if (avatarTierFor(Math.max(rendered.milestoneDays, state.days)).id !== flameEl.getAttribute('data-tier')) {
+          // The new day lifts the flame to the next tier: redraw the card (it also refreshes the "next upgrade" line).
+          load().catch(() => {});
+          return;
+        }
+        const nextEl = body.querySelector('#avatar-next');
+        const next = nextAvatarTier(Math.max(rendered.milestoneDays, state.days));
+        if (nextEl) nextEl.textContent = next ? t.avatar.nextUpgrade(t.avatar.tiers[next.id].name, next.inDays) : t.avatar.topTier;
         flameEl.setAttribute('data-days', String(state.days));
         flameEl.setAttribute('aria-label', `${t.avatar.alt(t.avatar.tiers[flameEl.getAttribute('data-tier')].name)}. ${t.avatar.daysLabel(state.days)}`);
         const caption = flameEl.querySelector('.avatar-days');

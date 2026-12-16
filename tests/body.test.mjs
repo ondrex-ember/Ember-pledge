@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  AVATAR_TIERS, EVIDENCE_LEVELS, REFERENCES, STAGES, SYSTEM_IDS, avatarTierFor, bodyOverview, milestoneDaysOf, stageFor,
+  AVATAR_TIERS, EVIDENCE_LEVELS, REFERENCES, STAGES, SYSTEM_IDS, avatarTierFor, bodyOverview, milestoneDaysOf, nextAvatarTier, stageFor,
 } from '../src/domain/body.js';
 import { cs } from '../src/i18n/cs.js';
 
@@ -97,4 +97,23 @@ test('the avatar depends on milestones, the body stages on the current streak', 
   assert.equal(overview.avatar.id, 'steady');
   assert.ok(overview.systems.every((s) => s.stage.from === 0));
   assert.deepEqual(overview.systems.map((s) => s.id), [...SYSTEM_IDS]);
+});
+
+test('days since the anchor lift the flame in the daily phase, milestones keep it up', () => {
+  assert.equal(bodyOverview({ streakDays: 2, unlockedIds: [], elapsedDays: 2 }).avatar.id, 'ember');
+  assert.equal(bodyOverview({ streakDays: 7, unlockedIds: [], elapsedDays: 7 }).avatar.id, 'flame');
+  assert.equal(bodyOverview({ streakDays: 3, unlockedIds: ['days-14'], elapsedDays: 3 }).avatar.id, 'flame');
+  assert.equal(bodyOverview({ streakDays: 3, unlockedIds: [], elapsedDays: 0 }).avatar.id, 'spark');
+  assert.equal(bodyOverview({ streakDays: 3, unlockedIds: [], elapsedDays: Number.NaN }).avatar.id, 'spark');
+  const o = bodyOverview({ streakDays: 3, unlockedIds: ['days-7'], elapsedDays: 3 });
+  assert.equal(o.effectiveDays, 7);
+  assert.equal(o.milestoneDays, 7);
+});
+
+test('next upgrade counts the days still to go and ends at the top tier', () => {
+  assert.deepEqual(nextAvatarTier(2), { id: 'flame', from: 7, inDays: 5 });
+  assert.deepEqual(nextAvatarTier(7), { id: 'steady', from: 30, inDays: 23 });
+  assert.deepEqual(nextAvatarTier(364), { id: 'beacon', from: 365, inDays: 1 });
+  assert.equal(nextAvatarTier(365), null);
+  assert.equal(nextAvatarTier(-3).id, 'ember');
 });

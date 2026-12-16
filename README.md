@@ -33,10 +33,12 @@ src/domain/body.js     "Tělo" layer: qualitative body-system stages, evidence l
 src/domain/anchor.js   time anchor of the current run (later of profile.abstinence_started_at and the latest relapse), elapsed time, moment checks, runs; pure
 src/domain/body-hours.js  hourly game layer for the first 48 h: chapters, countdown, safety strip until 72 h, missions, "pocit" records; pure
 src/domain/hour-history.js  hourly history for Historie (chapters reached, moments, earlier runs); pure
-src/ui/                shell (6 tabs), body view + flame avatar + hourly mode (src/ui/body.js), "Dal/a jsem si" with a time and drinks (src/ui/slip.js, drink-rows.js), morning card for yesterday (morning.js), series card (series.js), hourly history (src/ui/history-hours.js), hash router, views: today, history, achievements, settings (backup/restore/delete), profile form + disclaimer (test wording), risk-day questionnaire (hidden route #/dotaznik, test wording), bar (virtual portions, stats, chart, drink editor, BAC-pending card), achievements; shared checkin-form.js, dom.js
+src/domain/flame-art.js  layout of the painted flame (atlas rectangles, tier sizes, coal spots; mirrors assets/atlas.json), pure geometry only
+src/ui/                shell (6 tabs), body view + painted flame avatar, hourly and daily phase (src/ui/body.js), "Dal/a jsem si" with a time and drinks (src/ui/slip.js, drink-rows.js), morning card for yesterday (morning.js), series card (series.js), hourly history (src/ui/history-hours.js), hash router, views: today, history, achievements, settings (backup/restore/delete), profile form + disclaimer (test wording), risk-day questionnaire (hidden route #/dotaznik, test wording), bar (virtual portions, stats, chart, drink editor, BAC-pending card), achievements; shared checkin-form.js, dom.js
 src/i18n/cs.js         all Czech user-facing strings
 scripts/serve.mjs      dev static server
 assets/icons/          placeholder icons
+assets/*-atlas.png     painted flame art (brazier, flame frames, effects) + atlas.json; progression-reference.png is a visual reference only and is not precached
 docs/                  MRD.md, DATA_README.md, timeline_review.md (+ .json overlay and schema, MRD 12.16)
 ```
 
@@ -44,7 +46,7 @@ docs/                  MRD.md, DATA_README.md, timeline_review.md (+ .json overl
 
 ```
 npm run serve        # http://localhost:8080/   (open it over http://localhost, not file://)
-npm test             # unit tests: core, validator, export, streak, today, history, achievements, bar, profile, risk, units, body, anchor, body-hours, hour-history, drinks, morning
+npm test             # unit tests: core, validator, export, streak, today, history, achievements, bar, profile, risk, units, body, anchor, body-hours, hour-history, drinks, morning, flame-art
 npm run test:browser # 15 browser tests (Python Playwright); see tests/browser/run_all.py for setup
                      #   pip install playwright && python3 -m playwright install chromium
                      #   npm i --no-save axe-core     (enables the automated accessibility checks 09/10)

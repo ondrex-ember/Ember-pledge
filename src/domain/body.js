@@ -113,10 +113,29 @@ export function avatarTierFor(milestoneDays) {
   return current;
 }
 
-/** Everything the view needs, computed from plain inputs. */
-export function bodyOverview({ streakDays, unlockedIds }) {
+/**
+ * The next tier above the given day count, or null at the top. `inDays` counts whole days still to go.
+ * Presentation only: the "next upgrade" line of the daily flame card.
+ */
+export function nextAvatarTier(days) {
+  const n = Number.isFinite(days) && days > 0 ? days : 0;
+  const next = AVATAR_TIERS.find((tier) => tier.from > n);
+  return next ? { id: next.id, from: next.from, inDays: next.from - Math.floor(n) } : null;
+}
+
+/**
+ * Everything the view needs, computed from plain inputs.
+ * `elapsedDays` (whole days since the time anchor, daily mode only) also lifts the flame, so the days
+ * after the first 48 hours count as upgrades even before the morning confirmation. The flame follows
+ * the higher of that and the highest milestone, so it never goes down while milestones are added.
+ */
+export function bodyOverview({ streakDays, unlockedIds, elapsedDays = 0 }) {
+  const milestoneDays = milestoneDaysOf(unlockedIds);
+  const effectiveDays = Math.max(milestoneDays, Number.isFinite(elapsedDays) ? Math.max(0, Math.floor(elapsedDays)) : 0);
   return {
-    avatar: avatarTierFor(milestoneDaysOf(unlockedIds)),
+    avatar: avatarTierFor(effectiveDays),
+    effectiveDays,
+    milestoneDays,
     systems: SYSTEM_IDS.map((id) => ({ id, stage: stageFor(id, streakDays) })),
   };
 }

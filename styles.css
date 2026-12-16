@@ -265,3 +265,6 @@ button { max-width: 100%; white-space: normal; }
 .avatar-glow { fill: #ffd43b; opacity: .22; }
 .avatar[data-mood="1"] .avatar-glow, .avatar[data-mood="2"] .avatar-glow { fill: #9db4c0; }
 .avatar[data-mood="4"] .avatar-glow, .avatar[data-mood="5"] .avatar-glow { fill: #ffa94d; opacity: .3; }
+
+/* Daily phase announcement under the flame (Tělo, after the first 48 h). */
+.phase-note { border-left: 3px solid #e8590c; padding-left: .6rem; text-align: left; }
