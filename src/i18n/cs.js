@@ -375,6 +375,28 @@ export const cs = Object.freeze({
     // Hourly mode for the first 48 hours after the last drink (MRD 4.6a). Emotional and
     // figurative about the FLAME, never numbers about the body. Timing wording follows what
     // the reviews read in full report in general (Jesse 2017; Bharadwaj & Kattimani 2013).
+    // Game layer (GAME_DESIGN.md G0): the keeper of the fire and five small, optional needs.
+    // A need only fills, it never "fails"; the texts must stay calm and never demand anything.
+    game: Object.freeze({
+      heading: 'Strážce ohně',
+      headingNamed: (name) => `${name}, strážce ohně`,
+      intro: 'Malé nepovinné kroky. Každý splněný přidá plamenu trochu paliva. Nic se tím neubírá a nic se nevynucuje.',
+      needs: Object.freeze({
+        water: 'Napít se vody',
+        food: 'Sníst něco malého',
+        breath: 'Pět pomalých nádechů a výdechů',
+        rest: 'Lehnout si a odpočinout, i když nespíš',
+        connection: 'Říct to někomu blízkému',
+      }),
+      count: (done, total) => `Splněno ${done} z ${total}`,
+      feelingDone: 'Zápis pocitu: hotovo.',
+      feelingOpen: 'Zápis pocitu: zatím ne. Najdeš ho níže, je nepovinný.',
+      renewHours: (hours, minutes) => `Potřeby se obnoví za ${hours} h ${minutes} min.`,
+      renewDay: 'Potřeby se obnoví o půlnoci.',
+      help: 'Potřebuju pomoc',
+      helpHint: 'Otevře stránku s čísly 155 a 112 a dotazníkem rizikového dne.',
+      keeperAlt: (pose) => ({ sit: 'Strážce sedí u ohně', refresh: 'Strážce se občerstvuje u ohně', rest: 'Strážce odpočívá u ohně' })[pose],
+    }),
     hours: Object.freeze({
       heading: 'První hodiny',
       intro: 'Prvních 48 hodin se počítá po hodinách. Je to nejtěžší začátek a právě proto se každá hodina počítá.',
@@ -410,17 +432,6 @@ export const cs = Object.freeze({
           invalid: 'Zadej platný čas.',
         }),
         none: 'Bez zadaného času zůstává Tělo po dnech, jak bylo.',
-      }),
-      missionsHeading: 'Malé mise (nepovinné)',
-      missionsDone: (done, total) => `Splněno ${done} z ${total}`,
-      missions: Object.freeze({
-        water: 'Napij se vody',
-        eat: 'Zkus sníst něco malého',
-        breathe: 'Pět pomalých nádechů a výdechů',
-        tell: 'Řekni o tom někomu blízkému',
-        rest: 'Lehni si a odpočiň, i když nespíš',
-        numbers: 'Měj po ruce čísla 155 a 112',
-        note: 'Zapiš si, jak ti je',
       }),
       moment: Object.freeze({
         heading: 'Jak ti právě je?',

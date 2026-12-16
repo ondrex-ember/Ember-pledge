@@ -20,15 +20,15 @@ export const SAFETY_STRIP_UNTIL_HOURS = 72;
 
 /**
  * Chapters of the first 48 hours. `from` inclusive, `to` exclusive, in hours since the anchor.
- * `phase` drives the flame (dim ember -> flickering -> rekindled). `missions` are small,
- * optional things to do (ids -> cs.body.hours.missions).
+ * `phase` drives the flame (dim ember -> flickering -> rekindled). The small optional steps of
+ * the keeper (needs) live in game.js.
  */
 export const HOUR_CHAPTERS = Object.freeze([
-  { id: 'embers', from: 0, to: 6, phase: 'dim', evidence: 'general', refs: ['jesse2017'], missions: ['water', 'eat', 'tell'] },
-  { id: 'storm', from: 6, to: 12, phase: 'flicker', evidence: 'general', refs: ['jesse2017'], missions: ['water', 'eat', 'breathe', 'tell'] },
-  { id: 'night', from: 12, to: 24, phase: 'flicker', evidence: 'general', refs: ['jesse2017'], missions: ['water', 'rest', 'tell', 'numbers'] },
-  { id: 'peak', from: 24, to: 36, phase: 'flicker', evidence: 'general', refs: ['jesse2017', 'kattimani2013'], missions: ['water', 'eat', 'tell', 'numbers'] },
-  { id: 'turn', from: 36, to: 48, phase: 'rekindle', evidence: 'general', refs: ['jesse2017', 'kattimani2013'], missions: ['water', 'eat', 'tell', 'note'] },
+  { id: 'embers', from: 0, to: 6, phase: 'dim', evidence: 'general', refs: ['jesse2017'] },
+  { id: 'storm', from: 6, to: 12, phase: 'flicker', evidence: 'general', refs: ['jesse2017'] },
+  { id: 'night', from: 12, to: 24, phase: 'flicker', evidence: 'general', refs: ['jesse2017'] },
+  { id: 'peak', from: 24, to: 36, phase: 'flicker', evidence: 'general', refs: ['jesse2017', 'kattimani2013'] },
+  { id: 'turn', from: 36, to: 48, phase: 'rekindle', evidence: 'general', refs: ['jesse2017', 'kattimani2013'] },
 ]);
 
 export const CHAPTER_IDS = Object.freeze(HOUR_CHAPTERS.map((c) => c.id));
@@ -45,7 +45,7 @@ export function chapterAt(hours) {
 /** Flame scale at 0 h and at 48 h; the scale between them grows linearly and never shrinks. */
 export const FLAME_SCALE_START = 0.28;
 export const FLAME_SCALE_END = 0.62;
-/** Every done mission of the current run adds FUEL_STEP to the scale, at most FUEL_MAX_STEPS times. */
+/** Every unit of fuel (a done need or a logged feeling in the current window) adds FUEL_STEP, at most FUEL_MAX_STEPS times. */
 export const FUEL_STEP = 0.01;
 export const FUEL_MAX_STEPS = 6;
 /** One extra spark around the flame per this many hours, at most SPARK_MAX. */
@@ -56,7 +56,7 @@ function clampHours(hours) {
   return Number.isFinite(hours) ? Math.min(Math.max(hours, 0), HOURLY_PHASE_HOURS) : 0;
 }
 
-/** Flame scale for the hourly view; `fuel` = number of done missions in this run. */
+/** Flame scale for the hourly view; `fuel` = units of fuel in the current window (game.js). */
 export function flameScale(hours, fuel = 0) {
   const base = FLAME_SCALE_START + ((FLAME_SCALE_END - FLAME_SCALE_START) * clampHours(hours)) / HOURLY_PHASE_HOURS;
   const steps = Number.isInteger(fuel) ? Math.min(Math.max(fuel, 0), FUEL_MAX_STEPS) : 0;
@@ -150,22 +150,6 @@ export function reachedChapters({ anchorMs, nowMs }) {
 export function splitDuration(ms) {
   const total = Math.max(0, Math.ceil(ms / 60_000));
   return { hours: Math.floor(total / 60), minutes: total % 60 };
-}
-
-// ---------------------------------------------------------------- missions (local only)
-
-/** Which mission keys (`<chapter>:<mission>`) are done for THIS run. */
-export function missionsDone(stored, anchorMs) {
-  if (!stored || stored.anchorMs !== anchorMs || !Array.isArray(stored.done)) return new Set();
-  return new Set(stored.done.filter((key) => typeof key === 'string'));
-}
-
-/** New stored value with `key` toggled; a different anchor starts a fresh set. */
-export function toggleMission(stored, anchorMs, key) {
-  const done = missionsDone(stored, anchorMs);
-  if (done.has(key)) done.delete(key);
-  else done.add(key);
-  return { anchorMs, done: [...done].sort() };
 }
 
 // ---------------------------------------------------------------- "pocit" log (body_moments)

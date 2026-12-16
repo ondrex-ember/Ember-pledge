@@ -120,7 +120,7 @@ test('invalid JSON', async () => {
 });
 
 test('unsupported versions are refused before anything else', async () => {
-  for (const version of ['2.0.0', '0.9.0', '1.3.1', '1.4.0']) {
+  for (const version of ['2.0.0', '0.9.0', '1.4.1', '1.5.0']) {
     await rejects(JSON.stringify({ ...clone(sample), schema_version: version }), 'unsupported_version');
   }
 });
@@ -188,7 +188,7 @@ test('referential integrity is enforced even when the checksum is valid', async 
 test('build -> serialize -> parse round trip', async () => {
   const snapshot = {
     profile: sample.profile,
-    records: { ...sample.records, body_moments: [] },
+    records: { ...sample.records, body_moments: [], care_actions: [] },
     bar: sample.bar,
   };
   const built = await buildExportFromSnapshot(snapshot, {
@@ -243,7 +243,7 @@ test('an export from the previous minor version (1.1.0) is still accepted', asyn
 
 test('a newer minor version than supported is refused', async () => {
   const document = clone(sample);
-  document.schema_version = '1.4.0';
+  document.schema_version = '1.5.0';
   await assert.rejects(parseExport(JSON.stringify(await signed(document))), { code: 'unsupported_version' });
 });
 
@@ -253,8 +253,9 @@ test('newly built exports carry the current schema version', async () => {
     records: { daily_checkins: [], risk_day_questionnaires: [], relapse_events: [], achievements_unlocked: [] },
     bar: { drinks: [], consumption_log: [] },
   });
-  assert.equal(built.schema_version, '1.3.0');
+  assert.equal(built.schema_version, '1.4.0');
   assert.deepEqual(built.records.body_moments, []);
+  assert.deepEqual(built.records.care_actions, []);
   await parseExport(serializeExport(built));
 });
 
@@ -305,4 +306,55 @@ test('abstinence_started_at must be an RFC 3339 date-time', async () => {
   document.schema_version = '1.3.0';
   document.profile.abstinence_started_at = '2026-12-08';
   await rejects(JSON.stringify(await signed(document)), 'schema_invalid');
+});
+
+test('an export from 1.3.0 (no care_actions) is still accepted', async () => {
+  const document = clone(sample);
+  document.schema_version = '1.3.0';
+  document.records.body_moments = [];
+  assert.equal(document.records.care_actions, undefined);
+  await parseExport(JSON.stringify(await signed(document)));
+});
+
+test('care_actions survive build and parse (1.4.0)', async () => {
+  const snapshot = clone({ profile: sample.profile, records: sample.records, bar: sample.bar });
+  snapshot.records.care_actions = [
+    { id: 'c1', need: 'water', occurred_at: '2026-12-09T03:10:00.000+01:00' },
+    { id: 'c2', need: 'connection', occurred_at: '2026-12-09T07:00:00.000+01:00' },
+  ];
+  const parsed = await parseExport(serializeExport(await buildExportFromSnapshot(snapshot)));
+  assert.equal(parsed.schema_version, '1.4.0');
+  assert.deepEqual(parsed.records.care_actions.map((a) => a.need), ['water', 'connection']);
+});
+
+test('care_actions reject an unknown need, a missing need, extra fields and duplicate ids', async () => {
+  const base = clone(sample);
+  base.schema_version = '1.4.0';
+  const withActions = (actions) => ({ ...base, records: { ...base.records, care_actions: actions } });
+  const at = '2026-12-09T03:10:00Z';
+
+  await rejects(JSON.stringify(await signed(withActions([{ id: 'a', need: 'sleep', occurred_at: at }]))), 'schema_invalid');
+  await rejects(JSON.stringify(await signed(withActions([{ id: 'a', occurred_at: at }]))), 'schema_invalid');
+  await rejects(JSON.stringify(await signed(withActions([{ id: 'a', need: 'water', occurred_at: at, points: 5 }]))), 'schema_invalid');
+  await rejects(JSON.stringify(await signed(withActions([{ id: 'a', need: 'water', occurred_at: '2026-12-09' }]))), 'schema_invalid');
+  await rejects(
+    JSON.stringify(await signed(withActions([
+      { id: 'a', need: 'water', occurred_at: at },
+      { id: 'a', need: 'food', occurred_at: at },
+    ]))),
+    'integrity'
+  );
+});
+
+test('relapse_events[].drinks survive build and parse (1.4.0)', async () => {
+  const snapshot = clone({ profile: sample.profile, records: sample.records, bar: sample.bar });
+  snapshot.records.relapse_events = [
+    {
+      id: 'r1',
+      occurred_at: '2026-12-08T22:30:00.000+01:00',
+      drinks: [{ name: 'Pivo 12°', count: 2, volume_ml: 500, abv_percent: 5 }],
+    },
+  ];
+  const parsed = await parseExport(serializeExport(await buildExportFromSnapshot(snapshot)));
+  assert.deepEqual(parsed.records.relapse_events[0].drinks, [{ name: 'Pivo 12°', count: 2, volume_ml: 500, abv_percent: 5 }]);
 });

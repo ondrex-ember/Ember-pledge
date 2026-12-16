@@ -13,12 +13,10 @@ import {
   flameScale,
   hourCells,
   hourlyState,
-  missionsDone,
   reachedChapters,
   safetyStripActive,
   sparkCount,
   splitDuration,
-  toggleMission,
 } from '../src/domain/body-hours.js';
 import { MS_PER_HOUR as H } from '../src/domain/anchor.js';
 import { REFERENCES } from '../src/domain/body.js';
@@ -32,12 +30,11 @@ test('chapters tile 0-48 h without gaps or overlaps', () => {
   assert.equal(HOUR_CHAPTERS.at(-1).to, HOURLY_PHASE_HOURS);
 });
 
-test('every chapter has texts, evidence, existing references and valid missions', () => {
+test('every chapter has texts, evidence, existing references', () => {
   for (const chapter of HOUR_CHAPTERS) {
     const text = cs.body.hours.chapters[chapter.id];
     assert.ok(text?.name && text.lead && text.text, chapter.id);
     for (const ref of chapter.refs) assert.ok(REFERENCES[ref], `${chapter.id}: ${ref}`);
-    for (const mission of chapter.missions) assert.ok(cs.body.hours.missions[mission], mission);
   }
 });
 
@@ -111,16 +108,6 @@ test('splitDuration rounds minutes up', () => {
   assert.deepEqual(splitDuration(3 * H + 20 * 60_000), { hours: 3, minutes: 20 });
   assert.deepEqual(splitDuration(1), { hours: 0, minutes: 1 });
   assert.deepEqual(splitDuration(-5), { hours: 0, minutes: 0 });
-});
-
-test('missions are kept per run and reset when the anchor moves', () => {
-  let stored = toggleMission(null, A, 'embers:water');
-  stored = toggleMission(stored, A, 'storm:tell');
-  assert.deepEqual([...missionsDone(stored, A)].sort(), ['embers:water', 'storm:tell']);
-  stored = toggleMission(stored, A, 'embers:water');
-  assert.deepEqual([...missionsDone(stored, A)], ['storm:tell']);
-  assert.equal(missionsDone(stored, A + H).size, 0);
-  assert.deepEqual(toggleMission(stored, A + H, 'embers:eat').done, ['embers:eat']);
 });
 
 test('flameScale: grows continuously from start to end and never shrinks', () => {

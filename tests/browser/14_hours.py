@@ -3,7 +3,7 @@ import os
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LAUNCH = {'executable_path': os.environ['CHROME_PATH']} if os.environ.get('CHROME_PATH') else {}
 AXE_PATH = os.environ.get('AXE_PATH', os.path.join(ROOT, 'node_modules', 'axe-core', 'axe.min.js'))
-import asyncio, subprocess, time
+import asyncio, re, subprocess, time
 from playwright.async_api import async_playwright
 URL = 'http://localhost:8097/'
 fails = []
@@ -25,10 +25,23 @@ LEGACY = """async()=>{
       tx.objectStore('daily_checkins').put({id:'old1',date:'2026-12-01',abstinent:true,mood:null,symptoms:[]});
       tx.objectStore('profile').put({avatar_name:'Stará'},'current');
       tx.oncomplete=()=>{db.close();res()};tx.onerror=()=>rej(tx.error)};r.onerror=()=>rej(r.error)})}"""
+LEGACY2 = """async()=>{
+  await new Promise((res,rej)=>{const r=indexedDB.open('abstinence-local',2);
+    r.onupgradeneeded=()=>{const db=r.result;db.createObjectStore('profile');
+      const c=db.createObjectStore('daily_checkins',{keyPath:'id'});c.createIndex('date','date',{unique:true});
+      db.createObjectStore('risk_day_questionnaires',{keyPath:'id'});db.createObjectStore('relapse_events',{keyPath:'id'});
+      db.createObjectStore('achievements_unlocked',{keyPath:'id'});db.createObjectStore('bar_drinks',{keyPath:'id'});
+      const b=db.createObjectStore('bar_consumption_log',{keyPath:'id'});b.createIndex('drink_id','drink_id',{unique:false});
+      db.createObjectStore('metadata',{keyPath:'key'});
+      const m=db.createObjectStore('body_moments',{keyPath:'id'});m.createIndex('occurred_at','occurred_at',{unique:false});};
+    r.onsuccess=()=>{const db=r.result;const tx=db.transaction(['body_moments','profile'],'readwrite');
+      tx.objectStore('body_moments').put({id:'m-old',occurred_at:'2026-12-01T10:00:00+01:00',mood:3});
+      tx.objectStore('profile').put({avatar_name:'Dvojka'},'current');
+      tx.oncomplete=()=>{db.close();res()};tx.onerror=()=>rej(tx.error)};r.onerror=()=>rej(r.error)})}"""
 READ = """async()=>{const d=await import('/src/data/db.js');const db=await d.openDb();
   const out={version:db.version,stores:[...db.objectStoreNames].sort(),
     checkins:(await d.getAll(db,'daily_checkins')).length,profile:(await d.getProfile(db))?.avatar_name,
-    moments:(await d.getAll(db,'body_moments')).length,relapses:await d.getAll(db,'relapse_events')};db.close();return out}"""
+    moments:(await d.getAll(db,'body_moments')).length,actions:(await d.getAll(db,'care_actions')).length,relapses:await d.getAll(db,'relapse_events')};db.close();return out}"""
 async def set_start(page, hours_ago):
     await page.fill('#start-input', await page.evaluate(LOCAL, hours_ago))
     await page.click('#start-save')
@@ -43,8 +56,17 @@ async def main():
             await page.goto(URL + 'manifest.webmanifest'); await page.evaluate(LEGACY)
             await page.goto(URL + '#/telo'); await page.wait_for_selector('#body-content')
             info = await page.evaluate(READ)
-            check('migration: version 2, body_moments created', info['version'] == 2 and 'body_moments' in info['stores'], info)
-            check('migration: v1 data intact', info['checkins'] == 1 and info['profile'] == 'Stará' and info['moments'] == 0, info)
+            check('migration v1 -> v3: version 3, body_moments and care_actions created', info['version'] == 3 and 'body_moments' in info['stores'] and 'care_actions' in info['stores'], info)
+            check('migration: v1 data intact', info['checkins'] == 1 and info['profile'] == 'Stará' and info['moments'] == 0 and info['actions'] == 0, info)
+            await ctx.close()
+
+            # ---- migration v2 -> v3 keeps data
+            ctx = await b.new_context(); page = await ctx.new_page()
+            await page.goto(URL + 'manifest.webmanifest'); await page.evaluate(LEGACY2)
+            await page.goto(URL + '#/telo'); await page.wait_for_selector('#body-content')
+            info = await page.evaluate(READ)
+            check('migration v2 -> v3: version 3, care_actions created', info['version'] == 3 and 'care_actions' in info['stores'], info)
+            check('migration v2 -> v3: moments and profile intact', info['moments'] == 1 and info['profile'] == 'Dvojka' and info['actions'] == 0, info)
             await ctx.close()
 
             # ---- hourly flows (strict CSP, no bypass)
@@ -84,18 +106,26 @@ async def main():
             check('no lit coals and no burst on load', await page.locator('svg.avatar .coal-lit').count() == 0 and await page.locator('svg.avatar .coal-burst').count() == 0)
             check('six coals in total', await page.locator('svg.avatar .coal').count() == 6)
             check('no percentages in hourly view', '%' not in await text(page, '#body-content'))
-            check('missions: toggle counts', '0 z' in await text(page, '#hours-missions-count'))
-            await page.check('#mission-storm-water'); await page.wait_for_selector("#hours-missions-count:has-text('Splněno 1 z')")
-            check('mission persisted across re-render', await page.is_checked('#mission-storm-water'))
+            check('needs card: five check boxes, none done, help link always there', await page.locator('#needs-card input[type=checkbox]').count() == 5 and 'Splněno 0 z 5' in await text(page, '#needs-count') and await page.get_attribute('#needs-help', 'href') == '#/dotaznik', await text(page, '#needs-card'))
+            check('needs renew text shows the 6 h window', 'Potřeby se obnoví za' in await text(page, '#needs-renewal'), await text(page, '#needs-renewal'))
+            check('keeper sits by the fire at the start', await page.locator('svg.avatar .keeper').count() == 1 and await page.get_attribute('svg.avatar', 'data-pose') == 'sit')
+            await page.check('#need-water'); await page.wait_for_selector("#needs-count:has-text('Splněno 1 z 5')")
+            check('need stays ticked in place (no re-render)', await page.is_checked('#need-water'))
+            check('keeper refreshes after water', await page.get_attribute('svg.avatar', 'data-pose') == 'refresh' and await page.locator('svg.avatar .keeper-cup').count() == 1)
             scale_fuel = await page.evaluate("document.querySelector('.flame-sprite').getAttribute('data-scale')")
-            check('done mission lights one coal and bursts once', await page.locator('svg.avatar .coal-lit').count() == 1 and await page.locator('svg.avatar .coal-burst').count() == 3)
-            check('a done mission makes the flame slightly bigger', scale_fuel != scale8, [scale8, scale_fuel])
+            check('a done need lights one coal and bursts once', await page.locator('svg.avatar .coal-lit').count() == 1 and await page.locator('svg.avatar .coal-burst').count() == 3)
+            check('a done need makes the flame slightly bigger', scale_fuel != scale8, [scale8, scale_fuel])
             check('flame still inside its SVG box after re-render', (await page.evaluate(BOX))['inside'])
             await page.reload(); await page.wait_for_selector('#hours-card')
-            check('after reload the coal stays lit, no burst', await page.locator('svg.avatar .coal-lit').count() == 1 and await page.locator('svg.avatar .coal-burst').count() == 0)
-            await page.uncheck('#mission-storm-water'); await page.wait_for_selector("#hours-missions-count:has-text('Splněno 0 z')")
-            check('un-checking the mission extinguishes the coal', await page.locator('svg.avatar .coal-lit').count() == 0 and await page.locator('svg.avatar .coal-burst').count() == 0)
-            await page.check('#mission-storm-water'); await page.wait_for_selector("#hours-missions-count:has-text('Splněno 1 z')")
+            check('after reload the coal stays lit, no burst, need still ticked', await page.locator('svg.avatar .coal-lit').count() == 1 and await page.locator('svg.avatar .coal-burst').count() == 0 and await page.is_checked('#need-water'))
+            await page.uncheck('#need-water'); await page.wait_for_selector("#needs-count:has-text('Splněno 0 z 5')")
+            check('un-checking the need extinguishes the coal and the keeper sits again', await page.locator('svg.avatar .coal-lit').count() == 0 and await page.locator('svg.avatar .coal-burst').count() == 0 and await page.get_attribute('svg.avatar', 'data-pose') == 'sit')
+            await page.check('#need-water'); await page.wait_for_selector("#needs-count:has-text('Splněno 1 z 5')")
+            await page.check('#need-rest'); await page.wait_for_selector("#needs-count:has-text('Splněno 2 z 5')")
+            check('the newest need decides the pose (rest -> leaning back under a blanket)', await page.get_attribute('svg.avatar', 'data-pose') == 'rest' and await page.locator('svg.avatar .keeper-blanket').count() == 1 and await page.locator('svg.avatar .coal-lit').count() == 2)
+            stored_actions = (await page.evaluate(READ))['actions']
+            check('care actions are stored as records', stored_actions == 2, stored_actions)
+            await page.uncheck('#need-rest'); await page.wait_for_selector("#needs-count:has-text('Splněno 1 z 5')")
             check('painted atlases are served and decoded', await page.evaluate("async()=>{const out=[];for(const n of ['brazier','flame','effects']){const r=await fetch('assets/'+n+'-atlas.png');out.push(r.ok&&(await r.blob()).size>1000)}return out.every(Boolean)}"))
 
             # moment ("pocit")
@@ -104,6 +134,7 @@ async def main():
             await page.click('#moment-save'); await page.wait_for_selector("#moment-message:has-text('Zápis uložen.')")
             await page.click('#moment-save'); await page.wait_for_selector("#moment-message:has-text('Vyplň aspoň')")
             check('empty moment is refused with a message', 'Vyplň aspoň' in await text(page, '#moment-message'))
+            check('a logged feeling lights a coal in place (need + feeling = 2) and the form keeps its message', await page.locator('svg.avatar .coal-lit').count() == 2 and 'hotovo' in await text(page, '#needs-feeling') and await page.locator('#moment-message').count() == 1, await text(page, '#needs-feeling'))
             await page.goto(URL + '#/dnes'); await page.goto(URL + '#/telo'); await page.wait_for_selector('#hours-card')
             check('logged mood lights the flame (data-mood 2)', await page.get_attribute('svg.avatar', 'data-mood') == '2' and await page.locator('svg.avatar .avatar-glow').count() == 1)
 
@@ -118,7 +149,7 @@ async def main():
             await page.goto(URL + '#/telo'); await page.wait_for_selector('#hours-card')
             check('anchor moved: back to Žhavé uhlíky, flame dim', await text(page, '#hours-chapter') == 'Žhavé uhlíky' and await page.get_attribute('svg.avatar', 'data-phase') == 'dim')
             check('elapsed ~3 h after the slip', 'Od poslední sklenice: 3 h' in await text(page, '#hours-elapsed'), await text(page, '#hours-elapsed'))
-            check('missions reset with the new run', not await page.is_checked('#mission-embers-water'))
+            check('needs window restarts at the new anchor (a step done after it still counts)', await page.is_checked('#need-water') and 'Splněno 1 z 5' in await text(page, '#needs-count') and re.search(r'obnoví za [23] h', await text(page, '#needs-renewal')) is not None, await text(page, '#needs-renewal'))
 
             # slip earlier than the anchor warns first
             await page.goto(URL + '#/dnes'); await page.wait_for_selector('#slip-card')

@@ -46,20 +46,23 @@ Mapujte stores na samostatné `@Entity` třídy: `ProfileEntity` (stálý klíč
 ## Změna 1.2.0 (schéma exportu)
 
 - `risk_day_questionnaires[].questionnaire_version` (volitelné, neprázdný řetězec): verze znění a pravidel dotazníku, podle kterých byl záznam vytvořen. Testovací znění má `test-1`. Starší záznamy pole nemají.
-- Exporty verzí 1.0.0 a 1.1.0 se nadále importují beze změny; aplikace od 1.3.0 vytváří exporty verze 1.3.0 (viz níže). Exporty 1.2.0 se importují také.
+- Exporty verzí 1.0.0 a 1.1.0 se nadále importují beze změny; aplikace od 1.4.0 vytváří exporty verze 1.4.0 (viz níže). Exporty 1.2.0 a 1.3.0 se importují také.
 
 ## Změna 1.3.0 (schéma exportu)
 
 - `profile.abstinence_started_at` (volitelné, RFC 3339 date-time): čas poslední sklenice zadaný uživatelem; kotva hodinového průběhu v záložce Tělo. Kotva je pozdější z tohoto času a nejnovějšího `relapse_events[].occurred_at`.
 - `records.body_moments` (volitelná kolekce): zápisy „pocit“ s `id`, `occurred_at`, volitelně `mood` (1–5 nebo null), `symptoms` (`name`, `severity` 1–5) a `notes`. V importu starším než 1.3.0 chybí a bere se jako prázdná.
-- Exporty verzí 1.0.0 až 1.2.0 se nadále importují beze změny. Novější minor (např. 1.4.0) a jiný major se odmítají.
+- Exporty verzí 1.0.0 až 1.2.0 se nadále importují beze změny. Novější minor (od 1.4.0 např. 1.5.0) a jiný major se odmítají.
 - IndexedDB `abstinence-local` má od této verze verzi 2 (přibylo úložiště `body_moments`); data starší databáze zůstávají při otevření zachována.
 
-## Nepřidělená verze: `relapse_events[].drinks` (čeká na schválení čísla verze)
+## Změna 1.4.0 (schéma exportu)
 
 - `relapse_events[].drinks` (volitelné pole): skutečně vypité nápoje při události relapsu (ne virtuální bar). Položka má `name` (povinný) a `count` (> 0, povinný), volitelně `drink_id` (odkaz na katalog baru), `volume_ml` a `abv_percent`. U nápoje z katalogu se hodnoty ukládají jako kopie, takže úprava katalogu historii nemění.
-- Jde o kompatibilní přidání volitelného pole, tedy podle pravidel výše minor verze exportu (navrhováno 1.4.0). `EXPORT_SCHEMA_VERSION` zůstává 1.3.0, dokud číslo neschválí vlastník (MRD 12.25 e). Starší aplikace se schématem 1.3.0 by export s tímto polem odmítla.
+- `records.care_actions` (volitelná kolekce): splněné kroky péče herní vrstvy (strážce ohně, MRD 4.6c). Položka má `id`, `need` (jedna z `water`, `food`, `breath`, `rest`, `connection`) a `occurred_at` (RFC 3339, smí mít zlomek sekundy, nikdy v budoucnu). Žádné body ani hodnocení: hra se z těchto záznamů a z kotvy odvozuje zpětně, proto se exportují. V importu starším než 1.4.0 chybí a bere se jako prázdná.
 - `profile.abstinence_started_at` znamená „poslední sklenice, nebo začátek nové série“ (tlačítko „Začít novou sérii“); datový tvar se nemění.
+- Obojí jsou kompatibilní přidání volitelných polí, tedy minor verze (schváleno vlastníkem, MRD 12.25 e). Exporty 1.0.0 až 1.3.0 se nadále importují beze změny. Starší aplikace se schématem 1.3.0 by export 1.4.0 odmítla.
+- IndexedDB `abstinence-local` má od této verze verzi 3 (přibylo úložiště `care_actions` s indexem `occurred_at`; existující data zůstávají, migrace je testována z verze 1 i 2).
+- Android / Room: `CareActionEntity` (`id`, `need` jako enum, `occurred_at`).
 
 ## Poznámky k jednotkám a vrstvě Tělo
 

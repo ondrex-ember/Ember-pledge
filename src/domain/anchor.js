@@ -28,9 +28,10 @@ export function instantOf(text) {
 /**
  * RFC 3339 text of `ms` with the device's UTC offset, e.g. 2026-12-09T02:15:00+01:00.
  * The date as written is then the user's wall-clock date, which is what the day-based
- * streak reads from a relapse event (localDateFromTimestamp).
+ * streak reads from a relapse event (localDateFromTimestamp). With `millis` the seconds carry
+ * a .mmm fraction (still RFC 3339), for records that must keep their order within a second.
  */
-export function toLocalRfc3339(ms) {
+export function toLocalRfc3339(ms, { millis = false } = {}) {
   const date = new Date(ms);
   if (Number.isNaN(date.getTime())) throw new RangeError('Not a valid instant');
   const pad = (n, width = 2) => String(n).padStart(width, '0');
@@ -39,7 +40,7 @@ export function toLocalRfc3339(ms) {
   const abs = Math.abs(offsetMin);
   return (
     `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
-    `T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}` +
+    `T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}${millis ? `.${pad(date.getMilliseconds(), 3)}` : ''}` +
     `${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`
   );
 }

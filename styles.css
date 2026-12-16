@@ -203,7 +203,7 @@ button { max-width: 100%; white-space: normal; }
 .body-system, .body-system p, .body-system a, #body-disclaimer, #body-disclaimer p, .avatar-card p { overflow-wrap: anywhere; }
 
 /* "Tělo" hourly mode (first 48 h) and the slip form. Presentation only, no inline styles. */
-#hours-card p, #hours-safety p, #hours-missions li, #moment-card label, #slip-card label { overflow-wrap: anywhere; }
+#hours-card p, #hours-safety p, #needs-card li, #moment-card label, #slip-card label { overflow-wrap: anywhere; }
 /* Painted flame (assets/*.png). The frames are swapped by JS (viewBox of .flame-sprite); the rules below
    only add glow, smoke, spark and burst motion. Never animate an element that carries a `transform`
    attribute with CSS transforms: the position lives on the wrapper <g>, the motion on the inner <g>. */
@@ -268,3 +268,13 @@ button { max-width: 100%; white-space: normal; }
 
 /* Daily phase announcement under the flame (Tělo, after the first 48 h). */
 .phase-note { border-left: 3px solid #e8590c; padding-left: .6rem; text-align: left; }
+
+/* Keeper of the fire (abstract silhouette) and the needs card. */
+.keeper-body { fill: #2d2420; }
+.keeper-arm { fill: none; stroke: #2d2420; stroke-width: 5; stroke-linecap: round; }
+.keeper-cup { fill: #8a6a52; }
+.keeper-blanket { fill: #a0674a; stroke: #2d2420; stroke-width: 1.2; }
+.keeper-rim { fill: none; stroke: #ffa94d; stroke-width: 1.4; opacity: .55; }
+.needs-card .plain-list { text-align: left; }
+.needs-help { margin-top: .75rem; }
+.button-link { display: inline-block; padding: .55rem .9rem; border: 2px solid #e8590c; border-radius: .5rem; font-weight: 700; text-decoration: none; min-height: 44px; box-sizing: border-box; }

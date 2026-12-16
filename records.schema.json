@@ -169,7 +169,7 @@
           },
           "drinks": {
             "type": "array",
-            "description": "Volitelný seznam skutečně vypitých nápojů při této události (nejde o virtuální bar). Aplikace z něj nic neodvozuje ani nehodnotí.",
+            "description": "Volitelný seznam skutečně vypitých nápojů při této události (nejde o virtuální bar). Aplikace z něj nic neodvozuje ani nehodnotí. Od 1.4.0.",
             "items": {
               "type": "object",
               "properties": {
@@ -309,6 +309,42 @@
         "description": "Volitelný zápis „pocit“ v konkrétní hodinu; ukládá se v čase, ke kterému se vztahuje. Od 1.3.0."
       },
       "description": "Volitelná kolekce zápisů pocitu k hodinové časové ose (od 1.3.0). Chybí-li v exportu, bere se jako prázdná."
+    },
+    "care_actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Stabilní lokální identifikátor."
+          },
+          "need": {
+            "enum": [
+              "water",
+              "food",
+              "breath",
+              "rest",
+              "connection"
+            ],
+            "description": "Malý krok péče, který uživatel udělal: napít se, najíst se, zpomalit dech, odpočinout si, říct to někomu. Jen výčet; aplikace z něj nic nehodnotí."
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Čas klepnutí v RFC 3339; nikdy v budoucnu."
+          }
+        },
+        "required": [
+          "id",
+          "need",
+          "occurred_at"
+        ],
+        "additionalProperties": false,
+        "description": "Jeden splněný krok péče ve hře (potřeba postavy). Od 1.4.0."
+      },
+      "description": "Volitelná kolekce splněných kroků péče pro herní vrstvu (od 1.4.0). Chybí-li v exportu, bere se jako prázdná."
     }
   },
   "required": [

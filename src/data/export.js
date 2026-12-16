@@ -13,7 +13,7 @@ import { readSnapshot, replaceSnapshot } from './db.js';
 import { assertValid, validate } from './validate.js';
 
 /** Version of the export contract this build writes and fully understands. */
-export const EXPORT_SCHEMA_VERSION = '1.3.0';
+export const EXPORT_SCHEMA_VERSION = '1.4.0';
 /** Placeholder until a release process assigns real application versions. */
 export const APP_VERSION = 'dev';
 
@@ -87,7 +87,7 @@ export async function buildExportFromSnapshot(
     exported_at: now.toISOString(),
     app_version: appVersion,
     profile: snapshot.profile ?? {},
-    records: { ...snapshot.records, body_moments: snapshot.records.body_moments ?? [] },
+    records: { ...snapshot.records, body_moments: snapshot.records.body_moments ?? [], care_actions: snapshot.records.care_actions ?? [] },
     bar: snapshot.bar,
   };
   const document = { ...envelope, checksum: await computeChecksum(envelope) };
@@ -135,6 +135,7 @@ function checkIntegrity(document) {
   uniqueIds('records/relapse_events', records.relapse_events);
   uniqueIds('records/achievements_unlocked', records.achievements_unlocked);
   uniqueIds('records/body_moments', records.body_moments ?? []);
+  uniqueIds('records/care_actions', records.care_actions ?? []);
   uniqueIds('bar/drinks', bar.drinks);
   uniqueIds('bar/consumption_log', bar.consumption_log);
 

@@ -2,14 +2,17 @@
 // Reads storage only through src/data/db.js; all rules live in src/domain/body.js.
 
 import { cs } from '../i18n/cs.js';
-import { STORE, getAll, getMeta, getProfile, putRecord, saveProfile, setMeta } from '../data/db.js';
+import { STORE, deleteById, getAll, getProfile, putRecord, saveProfile } from '../data/db.js';
 import { anchorOf } from '../domain/anchor.js';
 import { REFERENCES, avatarTierFor, bodyOverview, nextAvatarTier } from '../domain/body.js';
-import { buildMoment, currentMood, flameScale, hourCells, hourlyState, missionsDone, sparkCount, splitDuration, toggleMission } from '../domain/body-hours.js';
+import { buildMoment, currentMood, hourCells, hourlyState, sparkCount, splitDuration } from '../domain/body-hours.js';
+import { buildCareAction, gameState, needWindow } from '../domain/game.js';
 import { localDate, summarize } from '../domain/streak.js';
 import { profileWithAbstinenceStart, relapseModeOf } from '../domain/today.js';
 import { syncQuietly } from './achievements-sync.js';
 import { el, svg } from './dom.js';
+import { keeperGroup } from './keeper.js';
+import { needsCard, syncNeedsCard } from './needs.js';
 import { ATLAS, BRAZIER_RECTS, EFFECT, EFFECT_RECTS, FLAME_FRAMES, GLOW_ART, SMOKE_ART, flameLayout, frameAt, hourSpriteScale } from '../domain/flame-art.js';
 
 const t = cs.body;
@@ -28,13 +31,6 @@ const BURST_MS = 1350;
 const HOUR_TIER = { embers: 'spark', storm: 'ember', night: 'ember', peak: 'ember', turn: 'flame' };
 
 let gradientCounter = 0;
-// Set when the person just ticked a mission on; the next hourly render plays the burst once (never on load).
-let burstPending = false;
-function takeBurst() {
-  const value = burstPending;
-  burstPending = false;
-  return value;
-}
 
 /** A crop of an atlas, drawn at (x, y) with size (w, h): a nested <svg> whose viewBox is the cell. */
 function sprite(atlas, rect, x, y, w, h, attributes = {}) {
@@ -70,21 +66,23 @@ function startFlameLoop(root, intervalMs) {
 
 /**
  * `mode` 'hours' (first 48 h: `scale` from flameScale, `sparks` = one per 8 h, `mood` = light colour of the
- * newest logged mood) or 'days' (tier defaults). `fuel` lights that many of the six mission coals, `burst`
- * plays the short spark burst on the newest one (only right after the person ticked a mission).
+ * newest logged mood) or 'days' (tier defaults). `fuel` lights that many of the six coals (done needs and a
+ * logged feeling, game.js), `burst` plays the short spark burst on the newest one (only right after the person
+ * ticked a need). `pose` ('sit' | 'refresh' | 'rest') adds the keeper of the fire at the left; null draws none.
  * `days` adds a caption under the flame (the constant part when the flame is smaller in daily mode).
  */
-export function avatarSvg(tierId, { mode = 'days', phase = null, label = null, scale: scaleOverride = null, sparks = null, mood = null, days = null, fuel = 0, burst = false } = {}) {
+export function avatarSvg(tierId, { mode = 'days', phase = null, label = null, scale: scaleOverride = null, sparks = null, mood = null, days = null, fuel = 0, burst = false, pose = null } = {}) {
   const hourly = mode === 'hours';
   const layout = flameLayout(tierId, { mode: hourly ? 'hours' : 'days', spriteScale: hourly && scaleOverride !== null ? hourSpriteScale(scaleOverride) : null });
   const { view, brazier, flame, coals, glow } = layout;
   const sparkTotal = sparks ?? SPARKS[tierId];
   const base = label ?? t.avatar.alt(t.avatar.tiers[tierId].name);
-  const text = days === null ? base : `${base}. ${t.avatar.daysLabel(days)}`;
+  const withDays = days === null ? base : `${base}. ${t.avatar.daysLabel(days)}`;
+  const text = pose === null ? withDays : `${withDays}. ${t.game.keeperAlt(pose)}`;
   const bottom = days === null ? view.ground + 18 : view.height;
   // Daily view: the frame starts just above the content (smoke included), so small tiers do not float in empty space.
   const top = hourly ? 0 : Math.max(0, Math.round(Math.min(layout.tipY - (layout.index <= 1 ? 100 : 30), brazier.y - 10)));
-  const root = svg('svg', { class: 'avatar', viewBox: `0 ${top} ${view.width} ${bottom - top}`, role: 'img', 'aria-label': text, 'data-tier': tierId, 'data-phase': phase, 'data-mood': mood, 'data-days': days, 'data-mode': hourly ? 'hours' : 'days' });
+  const root = svg('svg', { class: 'avatar', viewBox: `0 ${top} ${view.width} ${bottom - top}`, role: 'img', 'aria-label': text, 'data-tier': tierId, 'data-phase': phase, 'data-mood': mood, 'data-days': days, 'data-mode': hourly ? 'hours' : 'days', 'data-pose': pose });
 
   gradientCounter += 1;
   const gradientId = `coal-glow-${gradientCounter}`;
@@ -112,12 +110,13 @@ export function avatarSvg(tierId, { mode = 'days', phase = null, label = null, s
   const [bx, by, bw, bh] = BRAZIER_RECTS[layout.index];
   root.append(sprite(ATLAS.brazier, [bx, by, bw, bh], brazier.x, brazier.y, brazier.w, brazier.h, { class: 'art-brazier' }));
   root.append(svg('ellipse', { class: 'avatar-bed', cx: view.width / 2, cy: view.ground + 2, rx: brazier.w * 0.5, ry: 4 }));
+  if (pose !== null) root.append(keeperGroup(pose, view));
 
   if (flame) {
     root.append(sprite(ATLAS.flame, FLAME_FRAMES[0], flame.x, flame.y, flame.w, flame.h, { class: 'flame-sprite', 'data-scale': flame.scale }));
   }
 
-  // Mission coals: lit ones glow, the rest stay as quiet dots. Each lit coal is one done mission.
+  // Fuel coals: lit ones glow, the rest stay as quiet dots. Each lit coal is one done need or the logged feeling.
   const lit = Math.min(Math.max(fuel, 0), coals.length);
   coals.forEach((coal, i) => {
     if (i < lit) {
@@ -182,7 +181,6 @@ function systemCard({ id, stage }) {
 }
 
 const h = cs.body.hours;
-const MISSIONS_KEY = 'body_missions';
 const TICK_MS = 30_000;
 
 function newId() {
@@ -329,21 +327,19 @@ function stripCaption(hours) {
   return el('p', { class: 'muted strip-caption', id: 'hour-strip-caption', 'aria-hidden': 'true' }, h.stripCaption(Math.floor(Math.min(Math.max(hours, 0), 48)), 48));
 }
 
-function hourCard(state, anchorMs, stored, mood, onToggle) {
+function hourCard(state, avatar, game, name, onToggle) {
   const chapter = state.chapter;
   const text = h.chapters[chapter.id];
-  const tier = HOUR_TIER[chapter.id];
   const left = formatLeft(state.msToNext);
   const nextText = state.nextId === 'daily' ? h.dailyIn(left.hours, left.minutes) : h.nextIn(h.chapters[state.nextId].name, left.hours, left.minutes);
   const whole = Math.floor(state.hours);
   const minutes = Math.floor((state.hours - whole) * 60);
 
-  const doneMissions = missionsDone(stored, anchorMs);
   const card = el(
     'section',
     { class: 'card avatar-card', id: 'hours-card', 'data-chapter': chapter.id, 'data-phase': chapter.phase, 'aria-labelledby': 'hours-h' },
     el('h3', { id: 'hours-h' }, h.heading),
-    avatarSvg(tier, { mode: 'hours', phase: chapter.phase, label: h.phases[chapter.phase], scale: flameScale(state.hours, doneMissions.size), sparks: sparkCount(state.hours), mood, days: state.days, fuel: doneMissions.size, burst: takeBurst() }),
+    avatar,
     el('p', { class: 'muted', id: 'hours-chapter-no' }, h.chapterOf(state.index + 1, state.total)),
     el('p', { class: 'big', id: 'hours-chapter' }, text.name),
     el('p', { id: 'hours-lead' }, text.lead),
@@ -362,17 +358,7 @@ function hourCard(state, anchorMs, stored, mood, onToggle) {
   sources.append(list);
   card.append(sources);
 
-  const done = doneMissions;
-  const missions = el('section', { class: 'card', id: 'hours-missions', 'aria-labelledby': 'hours-missions-h' }, el('h3', { id: 'hours-missions-h' }, h.missionsHeading));
-  const mine = chapter.missions.map((id) => ({ id, key: `${chapter.id}:${id}` }));
-  const list2 = el('ul', { class: 'plain-list' });
-  for (const mission of mine) {
-    const box = el('input', { type: 'checkbox', id: `mission-${chapter.id}-${mission.id}`, checked: done.has(mission.key) });
-    box.addEventListener('change', () => onToggle(mission.key));
-    list2.append(el('li', {}, el('label', { class: 'choice' }, box, ` ${h.missions[mission.id]}`)));
-  }
-  missions.append(list2, el('p', { class: 'muted', id: 'hours-missions-count' }, h.missionsDone(mine.filter((m) => done.has(m.key)).length, mine.length)));
-  return [card, missions];
+  return [card, needsCard(game, { name, onToggle })];
 }
 
 export function renderBody(container, ctx) {
@@ -391,8 +377,60 @@ export function renderBody(container, ctx) {
   const body = el('div', { id: 'body-content' });
   container.append(body);
 
-  let rendered = { mode: null, chapter: null, anchorMs: null, fuel: 0, mood: null, milestoneDays: 0 };
+  let rendered = { mode: null, chapter: null, anchorMs: null, windowStart: null, fuel: 0, mood: null, milestoneDays: 0, tierId: 'spark', name: '', careActions: [], moments: [] };
   let timer = null;
+
+  /** The flame (with the keeper once there is an anchor) for `state`; `game` supplies fuel, scale and pose. */
+  function drawAvatar(state, game, { burst = false } = {}) {
+    const pose = game.mode === 'none' ? null : game.pose;
+    if (state.mode === 'hours') {
+      return avatarSvg(HOUR_TIER[state.chapter.id], {
+        mode: 'hours',
+        phase: state.chapter.phase,
+        label: h.phases[state.chapter.phase],
+        scale: game.scale,
+        sparks: sparkCount(state.hours),
+        mood: rendered.mood,
+        days: state.days,
+        fuel: game.fuel,
+        pose,
+        burst,
+      });
+    }
+    return avatarSvg(rendered.tierId, { days: state.mode === 'days' ? state.days : null, fuel: game.fuel, pose, burst });
+  }
+
+  /** Re-reads the records the game depends on and updates the flame and the needs card in place. */
+  async function refreshGame({ burst = false } = {}) {
+    const [careActions, moments] = await Promise.all([getAll(db, STORE.CARE_ACTIONS), getAll(db, STORE.BODY_MOMENTS)]);
+    if (!body.isConnected || rendered.anchorMs === null) return;
+    const nowMs = Date.now();
+    const state = hourlyState({ anchorMs: rendered.anchorMs, nowMs });
+    if (state.mode !== rendered.mode) {
+      await load();
+      return;
+    }
+    const game = gameState({ anchorMs: rendered.anchorMs, nowMs, careActions, moments });
+    rendered = { ...rendered, fuel: game.fuel, mood: currentMood(moments, rendered.anchorMs), careActions, moments };
+    body.querySelector('svg.avatar')?.replaceWith(drawAvatar(state, game, { burst }));
+    syncNeedsCard(body.querySelector('#needs-card'), game);
+  }
+
+  /** Tick a need on (a new care action) or take the tick back (removes this window's actions of that need). */
+  async function toggleNeed(need) {
+    if (rendered.anchorMs === null) return;
+    const nowMs = Date.now();
+    const [careActions, moments] = await Promise.all([getAll(db, STORE.CARE_ACTIONS), getAll(db, STORE.BODY_MOMENTS)]);
+    const entry = gameState({ anchorMs: rendered.anchorMs, nowMs, careActions, moments }).needs.find((item) => item.id === need);
+    if (!entry) return;
+    if (entry.state === 'done') {
+      for (const id of entry.actionIds) await deleteById(db, STORE.CARE_ACTIONS, id);
+    } else {
+      await putRecord(db, STORE.CARE_ACTIONS, buildCareAction({ need, atMs: nowMs, nowMs }, { newId }));
+    }
+    await refreshGame({ burst: entry.state === 'open' });
+  }
+  const onToggleNeed = (need) => toggleNeed(need).catch(() => load().catch(() => {}));
 
   async function saveStart(atMs) {
     const nowMs = Date.now();
@@ -402,13 +440,13 @@ export function renderBody(container, ctx) {
 
   async function load(message = '') {
     await syncQuietly(db);
-    const [checkins, relapses, unlocked, profile, stored, moments] = await Promise.all([
+    const [checkins, relapses, unlocked, profile, moments, careActions] = await Promise.all([
       getAll(db, STORE.DAILY_CHECKINS),
       getAll(db, STORE.RELAPSE_EVENTS),
       getAll(db, STORE.ACHIEVEMENTS_UNLOCKED),
       getProfile(db),
-      getMeta(db, MISSIONS_KEY),
       getAll(db, STORE.BODY_MOMENTS),
+      getAll(db, STORE.CARE_ACTIONS),
     ]);
     if (!body.isConnected) return;
 
@@ -421,25 +459,26 @@ export function renderBody(container, ctx) {
     const tier = overview.avatar;
     const tierText = t.avatar.tiers[tier.id];
     const mood = anchor ? currentMood(moments, anchor.ms) : null;
+    const game = gameState({ anchorMs: anchor?.ms ?? null, nowMs, careActions, moments });
     rendered = {
       milestoneDays: overview.milestoneDays,
       mode: state.mode,
       chapter: state.chapter?.id ?? null,
       anchorMs: anchor?.ms ?? null,
-      fuel: anchor ? missionsDone(stored, anchor.ms).size : 0,
+      windowStart: game.window?.startMs ?? null,
+      fuel: game.fuel,
       mood,
+      tierId: tier.id,
+      name: profile?.avatar_name ?? '',
+      careActions,
+      moments,
     };
 
     const parts = [];
     if (message) parts.push(el('p', { id: 'body-message', role: 'status' }, message));
 
     if (state.mode === 'hours') {
-      parts.push(...hourCard(state, anchor.ms, stored, mood, async (key) => {
-        const next = toggleMission(stored, anchor.ms, key);
-        burstPending = missionsDone(next, anchor.ms).size > missionsDone(stored, anchor.ms).size;
-        await setMeta(db, MISSIONS_KEY, next);
-        await load();
-      }));
+      parts.push(...hourCard(state, drawAvatar(state, game), game, rendered.name, onToggleNeed));
       if (state.safetyStrip) parts.push(safetyStrip());
     } else {
       parts.push(
@@ -447,13 +486,14 @@ export function renderBody(container, ctx) {
           'section',
           { class: 'card avatar-card', id: 'avatar-card', 'aria-labelledby': 'avatar-h' },
           el('h3', { id: 'avatar-h' }, t.avatar.heading),
-          avatarSvg(tier.id, { days: state.mode === 'days' ? state.days : null }),
+          drawAvatar(state, game),
           el('p', { class: 'big', id: 'avatar-name' }, tierText.name),
           el('p', {}, tierText.text),
           ...(state.mode === 'days' ? dailyPhaseNotes(overview.effectiveDays) : []),
           el('p', { class: 'muted' }, t.avatar.note)
         )
       );
+      if (state.mode === 'days') parts.push(needsCard(game, { name: rendered.name, onToggle: onToggleNeed }));
       if (state.mode === 'none') parts.push(startForm({ nowMs, prefillMs: null, collapsed: false, onSave: saveStart }));
       if (state.safetyStrip) parts.push(safetyStrip());
       const systems = el('div', { id: 'body-systems' }, el('h3', { class: 'body-heading' }, t.systemsHeading));
@@ -472,6 +512,7 @@ export function renderBody(container, ctx) {
           nowMs,
           onSave: async (record) => {
             await putRecord(db, STORE.BODY_MOMENTS, record);
+            await refreshGame();
           },
         })
       );
@@ -489,11 +530,16 @@ export function renderBody(container, ctx) {
       return;
     }
     if (rendered.anchorMs === null) return;
-    const state = hourlyState({ anchorMs: rendered.anchorMs, nowMs: Date.now() });
-    if (state.mode !== rendered.mode || (state.chapter?.id ?? null) !== rendered.chapter) {
+    const nowMs = Date.now();
+    const state = hourlyState({ anchorMs: rendered.anchorMs, nowMs });
+    const windowStart = needWindow({ mode: state.mode, anchorMs: rendered.anchorMs, nowMs })?.startMs ?? null;
+    // A new chapter, the 48 h switch or a renewed needs window (every 6 h, or midnight in daily mode) redraws everything.
+    if (state.mode !== rendered.mode || (state.chapter?.id ?? null) !== rendered.chapter || windowStart !== rendered.windowStart) {
       load().catch(() => {});
       return;
     }
+    const game = gameState({ anchorMs: rendered.anchorMs, nowMs, careActions: rendered.careActions, moments: rendered.moments });
+    syncNeedsCard(body.querySelector('#needs-card'), game);
     if (state.mode === 'days') {
       // A new whole day passed while the view is open: update the caption in place (no re-render, so an open form is kept).
       const flameEl = body.querySelector('#avatar-card svg.avatar');
@@ -507,7 +553,8 @@ export function renderBody(container, ctx) {
         const next = nextAvatarTier(Math.max(rendered.milestoneDays, state.days));
         if (nextEl) nextEl.textContent = next ? t.avatar.nextUpgrade(t.avatar.tiers[next.id].name, next.inDays) : t.avatar.topTier;
         flameEl.setAttribute('data-days', String(state.days));
-        flameEl.setAttribute('aria-label', `${t.avatar.alt(t.avatar.tiers[flameEl.getAttribute('data-tier')].name)}. ${t.avatar.daysLabel(state.days)}`);
+        const pose = flameEl.getAttribute('data-pose');
+        flameEl.setAttribute('aria-label', `${t.avatar.alt(t.avatar.tiers[flameEl.getAttribute('data-tier')].name)}. ${t.avatar.daysLabel(state.days)}${pose ? `. ${t.game.keeperAlt(pose)}` : ''}`);
         const caption = flameEl.querySelector('.avatar-days');
         if (caption) caption.textContent = t.avatar.daysLabel(state.days);
         const streakEl = body.querySelector('#body-streak');
@@ -529,19 +576,7 @@ export function renderBody(container, ctx) {
     if (strip && Number(strip.getAttribute('data-done')) !== hourCells(state.hours).filter((cell) => cell.state === 'done').length) {
       strip.replaceWith(hourStrip(state.hours));
       body.querySelector('#hour-strip-caption')?.replaceWith(stripCaption(state.hours));
-      const flame = body.querySelector('#hours-card svg.avatar');
-      flame?.replaceWith(
-        avatarSvg(HOUR_TIER[state.chapter.id], {
-          mode: 'hours',
-          fuel: rendered.fuel,
-          phase: state.chapter.phase,
-          label: h.phases[state.chapter.phase],
-          scale: flameScale(state.hours, rendered.fuel),
-          sparks: sparkCount(state.hours),
-          mood: rendered.mood,
-          days: state.days,
-        })
-      );
+      body.querySelector('#hours-card svg.avatar')?.replaceWith(drawAvatar(state, game));
     }
   }
 
