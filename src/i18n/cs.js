@@ -810,19 +810,21 @@ export const cs = Object.freeze({
   }),
 
   testBadge: 'Testovací verze',
-  // "Dům": objects of the first month (MRD 4.6e). Working texts without clinical review (MRD 12.3); the
-  // card is text only until the artwork arrives.
+  // "Dům": objects of the first month (MRD 4.6e, 4.6f). Working texts without clinical review (MRD 12.3);
+  // the picture above the flame shows the same objects.
   scene: Object.freeze({
     heading: 'Dům',
     lead: 'Přístřešek se po dnech mění v domov. Nic se neodebírá, ani po uklouznutí.',
-    firstItem: (name) => `Po 48 hodinách přibude první předmět: ${name}.`,
+    firstItem: (name, hours) => `Po ${hours} hodinách přibude první předmět: ${name}.`,
+    stageAlt: (n, total) => (n === 0 ? 'Domov: zatím jen základní přístřešek' : `Domov: v domě je ${n} z ${total} předmětů`),
     count: (n, total) => `V domě je ${n} z ${total} předmětů.`,
     latest: (name, effect, arrived) => `${arrived ? 'Nově přibylo' : 'Poslední přírůstek'}: ${name}. ${effect}.`,
     next: (name, days) => `Další předmět: ${name} za ${pluralDays(days)}.`,
     complete: (total) => `Dům má všech ${total} předmětů prvního měsíce.`,
     listHeading: 'Co už v domě je',
-    note: 'Zatím jen text, grafika přijde později. Pracovní znění.',
+    note: 'Obrázek domu ukazuje, co už v domě je. Pracovní znění.',
     items: Object.freeze({
+      wool_blanket: Object.freeze({ name: 'Vlněná přikrývka', effect: 'Teplejší lavice u ohně' }),
       pillow: Object.freeze({ name: 'Polštář', effect: 'Pohodlnější posezení na lavici' }),
       wall_shelf: Object.freeze({ name: 'Nástěnná police', effect: 'První úložný prostor' }),
       lantern: Object.freeze({ name: 'Lucerna', effect: 'Další zdroj teplého světla' }),

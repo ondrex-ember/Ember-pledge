@@ -10,6 +10,12 @@ fails = []
 def check(name, cond, extra=''):
     print(('PASS ' if cond else 'FAIL ') + name + (' :: ' + str(extra) if extra and not cond else ''))
     if not cond: fails.append(name)
+async def until(page, expr, seconds=8):
+    """Polls `expr` with evaluate (wait_for_function would eval a string, which the page's CSP forbids)."""
+    for _ in range(int(seconds * 20)):
+        if await page.evaluate(expr): return True
+        await page.wait_for_timeout(50)
+    return False
 async def text(page, sel): return (await page.inner_text(sel)).strip()
 LOCAL = """(h)=>{const d=new Date(Date.now()-h*3600e3);const p=n=>String(n).padStart(2,'0');
   return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`}"""
@@ -114,13 +120,13 @@ async def main():
             safety = await text(page, '#hours-safety')
             check('safety strip with 155/112 and questionnaire link', '155' in safety and '112' in safety and await page.get_attribute('#hours-risk-link', 'href') == '#/dotaznik', safety)
             check('disclaimer still visible', await page.locator('#body-disclaimer').count() == 1)
-            # pixel-level guard: the flame must sit inside its SVG box in every phase (regression: CSS transform-box pushed it out)
-            BOX = "()=>{const s=document.querySelector('svg.avatar');const r=s.getBoundingClientRect();const vb=s.viewBox.baseVal;const k=r.width/vb.width;const f=s.querySelector('.flame-sprite');const x=+f.getAttribute('x'),y=+f.getAttribute('y'),w=+f.getAttribute('width'),h=+f.getAttribute('height');const L=r.left+(x+w*105/444)*k,R=r.left+(x+w*344/444)*k,T=r.top+(y+h*34/444)*k,B=r.top+(y+h*392/444)*k;return {inside:L>=r.left-1&&R<=r.right+1&&T>=r.top-1&&B<=r.bottom+1,h:B-T,w:R-L}}"
+            # geometry guard: the flame must sit inside its own SVG box in every phase (regression: CSS transform-box pushed it out); the box is then placed on the hearth
+            BOX = "()=>{const s=document.querySelector('svg.avatar');const vb=s.viewBox.baseVal;const f=s.querySelector('.flame-sprite');const x=+f.getAttribute('x'),y=+f.getAttribute('y'),w=+f.getAttribute('width'),h=+f.getAttribute('height');const L=x+w*105/444,R=x+w*344/444,T=y+h*34/444,B=y+h*392/444;return {inside:L>=vb.x-1&&R<=vb.x+vb.width+1&&T>=vb.y-1&&B<=vb.y+vb.height+1,h:B-T,w:R-L}}"
             box = await page.evaluate(BOX)
             check('flame inside its SVG box (flicker phase)', box['inside'] and box['h'] > 10, box)
             check('hour strip: 48 cells, 8 done at 8 h, one current', await page.locator('#hour-strip rect').count() == 48 and await page.locator('#hour-strip .hs-done').count() == 8 and await page.locator('#hour-strip .hs-current').count() == 1)
             check('hour strip has a text alternative', 'Uplynulo 8 z 48 hodin' in (await page.get_attribute('#hour-strip', 'aria-label')))
-            check('day count caption in hourly mode (0 days)', (await page.text_content('svg.avatar .avatar-days')).strip() == 'Uplynulo: 0 dní', (await page.text_content('svg.avatar .avatar-days')).strip())
+            check('day count line under the home picture in hourly mode (0 days)', (await page.text_content('#hours-card #scene-days')).strip() == 'Uplynulo: 0 dní', (await page.text_content('#hours-card #scene-days')).strip())
             check('flame sparks follow hours (8 h -> 1 spark)', await page.locator('svg.avatar .avatar-spark').count() == 1)
             scale8 = await page.evaluate("document.querySelector('.flame-sprite').getAttribute('data-scale')")
             vb0 = await page.evaluate("document.querySelector('.flame-sprite').getAttribute('viewBox')")
@@ -132,10 +138,11 @@ async def main():
             check('no percentages in hourly view', '%' not in await text(page, '#body-content'))
             check('needs card: five check boxes, none done, help link always there', await page.locator('#needs-card input[type=checkbox]').count() == 5 and 'Splněno 0 z 5' in await text(page, '#needs-count') and await page.get_attribute('#needs-help', 'href') == '#/dotaznik', await text(page, '#needs-card'))
             check('needs renew text shows the 6 h window', 'Potřeby se obnoví za' in await text(page, '#needs-renewal'), await text(page, '#needs-renewal'))
-            check('keeper sits by the fire at the start', await page.locator('svg.avatar .keeper').count() == 1 and await page.get_attribute('svg.avatar', 'data-pose') == 'sit')
+            check('the flame stands inside the painted home and the keeper sits by it at the start', await page.locator('svg.scene-stage svg.avatar').count() == 1 and await page.locator('svg.scene-stage .scene-keeper').count() == 1 and await page.get_attribute('svg.scene-stage', 'data-keeper') == 'sit_linen' and await page.locator('svg.scene-stage .scene-room').count() == 1)
             await page.check('#need-water'); await page.wait_for_selector("#needs-count:has-text('Splněno 1 z 5')")
             check('need stays ticked in place (no re-render)', await page.is_checked('#need-water'))
-            check('keeper refreshes after water', await page.get_attribute('svg.avatar', 'data-pose') == 'refresh' and await page.locator('svg.avatar .keeper-cup').count() == 1)
+            assert await until(page, "document.querySelectorAll('svg.scene-stage .scene-keeper').length===1 && document.querySelector('svg.scene-stage .scene-keeper').getAttribute('href').endsWith('/drink.webp')"), 'keeper image swap'
+            check('keeper drinks after water, and the picture says so', await page.get_attribute('svg.scene-stage', 'data-keeper') == 'drink' and 'Strážce se občerstvuje u ohně' in await page.get_attribute('svg.scene-stage', 'aria-label'), await page.get_attribute('svg.scene-stage', 'aria-label'))
             scale_fuel = await page.evaluate("document.querySelector('.flame-sprite').getAttribute('data-scale')")
             check('a done need lights one coal and bursts once', await page.locator('svg.avatar .coal-lit').count() == 1 and await page.locator('svg.avatar .coal-burst').count() == 3)
             check('a done need makes the flame slightly bigger', scale_fuel != scale8, [scale8, scale_fuel])
@@ -143,10 +150,11 @@ async def main():
             await page.reload(); await page.wait_for_selector('#hours-card')
             check('after reload the coal stays lit, no burst, need still ticked', await page.locator('svg.avatar .coal-lit').count() == 1 and await page.locator('svg.avatar .coal-burst').count() == 0 and await page.is_checked('#need-water'))
             await page.uncheck('#need-water'); await page.wait_for_selector("#needs-count:has-text('Splněno 0 z 5')")
-            check('un-checking the need extinguishes the coal and the keeper sits again', await page.locator('svg.avatar .coal-lit').count() == 0 and await page.locator('svg.avatar .coal-burst').count() == 0 and await page.get_attribute('svg.avatar', 'data-pose') == 'sit')
+            check('un-checking the need extinguishes the coal and the keeper sits again', await page.locator('svg.avatar .coal-lit').count() == 0 and await page.locator('svg.avatar .coal-burst').count() == 0 and await page.get_attribute('svg.scene-stage', 'data-keeper') == 'sit_linen')
             await page.check('#need-water'); await page.wait_for_selector("#needs-count:has-text('Splněno 1 z 5')")
             await page.check('#need-rest'); await page.wait_for_selector("#needs-count:has-text('Splněno 2 z 5')")
-            check('the newest need decides the pose (rest -> leaning back under a blanket)', await page.get_attribute('svg.avatar', 'data-pose') == 'rest' and await page.locator('svg.avatar .keeper-blanket').count() == 1 and await page.locator('svg.avatar .coal-lit').count() == 2)
+            assert await until(page, "document.querySelectorAll('svg.scene-stage .scene-keeper').length===1 && document.querySelector('svg.scene-stage .scene-keeper').getAttribute('href').endsWith('/sleep.webp')"), 'keeper image swap'
+            check('the newest need decides the place (rest -> he sleeps in the bed, in front of it)', await page.get_attribute('svg.scene-stage', 'data-keeper') == 'sleep' and 'Strážce odpočívá u ohně' in await page.get_attribute('svg.scene-stage', 'aria-label') and await page.locator('svg.avatar .coal-lit').count() == 2)
             stored_actions = (await page.evaluate(READ))['actions']
             check('care actions are stored as records', stored_actions == 2, stored_actions)
             await page.uncheck('#need-rest'); await page.wait_for_selector("#needs-count:has-text('Splněno 1 z 5')")
@@ -214,15 +222,15 @@ async def main():
             await page.goto(URL + '#/telo'); await page.wait_for_selector('#start-form')
             await set_start(page, 50); await page.wait_for_selector("#body-streak:has-text('2 dny')")
             check('50 h: daily mode, no hour card', await page.locator('#hours-card').count() == 0 and '2 dny' in await text(page, '#body-streak'), await text(page, '#body-streak'))
-            check('50 h: day count caption under the flame', (await page.text_content('#avatar-card .avatar-days')).strip() == 'Uplynulo: 2 dny' and 'Uplynulo: 2 dny' in (await page.get_attribute('#avatar-card svg.avatar', 'aria-label')), (await page.text_content('#avatar-card .avatar-days')).strip())
-            check('50 h: brazier and caption inside the SVG box', await page.evaluate("()=>{const s=document.querySelector('#avatar-card svg.avatar');const r=s.getBoundingClientRect();const vb=s.viewBox.baseVal;const k=r.width/vb.width;const b=s.querySelector('.art-brazier');const x=+b.getAttribute('x'),y=+b.getAttribute('y'),w=+b.getAttribute('width'),h=+b.getAttribute('height');const c=s.querySelector('.avatar-days').getBoundingClientRect();return x>=0&&y>=vb.y&&x+w<=vb.width&&y+h<=vb.y+vb.height&&c.width>0&&c.left>=r.left-1&&c.right<=r.right+1&&c.bottom<=r.bottom+1}"))
+            check('50 h: day count line under the home picture', (await page.text_content('#avatar-card #scene-days')).strip() == 'Uplynulo: 2 dny' and 'Uplynulo: 2 dny' in (await page.get_attribute('#avatar-card svg.scene-stage', 'aria-label')), (await page.text_content('#avatar-card #scene-days')).strip())
+            check('50 h: brazier inside the flame box, the picture holds the flame and the day line is visible', await page.evaluate("()=>{const s=document.querySelector('#avatar-card svg.avatar');const vb=s.viewBox.baseVal;const b=s.querySelector('.art-brazier');const x=+b.getAttribute('x'),y=+b.getAttribute('y'),w=+b.getAttribute('width'),h=+b.getAttribute('height');const st=document.querySelector('#avatar-card svg.scene-stage').getBoundingClientRect();const c=document.querySelector('#avatar-card #scene-days').getBoundingClientRect();return x>=vb.x&&y>=vb.y&&x+w<=vb.x+vb.width&&y+h<=vb.y+vb.height&&c.width>0&&c.top>=st.bottom-1}"))
             check('50 h: daily phase entry is announced and days count as upgrades', 'Nová fáze: dny' in await text(page, '#avatar-phase') and 'Plamínek za 5 dní' in await text(page, '#avatar-next'), [await text(page, '#avatar-phase'), await text(page, '#avatar-next')])
             check('50 h: flame is visible in the daily phase (ember tier, sprite drawn)', await page.get_attribute('#avatar-card svg.avatar', 'data-tier') == 'ember' and await page.locator('#avatar-card .flame-sprite').count() == 1)
             check('50 h: safety strip still shown', await page.locator('#hours-safety').count() == 1)
             check('50 h: systems follow anchor days (day 2 = start stage)', await page.evaluate("[...document.querySelectorAll('.body-system')].every(s=>s.dataset.stage==='start')"))
             await page.click('#start-card summary'); await page.fill('#start-input', await page.evaluate(LOCAL, 80)); await page.click('#start-save')
             await page.wait_for_selector("#body-streak:has-text('3 dny')")
-            check('80 h: caption follows the anchor (3 days)', (await page.text_content('#avatar-card .avatar-days')).strip() == 'Uplynulo: 3 dny', (await page.text_content('#avatar-card .avatar-days')).strip())
+            check('80 h: day line follows the anchor (3 days)', (await page.text_content('#avatar-card #scene-days')).strip() == 'Uplynulo: 3 dny', (await page.text_content('#avatar-card #scene-days')).strip())
             check('80 h: next upgrade follows the days', 'za 4 dny' in await text(page, '#avatar-next'), await text(page, '#avatar-next'))
             check('80 h: strip gone', await page.locator('#hours-safety').count() == 0 and '3 dny' in await text(page, '#body-streak'), await text(page, '#body-streak'))
             await page.click('#start-card summary'); await page.fill('#start-input', await page.evaluate(LOCAL, 24 * 8 + 2)); await page.click('#start-save')

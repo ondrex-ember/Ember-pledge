@@ -202,7 +202,7 @@ button { max-width: 100%; white-space: normal; }
 
 /* "Tělo" view: flame avatar and system cards (MRD 12.16). Presentation only, no inline styles. */
 .avatar-card { text-align: center; }
-.avatar { display: block; width: 9rem; max-width: 60%; height: auto; margin: .25rem auto .5rem; }
+.avatar:not(.avatar-in-scene) { display: block; width: 9rem; max-width: 60%; height: auto; margin: .25rem auto .5rem; }
 .avatar-bed { fill: #6b3b1f; opacity: .55; }
 .avatar-spark { fill: #ffa94d; }
 .body-heading { margin: 1rem 0 .25rem; font-size: 1.15rem; }
@@ -215,7 +215,7 @@ button { max-width: 100%; white-space: normal; }
 /* Painted flame (assets/*.png). The frames are swapped by JS (viewBox of .flame-sprite); the rules below
    only add glow, smoke, spark and burst motion. Never animate an element that carries a `transform`
    attribute with CSS transforms: the position lives on the wrapper <g>, the motion on the inner <g>. */
-.avatar { width: 12rem; max-width: 75%; }
+.avatar:not(.avatar-in-scene) { width: 12rem; max-width: 75%; }
 .avatar[data-phase="dim"] .flame-sprite { opacity: .8; }
 .art-glow { opacity: .85; }
 .avatar[data-phase="dim"] .art-glow { opacity: .55; }
@@ -271,6 +271,11 @@ button { max-width: 100%; white-space: normal; }
 .avatar-days { font-size: 24px; font-weight: 600; fill: var(--fg); }
 .avatar[data-mode="days"] .avatar-days { font-size: 22px; }
 .avatar-glow { fill: #ffd43b; opacity: .22; }
+/* Home picture (MRD 4.6f): the painted room with the flame inside. The flame is a nested <svg> placed by JS. */
+.scene-figure { margin: .25rem 0 .5rem; }
+.scene-stage { display: block; width: 100%; height: auto; border-radius: .5rem; background: #2d2420; }
+.avatar-in-scene { overflow: visible; }
+.scene-days { margin: .35rem 0 0; font-weight: 600; text-align: center; }
 .avatar[data-mood="1"] .avatar-glow, .avatar[data-mood="2"] .avatar-glow { fill: #9db4c0; }
 .avatar[data-mood="4"] .avatar-glow, .avatar[data-mood="5"] .avatar-glow { fill: #ffa94d; opacity: .3; }
 

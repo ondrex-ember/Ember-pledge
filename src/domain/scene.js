@@ -1,5 +1,5 @@
 // The home of the first month (docs/MRD.md 4.6e, DESIGN_medieval_progression.md): a plain shelter that
-// becomes a real home, one object per day from day 3 to day 31. Pure: no DOM, no storage, no clock.
+// becomes a real home, one object per day from day 2 to day 31. Pure: no DOM, no storage, no clock.
 //
 // Rules (MRD 1.4 and GAME_DESIGN.md section 2):
 //  - objects only arrive; nothing is ever taken away, also not after a relapse;
@@ -15,8 +15,10 @@
 // third is what guarantees that no object ever disappears; after a lapse the home keeps growing by one
 // object per confirmed day (the same "higher of" idea as the flame level, MRD 4.6).
 //
-// Day numbering follows the owner's plan: day N begins after N-1 completed days, so day 3 starts at
-// 48 hours (the switch from the hourly to the daily phase) and day 31 after 30 completed days.
+// Day numbering follows the owner's plan: day N begins after N-1 completed days, so day 2 starts at
+// 24 hours (the woollen blanket), day 3 at 48 hours (the switch from the hourly to the daily phase) and
+// day 31 after 30 completed days. Day 1 is the plain shelter, there from the first moment.
+// The picture itself (which layer is there on which day, the view) is in scene-art.js.
 // Craving stones (one per craving that passed, `gameState().passedTotal`) belong along the hearth;
 // they need no data of their own and wait for the artwork.
 
@@ -24,18 +26,19 @@ import { MS_PER_HOUR } from './anchor.js';
 
 const MS_PER_DAY = 24 * MS_PER_HOUR;
 
-export const SCENE_FIRST_DAY = 3;
+export const SCENE_FIRST_DAY = 2;
 export const SCENE_LAST_DAY = 31;
 
 /** `common`: a function that other worlds also have (see MODE_VARIANTS); `unique`: only this world has it. */
 const item = (day, id, kind, { slot = null, supports = [] } = {}) => Object.freeze({ day, id, kind, slot, supports: Object.freeze(supports) });
 
 /**
- * The 29 objects of the first month, in day order. `slot` is the function a common object stands for
+ * The 30 objects of the first month, in day order. `slot` is the function a common object stands for
  * in MODE_VARIANTS; `supports` lists what the object makes visible: a need (`care_actions[].need`),
  * `feeling` (the feeling log) or `fuel` (feeding the fire). It never gates the action itself.
  */
 export const SCENE_ITEMS = Object.freeze([
+  item(2, 'wool_blanket', 'common'),
   item(3, 'pillow', 'common'),
   item(4, 'wall_shelf', 'common'),
   item(5, 'lantern', 'common', { slot: 'light' }),

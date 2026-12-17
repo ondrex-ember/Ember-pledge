@@ -8,7 +8,7 @@ import { REFERENCES, avatarTierFor, bodyOverview, nextAvatarTier } from '../doma
 import { buildMoment, currentMood, hourCells, hourlyState, sparkCount, splitDuration } from '../domain/body-hours.js';
 import { minutesOf, runningEpisode } from '../domain/craving.js';
 import { gameState, needWindow } from '../domain/game.js';
-import { sceneDays } from '../domain/scene.js';
+import { SCENE_TOTAL, sceneDays } from '../domain/scene.js';
 import { localDate, summarize } from '../domain/streak.js';
 import { profileWithAbstinenceStart, relapseModeOf } from '../domain/today.js';
 import { syncQuietly } from './achievements-sync.js';
@@ -18,6 +18,7 @@ import { el, svg } from './dom.js';
 import { keeperGroup } from './keeper.js';
 import { needsCard, syncNeedsCard } from './needs.js';
 import { sceneCard } from './scene.js';
+import { sceneStage, updateStage } from './scene-stage.js';
 import { ATLAS, BRAZIER_RECTS, EFFECT, EFFECT_RECTS, FLAME_FRAMES, GLOW_ART, SMOKE_ART, flameLayout, frameAt, hourSpriteScale } from '../domain/flame-art.js';
 
 const t = cs.body;
@@ -90,7 +91,7 @@ export function avatarSvg(tierId, { mode = 'days', phase = null, label = null, s
   const bottom = days === null ? view.ground + 18 : view.height;
   // Daily view: the frame starts just above the content (smoke included), so small tiers do not float in empty space.
   const top = hourly ? 0 : Math.max(0, Math.round(Math.min(layout.tipY - (layout.index <= 1 ? 100 : 30), brazier.y - 10)));
-  const root = svg('svg', { class: 'avatar', viewBox: `0 ${top} ${view.width} ${bottom - top}`, role: 'img', 'aria-label': text, 'data-tier': tierId, 'data-phase': phase, 'data-mood': mood, 'data-days': days, 'data-mode': hourly ? 'hours' : 'days', 'data-pose': pose });
+  const root = svg('svg', { class: 'avatar', viewBox: `0 ${top} ${view.width} ${bottom - top}`, role: 'img', 'aria-label': text, 'data-tier': tierId, 'data-phase': phase, 'data-mood': mood, 'data-days': days, 'data-mode': hourly ? 'hours' : 'days', 'data-pose': pose, 'data-brazier-w': brazier.w.toFixed(2), 'data-foot-x': (view.width / 2).toFixed(2), 'data-foot-y': view.ground + 2 });
 
   gradientCounter += 1;
   const gradientId = `coal-glow-${gradientCounter}`;
@@ -388,26 +389,67 @@ export function renderBody(container, ctx) {
   let rendered = { mode: null, chapter: null, anchorMs: null, windowStart: null, fuel: 0, mood: null, milestoneDays: 0, tierId: 'spark', name: '', careActions: [], moments: [], cravings: [], confirmedDays: 0, sceneDays: 0 };
   let timer = null;
 
-  /** The flame (with the keeper once there is an anchor) for `state`; `game` supplies fuel, scale and pose. */
-  function drawAvatar(state, game, { burst = false } = {}) {
-    const pose = game.mode === 'none' ? null : game.pose;
+  /** The animated flame for `state`; `game` supplies fuel and scale. The keeper is part of the home picture, not of the flame. */
+  function flameFor(state, game, { burst = false } = {}) {
     // While a craving lasts the flame flickers faster; it never shrinks and nothing is taken away.
     const craving = game.craving.state === 'active';
     if (state.mode === 'hours') {
-      return avatarSvg(HOUR_TIER[state.chapter.id], {
-        mode: 'hours',
-        phase: craving ? 'flicker' : state.chapter.phase,
-        label: h.phases[state.chapter.phase],
-        scale: game.scale,
-        sparks: sparkCount(state.hours),
-        mood: rendered.mood,
-        days: state.days,
-        fuel: game.fuel,
-        pose,
-        burst,
-      });
+      const tierId = HOUR_TIER[state.chapter.id];
+      return {
+        tierId,
+        avatar: avatarSvg(tierId, {
+          mode: 'hours',
+          phase: craving ? 'flicker' : state.chapter.phase,
+          label: h.phases[state.chapter.phase],
+          scale: game.scale,
+          sparks: sparkCount(state.hours),
+          mood: rendered.mood,
+          fuel: game.fuel,
+          burst,
+        }),
+      };
     }
-    return avatarSvg(rendered.tierId, { days: state.mode === 'days' ? state.days : null, fuel: game.fuel, pose, burst, phase: craving ? 'flicker' : null });
+    return { tierId: rendered.tierId, avatar: avatarSvg(rendered.tierId, { fuel: game.fuel, burst, phase: craving ? 'flicker' : null }) };
+  }
+
+  /** One description of the whole picture for assistive technology: flame, days, keeper and the home. */
+  function stageLabel(state, avatar, game) {
+    const days = state.mode === 'hours' || state.mode === 'days' ? t.avatar.daysLabel(state.days) : null;
+    const keeper = game.mode === 'none' ? null : t.game.keeperAlt(game.pose);
+    const count = Math.max(0, rendered.sceneDays);
+    return [avatar.getAttribute('aria-label'), days, keeper, cs.scene.stageAlt(count, SCENE_TOTAL)].filter(Boolean).join('. ');
+  }
+
+  const daysText = (state) => (state.mode === 'hours' || state.mode === 'days' ? t.avatar.daysLabel(state.days) : '');
+
+  /** The home picture with the flame in it, the keeper where the newest need happens, and the days line under it. */
+  function drawScene(state, game, { burst = false } = {}) {
+    const { tierId, avatar } = flameFor(state, game, { burst });
+    const days = daysText(state);
+    const stage = sceneStage({
+      visualDay: rendered.sceneDays + 1,
+      tierId,
+      avatar,
+      lastNeed: game.mode === 'none' ? null : game.lastNeed,
+      label: stageLabel(state, avatar, game),
+      days: state.mode === 'hours' || state.mode === 'days' ? state.days : null,
+    });
+    return el('figure', { class: 'scene-figure', id: 'scene-figure' }, stage, ...(days === '' ? [] : [el('p', { class: 'scene-days', id: 'scene-days' }, days)]));
+  }
+
+  /** Updates the flame and the keeper of the picture in place (no redraw of the room). */
+  function updateScene(state, game, { burst = false } = {}) {
+    const figure = body.querySelector('#scene-figure');
+    const stage = figure?.querySelector('svg.scene-stage');
+    if (!stage || Number(stage.getAttribute('data-visual-day')) !== rendered.sceneDays + 1) {
+      figure?.replaceWith(drawScene(state, game, { burst }));
+      return;
+    }
+    const { tierId, avatar } = flameFor(state, game, { burst });
+    updateStage(stage, { visualDay: rendered.sceneDays + 1, tierId, avatar, lastNeed: game.mode === 'none' ? null : game.lastNeed, label: stageLabel(state, avatar, game) });
+    if (state.mode === 'hours' || state.mode === 'days') stage.setAttribute('data-days', String(state.days));
+    const line = figure.querySelector('#scene-days');
+    if (line) line.textContent = daysText(state);
   }
 
   /** Re-reads the records the game depends on and updates the flame and the needs card in place. */
@@ -422,7 +464,7 @@ export function renderBody(container, ctx) {
     }
     const game = gameState({ anchorMs: rendered.anchorMs, nowMs, careActions, moments, cravings });
     rendered = { ...rendered, fuel: game.fuel, mood: currentMood(moments, rendered.anchorMs), careActions, moments, cravings };
-    body.querySelector('svg.avatar')?.replaceWith(drawAvatar(state, game, { burst }));
+    updateScene(state, game, { burst });
     syncNeedsCard(body.querySelector('#needs-card'), game);
   }
 
@@ -513,7 +555,7 @@ export function renderBody(container, ctx) {
     if (running) parts.push(el('p', { id: 'craving-active-note', class: 'muted' }, t.game.cravingActiveNote));
 
     if (state.mode === 'hours') {
-      parts.push(...hourCard(state, drawAvatar(state, game, { burst }), game, rendered.name, onToggleNeed, craving));
+      parts.push(...hourCard(state, drawScene(state, game, { burst }), game, rendered.name, onToggleNeed, craving));
       if (state.safetyStrip) parts.push(safetyStrip());
       parts.push(sceneCard({ days: homeDays }));
     } else {
@@ -522,7 +564,7 @@ export function renderBody(container, ctx) {
           'section',
           { class: 'card avatar-card', id: 'avatar-card', 'aria-labelledby': 'avatar-h' },
           el('h3', { id: 'avatar-h' }, t.avatar.heading),
-          drawAvatar(state, game, { burst }),
+          drawScene(state, game, { burst }),
           el('p', { class: 'big', id: 'avatar-name' }, tierText.name),
           el('p', {}, tierText.text),
           ...(state.mode === 'days' ? dailyPhaseNotes(overview.effectiveDays) : []),
@@ -574,20 +616,21 @@ export function renderBody(container, ctx) {
       load().catch(() => {});
       return;
     }
-    // A new day of progress passed while the view is open: only the home card is redrawn (open forms stay).
+    const game = gameState({ anchorMs: rendered.anchorMs, nowMs, careActions: rendered.careActions, moments: rendered.moments, cravings: rendered.cravings });
+    // A new day of progress passed while the view is open: the home picture and its card are redrawn (open forms stay).
     const homeDays = sceneDays({ anchorMs: rendered.anchorMs, nowMs, confirmedDays: rendered.confirmedDays, bestDays: rendered.sceneDays });
     if (homeDays !== rendered.sceneDays) {
       rendered.sceneDays = homeDays;
       body.querySelector('#scene-card')?.replaceWith(sceneCard({ days: homeDays }));
+      updateScene(state, game);
       rememberHome(homeDays).catch(() => {});
     }
-    const game = gameState({ anchorMs: rendered.anchorMs, nowMs, careActions: rendered.careActions, moments: rendered.moments, cravings: rendered.cravings });
     syncNeedsCard(body.querySelector('#needs-card'), game);
     if (state.mode === 'days') {
-      // A new whole day passed while the view is open: update the caption in place (no re-render, so an open form is kept).
-      const flameEl = body.querySelector('#avatar-card svg.avatar');
-      if (flameEl && Number(flameEl.getAttribute('data-days')) !== state.days) {
-        if (avatarTierFor(Math.max(rendered.milestoneDays, state.days)).id !== flameEl.getAttribute('data-tier')) {
+      // A new whole day passed while the view is open: update the line and the labels in place (no re-render, so an open form is kept).
+      const stage = body.querySelector('#avatar-card svg.scene-stage');
+      if (stage && Number(stage.getAttribute('data-days')) !== state.days) {
+        if (avatarTierFor(Math.max(rendered.milestoneDays, state.days)).id !== rendered.tierId) {
           // The new day lifts the flame to the next tier: redraw the card (it also refreshes the "next upgrade" line).
           load().catch(() => {});
           return;
@@ -595,11 +638,7 @@ export function renderBody(container, ctx) {
         const nextEl = body.querySelector('#avatar-next');
         const next = nextAvatarTier(Math.max(rendered.milestoneDays, state.days));
         if (nextEl) nextEl.textContent = next ? t.avatar.nextUpgrade(t.avatar.tiers[next.id].name, next.inDays) : t.avatar.topTier;
-        flameEl.setAttribute('data-days', String(state.days));
-        const pose = flameEl.getAttribute('data-pose');
-        flameEl.setAttribute('aria-label', `${t.avatar.alt(t.avatar.tiers[flameEl.getAttribute('data-tier')].name)}. ${t.avatar.daysLabel(state.days)}${pose ? `. ${t.game.keeperAlt(pose)}` : ''}`);
-        const caption = flameEl.querySelector('.avatar-days');
-        if (caption) caption.textContent = t.avatar.daysLabel(state.days);
+        updateScene(state, game);
         const streakEl = body.querySelector('#body-streak');
         if (streakEl) streakEl.textContent = h.daysMode(state.days);
       }
@@ -619,7 +658,7 @@ export function renderBody(container, ctx) {
     if (strip && Number(strip.getAttribute('data-done')) !== hourCells(state.hours).filter((cell) => cell.state === 'done').length) {
       strip.replaceWith(hourStrip(state.hours));
       body.querySelector('#hour-strip-caption')?.replaceWith(stripCaption(state.hours));
-      body.querySelector('#hours-card svg.avatar')?.replaceWith(drawAvatar(state, game));
+      updateScene(state, game);
     }
   }
 

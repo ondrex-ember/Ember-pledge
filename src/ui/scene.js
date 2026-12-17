@@ -1,8 +1,8 @@
-// "Dům" card of the Tělo tab (MRD 4.6e): the objects of the first month as text until the artwork
-// exists. Draws what sceneState() says; stores nothing and asks for nothing.
+// "Dům" card of the Tělo tab (MRD 4.6e): the objects of the first month as text, next to the picture
+// of the home (scene-stage.js). Draws what sceneState() says; stores nothing and asks for nothing.
 
 import { cs } from '../i18n/cs.js';
-import { sceneState } from '../domain/scene.js';
+import { daysNeeded, sceneState } from '../domain/scene.js';
 import { el } from './dom.js';
 
 const t = cs.scene;
@@ -13,7 +13,7 @@ export function sceneCard({ days }) {
   const parts = [el('h3', { id: 'scene-h' }, t.heading), el('p', { class: 'muted', id: 'scene-lead' }, t.lead)];
 
   if (state.count === 0) {
-    parts.push(el('p', { id: 'scene-first' }, t.firstItem(t.items[state.next.id].name)));
+    parts.push(el('p', { id: 'scene-first' }, t.firstItem(t.items[state.next.id].name, daysNeeded(state.next.day) * 24)));
   } else {
     const latest = t.items[state.latest.id];
     parts.push(

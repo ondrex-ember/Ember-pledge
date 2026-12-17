@@ -13,16 +13,16 @@ const NOW = Date.UTC(2026, 11, 20, 12, 0, 0);
 
 // The owner's plan (DESIGN_medieval_progression.md), day -> id. Guards against silent edits of the catalogue.
 const PLAN = {
-  3: 'pillow', 4: 'wall_shelf', 5: 'lantern', 6: 'herb_pot', 7: 'wooden_bed', 8: 'firewood_basket', 9: 'ceramic_jug',
+  2: 'wool_blanket', 3: 'pillow', 4: 'wall_shelf', 5: 'lantern', 6: 'herb_pot', 7: 'wooden_bed', 8: 'firewood_basket', 9: 'ceramic_jug',
   10: 'wooden_chest', 11: 'wool_vest', 12: 'dining_table', 13: 'dried_herbs', 14: 'woven_rug', 15: 'writing_desk',
   16: 'leather_journal', 17: 'iron_kettle', 18: 'second_stool_cup', 19: 'hourglass', 20: 'wool_cloak', 21: 'bookcase',
   22: 'wooden_shutters', 23: 'herb_mortar', 24: 'pottery_shelf', 25: 'fine_coat', 26: 'carved_figurine',
   27: 'wooden_armchair', 28: 'woven_hanging', 29: 'second_plant', 30: 'stone_hearth_platform', 31: 'iron_hearth',
 };
 
-test('the catalogue is the owner\'s plan: 29 objects, one per day from 3 to 31', () => {
-  assert.equal(SCENE_TOTAL, 29);
-  assert.equal(SCENE_FIRST_DAY, 3);
+test('the catalogue is the owner\'s plan: 30 objects, one per day from 2 to 31', () => {
+  assert.equal(SCENE_TOTAL, 30);
+  assert.equal(SCENE_FIRST_DAY, 2);
   assert.equal(SCENE_LAST_DAY, 31);
   assert.deepEqual(SCENE_ITEMS.map((entry) => entry.day), Object.keys(PLAN).map(Number));
   for (const entry of SCENE_ITEMS) assert.equal(entry.id, PLAN[entry.day], `day ${entry.day}`);
@@ -66,7 +66,8 @@ test('worlds: every function has a variant in every world and Medieval matches t
   }
 });
 
-test('day N is there after N-1 completed days: day 3 at 48 hours, day 31 after 30 days', () => {
+test('day N is there after N-1 completed days: day 2 at 24 hours, day 3 at 48 hours, day 31 after 30 days', () => {
+  assert.equal(daysNeeded(2), 1);
   assert.equal(daysNeeded(3), 2);
   assert.equal(daysNeeded(31), 30);
   for (const entry of SCENE_ITEMS) {
@@ -75,18 +76,17 @@ test('day N is there after N-1 completed days: day 3 at 48 hours, day 31 after 3
   }
 });
 
-test('nothing in the first two days; then one object per day; complete at 30 days', () => {
-  for (const days of [0, 1]) {
-    const state = sceneState({ days });
-    assert.equal(state.count, 0);
-    assert.equal(state.latest, null);
-    assert.equal(state.next.id, 'pillow');
-    assert.equal(state.arrived, false);
-  }
+test('nothing in the first 24 hours; then one object per day; complete at 30 days', () => {
+  const first = sceneState({ days: 0 });
+  assert.equal(first.count, 0);
+  assert.equal(first.latest, null);
+  assert.equal(first.next.id, 'wool_blanket');
+  assert.equal(first.inDays, 1);
+  assert.equal(first.arrived, false);
   let previous = 0;
-  for (let days = 2; days <= 30; days += 1) {
+  for (let days = 1; days <= 30; days += 1) {
     const state = sceneState({ days });
-    assert.equal(state.count, days - 1, `days ${days}`);
+    assert.equal(state.count, days, `days ${days}`);
     assert.equal(state.count, previous + 1, 'exactly one object a day');
     assert.equal(state.latest.day, days + 1);
     assert.equal(state.arrived, true);
@@ -96,7 +96,7 @@ test('nothing in the first two days; then one object per day; complete at 30 day
   assert.equal(done.complete, true);
   assert.equal(done.next, null);
   assert.equal(done.inDays, null);
-  assert.equal(sceneState({ days: 400 }).count, 29, 'later days add nothing more in this plan');
+  assert.equal(sceneState({ days: 400 }).count, 30, 'later days add nothing more in this plan');
 });
 
 test('next object and the days still to go', () => {
@@ -105,7 +105,8 @@ test('next object and the days still to go', () => {
   assert.equal(state.next.id, 'wall_shelf');
   assert.equal(state.inDays, 1);
   assert.equal(sceneState({ days: 10 }).inDays, 1);
-  assert.equal(sceneState({ days: 0 }).inDays, 2);
+  assert.equal(sceneState({ days: 0 }).inDays, 1);
+  assert.equal(sceneState({ days: 1 }).next.id, 'pillow');
 });
 
 test('arrived is true only on the day of progress when the latest object came', () => {
@@ -116,7 +117,7 @@ test('arrived is true only on the day of progress when the latest object came', 
 
 test('bad input is read as zero', () => {
   for (const days of [undefined, null, NaN, -3, Infinity, 'x']) assert.equal(sceneState({ days }).count, 0, String(days));
-  assert.equal(sceneState({ days: 2.9 }).count, 1, 'whole days only');
+  assert.equal(sceneState({ days: 2.9 }).count, 2, 'whole days only');
 });
 
 test('progress is the highest of the days since the anchor, the confirmed days and the best shown before', () => {
@@ -144,7 +145,7 @@ test('days that were never confirmed are not lost at a lapse either: the best sh
   // a lapse moves the anchor to now: without the remembered value the home would shrink to nothing
   assert.equal(sceneDays({ anchorMs: NOW, nowMs: NOW, confirmedDays: 0, bestDays: 0 }), 0);
   assert.equal(sceneDays({ anchorMs: NOW, nowMs: NOW, confirmedDays: 0, bestDays: shown }), 20);
-  assert.equal(sceneState({ days: 20 }).count, 19);
+  assert.equal(sceneState({ days: 20 }).count, 20);
 });
 
 test('a lapse takes nothing away and the home keeps growing by one object per confirmed day', () => {

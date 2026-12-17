@@ -89,6 +89,7 @@ function inWindow(ms, window, nowMs) {
  *  feeling   : { state: 'open'|'done', atMs }, done when a body_moment lies in the window.
  *  fuel      : done needs + the feeling, 0..FUEL_MAX.
  *  pose      : pose of the newest done need in the window, else 'sit'.
+ *  lastNeed  : id of that newest done need, else null (the home picture shows where it happens).
  *  scale     : flame scale in the hourly mode (flameScale of the hours and the fuel), else null.
  *  craving   : { state: 'none'|'active', startedAtMs, elapsedMs, passedInWindow }; `passedInWindow` fills the sixth slot.
  *  passedTotal / passedInRun : cravings that passed, all time / since the anchor (a counter, never a streak).
@@ -98,7 +99,7 @@ export function gameState({ anchorMs, nowMs, careActions = [], moments = [], cra
   const base = hourlyState({ anchorMs: anchorMs ?? null, nowMs });
   const mode = base.mode;
   if (mode === 'none') {
-    return { mode, window: null, msToRenewal: 0, needs: [], feeling: { state: 'open', atMs: null }, fuel: 0, pose: 'sit', scale: null, ...cravingPart({ anchorMs: null, nowMs, cravings, window: null }) };
+    return { mode, window: null, msToRenewal: 0, needs: [], feeling: { state: 'open', atMs: null }, fuel: 0, pose: 'sit', lastNeed: null, scale: null, ...cravingPart({ anchorMs: null, nowMs, cravings, window: null }) };
   }
 
   const window = needWindow({ mode, anchorMs, nowMs });
@@ -128,6 +129,8 @@ export function gameState({ anchorMs, nowMs, careActions = [], moments = [], cra
   // Newest done need decides the pose; the same instant is settled by the order of NEEDS (later wins).
   const newest = needs.filter((need) => need.state === 'done').sort((a, b) => b.atMs - a.atMs || NEEDS.indexOf(b.id) - NEEDS.indexOf(a.id))[0];
   const pose = newest ? POSE_OF_NEED[newest.id] : 'sit';
+  // The home picture (MRD 4.6f) puts the keeper where this need happens.
+  const lastNeed = newest ? newest.id : null;
 
   return {
     mode,
@@ -137,6 +140,7 @@ export function gameState({ anchorMs, nowMs, careActions = [], moments = [], cra
     feeling,
     fuel,
     pose,
+    lastNeed,
     scale: mode === 'hours' ? flameScale(base.hours, fuel) : null,
     chapterId: mode === 'hours' ? chapterAt(base.hours).id : null,
     ...craving,

@@ -37,11 +37,13 @@ src/domain/body-hours.js  hourly game layer for the first 48 h: chapters, countd
 src/domain/hour-history.js  hourly history for Historie (chapters reached, moments, earlier runs); pure
 src/domain/flame-art.js  layout of the painted flame (atlas rectangles, tier sizes, coal spots; mirrors assets/atlas.json), pure geometry only
 src/domain/game.js       game layer: the five needs, 6 h / daily windows, fuel (the sixth slot is a feeling or a craving that passed), keeper pose, craving counters (`gameState`), pure
-src/domain/scene.js       the home of the first month (MRD 4.6e): catalogue of 29 objects for days 3-31, unlock rule, progress that never shrinks, mode ids, pure
+src/domain/scene.js       the home of the first month (MRD 4.6e): catalogue of 30 objects for days 2-31, unlock rule, progress that never shrinks, mode ids, pure
+src/domain/scene-art.js, scene-art-data.js  the painted home (MRD 4.6f): layers by day, keeper poses, the widening view; data from the owner's asset pack, pure
+assets/medieval/         room, objects and keeper poses of the home (WebP, from the owner's pack)
 src/domain/craving.js    cravings (MRD 4.6d): build/close records, derived duration, 12 h "unknown", retro entries, own-numbers statistics with minimum counts, pure
 src/domain/keeper-art.js abstract keeper silhouette (three poses) and its placement, pure data
 src/ui/keeper.js, src/ui/needs.js  draw the keeper and the "Strážce ohně" needs card
-src/ui/scene.js          the "Dům" card on Tělo (text only for now, art comes later)
+src/ui/scene.js          the "Dům" card on Tělo (text); src/ui/scene-stage.js draws the painted home with the flame inside
 src/ui/craving.js, src/ui/care.js  "Mám chuť" entry, the craving screen (hidden route #/chut), close/retro forms, statistics card; shared tick of a need
 src/ui/                shell (6 tabs), body view + painted flame avatar, hourly and daily phase (src/ui/body.js), "Dal/a jsem si" with a time and drinks (src/ui/slip.js, drink-rows.js), morning card for yesterday (morning.js), series card (series.js), hourly history (src/ui/history-hours.js), hash router, views: today, history, achievements, settings (backup/restore/delete), profile form + disclaimer (test wording), risk-day questionnaire (hidden route #/dotaznik, test wording), bar (virtual portions, stats, chart, drink editor, BAC-pending card), achievements; shared checkin-form.js, dom.js
 src/i18n/cs.js         all Czech user-facing strings
