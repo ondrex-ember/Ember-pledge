@@ -5,7 +5,7 @@ AXE_PATH = os.environ.get('AXE_PATH', os.path.join(ROOT, 'node_modules', 'axe-co
 import asyncio, subprocess, time, sys
 from playwright.async_api import async_playwright
 URL='http://localhost:8088/'
-ROUTES=['#/dnes','#/historie','#/bar','#/uspechy','#/telo','#/nastaveni','#/dotaznik']
+ROUTES=['#/dnes','#/historie','#/bar','#/uspechy','#/telo','#/nastaveni','#/dotaznik','#/o-aplikaci']
 FIND="""()=>{const W=document.documentElement.clientWidth;const out=[];for(const e of document.querySelectorAll('body *')){const r=e.getBoundingClientRect();if(r.right>W+1&&r.width>0){out.push(e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+'.'+(e.className&&e.className.baseVal===undefined?e.className:'')+' w='+Math.round(r.width)+' right='+Math.round(r.right))}}return out.slice(0,8)}"""
 async def main():
     srv=subprocess.Popen(['node','scripts/serve.mjs','8088'],cwd=ROOT); time.sleep(1)

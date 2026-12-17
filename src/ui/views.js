@@ -2,6 +2,7 @@
 // ctx = { db, core }. Views talk to storage only through src/data/db.js (MRD 7.3).
 
 import { cs } from '../i18n/cs.js';
+import { renderAbout } from './about.js';
 import { renderAchievements } from './achievements.js';
 import { renderBar } from './bar.js';
 import { renderBody } from './body.js';
@@ -20,4 +21,5 @@ export const VIEWS = Object.freeze({
   settings: renderSettings,
   risk: renderRisk,
   craving: renderCraving,
+  about: renderAbout,
 });

@@ -13,6 +13,8 @@ model_constants.json   constants and evidence status
 *.schema.json          data contracts (profile, records, bar, export, timeline)
 sample_export.json     fictional export used for checks
 src/main.js            bootstrap + service worker registration
+src/version.js         APP_VERSION, BUILD, BUILD_DATE, RELEASED: the single source of the version shown in the header and written to exports
+src/changelog.js       version history shown on About (#/o-aplikaci); src/domain/changelog.js orders it and checks it; src/ui/about.js renders it
 src/core-adapter.js    only layer allowed to import core.mjs; exposes UI-approved functions
 src/data/db.js         IndexedDB `abstinence-local` (stores per docs/DATA_README.md)
 src/data/validate.js   validation entry point; fails closed until a validator is configured
@@ -59,6 +61,14 @@ npm run test:browser # 16 browser tests (Python Playwright); see tests/browser/r
 
 Everything user-facing marked "Testovací verze" (disclaimer, risk-day questionnaire) is working wording
 without medical or legal review (MRD 12.3, 12.6) and must be reviewed before any public release.
+
+## Versioning
+
+- **Build** (`BUILD` in `src/version.js`): integer, +1 for every delivered build, never reset or reused. It equals N in `sw.js` `SHELL_VERSION = 'shell-N'`; `tests/version.test.mjs` fails when they differ. Build 18 is the first build under this scheme (versioning starts 2026-12-14, builds 13 to 17 are reconstructed in the changelog).
+- **App version** (`APP_VERSION`): `0.MINOR.PATCH` until the first public release. MINOR = a larger functional whole, PATCH = a fix on top of one; it changes only at a release cut the owner asks for. `RELEASED` is false while the top changelog entry is `working`.
+- The export schema version, the IndexedDB version and the MRD document version are independent counters (MRD 6.3). `app_version` in an export is `<APP_VERSION>+b<BUILD>`.
+- Every change to the MRD is stamped in Appendix A (column "Verze / build").
+- Per build: bump `BUILD`, `BUILD_DATE` and the shell number in `sw.js`, add the features to the top changelog entry, add new files to `PRECACHE_URLS` (the test checks every file under `src/`), then `npm test` and `npm run test:browser`.
 
 ## Rules baked into the skeleton
 

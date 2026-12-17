@@ -71,6 +71,28 @@ export const cs = Object.freeze({
     settings: Object.freeze({ title: 'Profil a nastavení' }),
     risk: Object.freeze({ title: 'Dotazník rizikového dne' }),
     craving: Object.freeze({ title: 'Chuť' }),
+    about: Object.freeze({ title: 'O aplikaci' }),
+  }),
+
+  about: Object.freeze({
+    headerLink: (version, build) => `v${version} · build ${build}`,
+    headerLinkLabel: (version, build) => `v${version} · build ${build} – O aplikaci`,
+    currentHeading: 'Tato verze',
+    versionLabel: 'Verze',
+    buildLabel: 'Build',
+    buildDateLabel: 'Datum buildu',
+    stateLabel: 'Stav',
+    stateReleased: 'Vydáno',
+    stateWorking: 'Rozpracovaná verze',
+    testNote: 'Testovací verze. Číslo buildu se zvyšuje při každém předání nové verze, verze aplikace se mění až u většího celku.',
+    historyHeading: 'Historie verzí',
+    entryTitle: (version, title) => `Verze ${version}: ${title}`,
+    releasedOn: (date) => `Vydáno ${date}`,
+    dateUnknown: 'datum neuvedeno',
+    working: 'Rozpracováno',
+    build: (n) => `build ${n}`,
+    buildRange: (first, last) => `buildy ${first}–${last}`,
+    mrdRefs: (list) => `Požadavky v MRD: ${list}`,
   }),
 
   today: Object.freeze({
@@ -252,6 +274,7 @@ export const cs = Object.freeze({
   }),
 
   settings: Object.freeze({
+    aboutLink: (version, build) => `O aplikaci a historie verzí (v${version}, build ${build})`,
     relapseModeNote: 'Režim počítání série najdeš v přehledu Dnes.',
     backupHeading: 'Záloha dat',
     backupIntro:

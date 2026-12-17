@@ -10,13 +10,14 @@
 // and it then replaces everything in ONE transaction (db.js replaceSnapshot).
 
 import { episodeProblems } from '../domain/craving.js';
+import { APP_VERSION_FULL } from '../version.js';
 import { readSnapshot, replaceSnapshot } from './db.js';
 import { assertValid, validate } from './validate.js';
 
 /** Version of the export contract this build writes and fully understands. */
 export const EXPORT_SCHEMA_VERSION = '1.5.0';
-/** Placeholder until a release process assigns real application versions. */
-export const APP_VERSION = 'dev';
+/** Application version and build that write the export, e.g. `0.5.0+b18` (src/version.js). */
+export const APP_VERSION = APP_VERSION_FULL;
 
 export class ExportError extends Error {
   /**

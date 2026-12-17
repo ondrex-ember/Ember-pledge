@@ -4,6 +4,7 @@ import { cs } from '../i18n/cs.js';
 import { mountDisclaimer } from './disclaimer.js';
 import { el } from './dom.js';
 import { VIEWS } from './views.js';
+import { APP_VERSION, BUILD } from '../version.js';
 
 export const ROUTES = Object.freeze([
   { id: 'today', hash: '#/dnes' },
@@ -14,6 +15,7 @@ export const ROUTES = Object.freeze([
   { id: 'settings', hash: '#/nastaveni' },
   { id: 'risk', hash: '#/dotaznik', nav: false }, // reachable from Dnes and Nastavení, not a tab
   { id: 'craving', hash: '#/chut', nav: false }, // reached from the "Mám chuť" button on Tělo and Dnes
+  { id: 'about', hash: '#/o-aplikaci', nav: false }, // reached from the version link in the header and from Nastavení
 ]);
 
 /**
@@ -22,7 +24,7 @@ export const ROUTES = Object.freeze([
  */
 export function mountShell(root, ctx) {
   const banner = el('div', { class: 'banner', role: 'status', hidden: true });
-  const header = el('header', { class: 'shell-header' }, el('h1', {}, cs.appName), el('span', { class: 'badge', id: 'test-badge' }, cs.testBadge));
+  const header = el('header', { class: 'shell-header' }, el('h1', {}, cs.appName), el('span', { class: 'badge', id: 'test-badge' }, cs.testBadge), el('a', { class: 'version-link', id: 'version-link', href: '#/o-aplikaci', 'aria-label': cs.about.headerLinkLabel(APP_VERSION, BUILD) }, cs.about.headerLink(APP_VERSION, BUILD)));
 
   const navList = el('ul');
   const links = new Map();

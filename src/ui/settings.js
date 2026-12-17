@@ -9,6 +9,7 @@ import { localDate } from '../domain/streak.js';
 import { mountDisclaimer } from './disclaimer.js';
 import { el } from './dom.js';
 import { mountProfile, mountUnits, mountWarnings } from './profile.js';
+import { APP_VERSION, BUILD } from '../version.js';
 
 const t = cs.settings;
 const MAX_IMPORT_BYTES = 20 * 1024 * 1024;
@@ -173,7 +174,7 @@ export function renderSettings(container, ctx) {
   const profileSlot = el('div', { id: 'profile-slot' });
   const warningsSlot = el('div', { id: 'warnings-slot' });
   const disclaimerSlot = el('div', { id: 'disclaimer-settings-slot' });
-  container.append(el('p', { class: 'muted' }, t.relapseModeNote), message, unitsSlot, profileSlot, warningsSlot, disclaimerSlot, backup, restore, remove, storage);
+  container.append(el('p', { class: 'muted' }, t.relapseModeNote), message, unitsSlot, profileSlot, warningsSlot, disclaimerSlot, backup, restore, remove, storage, el('p', {}, el('a', { id: 'about-link', href: '#/o-aplikaci' }, t.aboutLink(APP_VERSION, BUILD))));
   const profileForm = mountProfile(profileSlot, ctx, say);
   mountUnits(unitsSlot, ctx, say, (system) => profileForm.setUnits(system));
   mountWarnings(warningsSlot, ctx, say);
