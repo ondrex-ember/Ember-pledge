@@ -21,14 +21,15 @@ export const CHANGELOG = Object.freeze([
     version: '0.5.0',
     status: 'working',
     date: null,
-    builds: Object.freeze([18, 18]),
-    title: 'Verzování a O aplikaci',
+    builds: Object.freeze([18, 19]),
+    title: 'Verzování, O aplikaci a Dům',
     features: Object.freeze([
       'Verze a číslo buildu v hlavičce s odkazem na tuto stránku',
       'Přehled verzí s funkcemi a daty vydání (tato stránka)',
       'Verze aplikace a číslo buildu se zapisují do exportu',
+      'Dům: 29 předmětů prvního měsíce (dny 3 až 31), karta na Tělu zatím jen s textem; po uklouznutí se dům nemaže',
     ]),
-    mrd: Object.freeze(['6.3', 'Příloha A']),
+    mrd: Object.freeze(['4.6e', '6.3', '12.28', 'Příloha A']),
   }),
   Object.freeze({
     version: '0.4.0',

@@ -2,12 +2,13 @@
 // Reads storage only through src/data/db.js; all rules live in src/domain/body.js.
 
 import { cs } from '../i18n/cs.js';
-import { STORE, getAll, getProfile, putRecord, saveProfile } from '../data/db.js';
+import { STORE, getAll, getMeta, getProfile, putRecord, saveProfile, setMeta } from '../data/db.js';
 import { anchorOf } from '../domain/anchor.js';
 import { REFERENCES, avatarTierFor, bodyOverview, nextAvatarTier } from '../domain/body.js';
 import { buildMoment, currentMood, hourCells, hourlyState, sparkCount, splitDuration } from '../domain/body-hours.js';
 import { minutesOf, runningEpisode } from '../domain/craving.js';
 import { gameState, needWindow } from '../domain/game.js';
+import { sceneDays } from '../domain/scene.js';
 import { localDate, summarize } from '../domain/streak.js';
 import { profileWithAbstinenceStart, relapseModeOf } from '../domain/today.js';
 import { syncQuietly } from './achievements-sync.js';
@@ -16,6 +17,7 @@ import { cravingCard, cravingEntry, loadCravings } from './craving.js';
 import { el, svg } from './dom.js';
 import { keeperGroup } from './keeper.js';
 import { needsCard, syncNeedsCard } from './needs.js';
+import { sceneCard } from './scene.js';
 import { ATLAS, BRAZIER_RECTS, EFFECT, EFFECT_RECTS, FLAME_FRAMES, GLOW_ART, SMOKE_ART, flameLayout, frameAt, hourSpriteScale } from '../domain/flame-art.js';
 
 const t = cs.body;
@@ -383,7 +385,7 @@ export function renderBody(container, ctx) {
   const body = el('div', { id: 'body-content' });
   container.append(body);
 
-  let rendered = { mode: null, chapter: null, anchorMs: null, windowStart: null, fuel: 0, mood: null, milestoneDays: 0, tierId: 'spark', name: '', careActions: [], moments: [], cravings: [] };
+  let rendered = { mode: null, chapter: null, anchorMs: null, windowStart: null, fuel: 0, mood: null, milestoneDays: 0, tierId: 'spark', name: '', careActions: [], moments: [], cravings: [], confirmedDays: 0, sceneDays: 0 };
   let timer = null;
 
   /** The flame (with the keeper once there is an anchor) for `state`; `game` supplies fuel, scale and pose. */
@@ -438,6 +440,25 @@ export function renderBody(container, ctx) {
     await load(h.start.saved);
   }
 
+  // Local high-water mark of the home's progress (metadata is never exported): objects never disappear (MRD 4.6e).
+  const HOME_META_KEY = 'scene_best_days';
+  async function bestHomeDays() {
+    try {
+      const value = await getMeta(db, HOME_META_KEY);
+      return Number.isFinite(value) ? value : 0;
+    } catch {
+      return 0;
+    }
+  }
+  async function rememberHome(days) {
+    try {
+      if (days > (await bestHomeDays())) await setMeta(db, HOME_META_KEY, days);
+    } catch {
+      // best effort: the home is then simply recomputed from the anchor and the confirmed days
+    }
+    return days;
+  }
+
   async function load(message = '') {
     await syncQuietly(db);
     const nowMs = Date.now();
@@ -461,6 +482,8 @@ export function renderBody(container, ctx) {
     const tierText = t.avatar.tiers[tier.id];
     const mood = anchor ? currentMood(moments, anchor.ms) : null;
     const game = gameState({ anchorMs: anchor?.ms ?? null, nowMs, careActions, moments, cravings });
+    // The home of the first month: never smaller than what was shown before, so a lapse takes nothing away.
+    const homeDays = await rememberHome(sceneDays({ anchorMs: anchor?.ms ?? null, nowMs, confirmedDays: summary.confirmedDays, bestDays: await bestHomeDays() }));
     const running = runningEpisode(cravings);
     // A craving that just passed: one spark burst (once per craving) and a short note.
     const justPassed = game.lastPassed && nowMs - game.lastPassed.endedAtMs < CRAVING_NOTE_MS ? game.lastPassed : null;
@@ -479,6 +502,8 @@ export function renderBody(container, ctx) {
       careActions,
       moments,
       cravings,
+      confirmedDays: summary.confirmedDays,
+      sceneDays: homeDays,
     };
 
     const parts = [];
@@ -490,6 +515,7 @@ export function renderBody(container, ctx) {
     if (state.mode === 'hours') {
       parts.push(...hourCard(state, drawAvatar(state, game, { burst }), game, rendered.name, onToggleNeed, craving));
       if (state.safetyStrip) parts.push(safetyStrip());
+      parts.push(sceneCard({ days: homeDays }));
     } else {
       parts.push(
         el(
@@ -503,7 +529,7 @@ export function renderBody(container, ctx) {
           el('p', { class: 'muted' }, t.avatar.note)
         )
       );
-      if (state.mode === 'days') parts.push(needsCard(game, { name: rendered.name, onToggle: onToggleNeed, extra: craving }));
+      if (state.mode === 'days') parts.push(needsCard(game, { name: rendered.name, onToggle: onToggleNeed, extra: craving }), sceneCard({ days: homeDays }));
       if (state.mode === 'none') parts.push(cravingCard({ db, episode: running, nowMs }), startForm({ nowMs, prefillMs: null, collapsed: false, onSave: saveStart }));
       if (state.safetyStrip) parts.push(safetyStrip());
       const systems = el('div', { id: 'body-systems' }, el('h3', { class: 'body-heading' }, t.systemsHeading));
@@ -547,6 +573,13 @@ export function renderBody(container, ctx) {
     if (state.mode !== rendered.mode || (state.chapter?.id ?? null) !== rendered.chapter || windowStart !== rendered.windowStart) {
       load().catch(() => {});
       return;
+    }
+    // A new day of progress passed while the view is open: only the home card is redrawn (open forms stay).
+    const homeDays = sceneDays({ anchorMs: rendered.anchorMs, nowMs, confirmedDays: rendered.confirmedDays, bestDays: rendered.sceneDays });
+    if (homeDays !== rendered.sceneDays) {
+      rendered.sceneDays = homeDays;
+      body.querySelector('#scene-card')?.replaceWith(sceneCard({ days: homeDays }));
+      rememberHome(homeDays).catch(() => {});
     }
     const game = gameState({ anchorMs: rendered.anchorMs, nowMs, careActions: rendered.careActions, moments: rendered.moments, cravings: rendered.cravings });
     syncNeedsCard(body.querySelector('#needs-card'), game);

@@ -4,7 +4,7 @@
   "description": "Local-first PWA for alcohol abstinence support (working title). Zero runtime dependencies.",
   "type": "module",
   "scripts": {
-    "test": "node --test core/core.test.mjs tests/schema-validator.test.mjs tests/export.test.mjs tests/streak.test.mjs tests/today.test.mjs tests/history.test.mjs tests/achievements.test.mjs tests/bar.test.mjs tests/profile.test.mjs tests/risk.test.mjs tests/units.test.mjs tests/body.test.mjs tests/anchor.test.mjs tests/body-hours.test.mjs tests/flame-art.test.mjs tests/game.test.mjs tests/hour-history.test.mjs tests/drinks.test.mjs tests/morning.test.mjs tests/craving.test.mjs tests/changelog.test.mjs tests/version.test.mjs",
+    "test": "node --test core/core.test.mjs tests/schema-validator.test.mjs tests/export.test.mjs tests/streak.test.mjs tests/today.test.mjs tests/history.test.mjs tests/achievements.test.mjs tests/bar.test.mjs tests/profile.test.mjs tests/risk.test.mjs tests/units.test.mjs tests/body.test.mjs tests/anchor.test.mjs tests/body-hours.test.mjs tests/flame-art.test.mjs tests/game.test.mjs tests/hour-history.test.mjs tests/drinks.test.mjs tests/morning.test.mjs tests/craving.test.mjs tests/scene.test.mjs tests/changelog.test.mjs tests/version.test.mjs",
     "test:browser": "python3 tests/browser/run_all.py",
     "serve": "node scripts/serve.mjs 8080"
   }
