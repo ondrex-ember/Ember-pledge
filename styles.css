@@ -280,6 +280,16 @@ button { max-width: 100%; white-space: normal; }
 .avatar[data-mood="1"] .avatar-glow, .avatar[data-mood="2"] .avatar-glow { fill: #9db4c0; }
 .avatar[data-mood="4"] .avatar-glow, .avatar[data-mood="5"] .avatar-glow { fill: #ffa94d; opacity: .3; }
 
+/* Sbírka (MRD 4.6g): the 365 objects of the year in seven groups; an object that is not there yet is an empty place with its day. */
+.collection-group { border-top: 1px solid var(--border); text-align: left; }
+.collection-group summary { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 .75rem; font-weight: 600; }
+.collection-n { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.collection-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr)); gap: .5rem; margin: .25rem 0 .75rem; padding: 0; list-style: none; }
+.collection-item { display: flex; flex-direction: column; align-items: center; gap: .25rem; min-width: 0; }
+.collection-item img { display: block; width: 100%; height: 4.5rem; object-fit: contain; }
+.collection-name { font-size: .78rem; line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
+.collection-locked { display: flex; align-items: center; justify-content: center; min-height: 4.5rem; min-width: 0; border: 1px dashed var(--border); border-radius: .5rem; color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+
 /* Daily phase announcement under the flame (Tělo, after the first 48 h). */
 .phase-note { border-left: 3px solid #e8590c; padding-left: .6rem; text-align: left; }
 

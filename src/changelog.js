@@ -21,8 +21,8 @@ export const CHANGELOG = Object.freeze([
     version: '0.5.0',
     status: 'working',
     date: null,
-    builds: Object.freeze([18, 22]),
-    title: 'Verzování, O aplikaci a Dům',
+    builds: Object.freeze([18, 23]),
+    title: 'Verzování, O aplikaci, Dům a Sbírka',
     features: Object.freeze([
       'Verze a číslo buildu v hlavičce s odkazem na tuto stránku',
       'Přehled verzí s funkcemi a daty vydání (tato stránka)',
@@ -34,8 +34,9 @@ export const CHANGELOG = Object.freeze([
       'Krb s komínem u stěny, původní živý oheň uvnitř; umyvadlo s keramickým džbánem na desce a sladěné rozložení domova',
       'Izometrická kalibrace podle hran spritů; větší krb od 14. vizuálního dne, celý Maják uvnitř, okenice na původním rámu',
       'Nádobí a předměty na stole, pultu a umyvadle leží celé na desce (souřadnice na horní ploše, test okraje); plamen mírně nakloněn ke komínu',
+      'Sbírka: 365 předmětů na každý den roku v sedmi skupinách (karta na Tělu od 24. hodiny); zatím jen přehled, klepnutí na předmět přijde později; obrázky se ukládají do vlastní cache po odemčení',
     ]),
-    mrd: Object.freeze(['4.6e', '4.6f', '6.3', '12.28', '12.29', 'Příloha A']),
+    mrd: Object.freeze(['4.6e', '4.6f', '4.6g', '6.3', '12.28', '12.29', '12.30', 'Příloha A']),
   }),
   Object.freeze({
     version: '0.4.0',

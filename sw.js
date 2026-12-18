@@ -1,14 +1,23 @@
-// Service worker: app-shell precache ONLY (MRD 7.1, NFR-11).
+// Service worker: app-shell precache (MRD 7.1, NFR-11) and a separate cache for the Sbírka pictures.
 // It never stores, reads or forwards user data: user data lives in IndexedDB,
 // which is not reachable through fetch(), and only same-origin GET requests for
-// the files listed below are ever answered from cache.
+// the files listed below, or for the public picture files of the Sbírka, are ever answered from cache.
 'use strict';
 
 // Bump whenever the content of any precached file changes. A new value makes the
 // browser install a new worker; the old cache is deleted on activation.
-const SHELL_VERSION = 'shell-22';
+const SHELL_VERSION = 'shell-23';
 const CACHE_PREFIX = 'pledge-shell-';
 const CACHE_NAME = CACHE_PREFIX + SHELL_VERSION;
+
+// The 365 Sbírka pictures (about 18 MB) are NOT in the precache: a new shell version deletes the old cache and
+// would fetch them all again. They live in their own cache, which a new shell version leaves alone. A picture is
+// stored when the page shows it, and the page asks (message CATALOG_WARM) for the pictures of the objects that
+// are unlocked. Change CATALOG_CACHE only when a picture file itself changes: the old cache is then deleted.
+const CATALOG_CACHE_PREFIX = 'pledge-catalog-';
+const CATALOG_CACHE = CATALOG_CACHE_PREFIX + 'v1';
+const CATALOG_PATH = new URL('./assets/medieval/catalog/sprites/', self.location).pathname;
+const CATALOG_WARM_LIMIT = 400;
 
 const PRECACHE_URLS = [
   './',
@@ -40,6 +49,8 @@ const PRECACHE_URLS = [
   './src/domain/scene.js',
   './src/domain/scene-art.js',
   './src/domain/scene-art-data.js',
+  './src/domain/catalog.js',
+  './src/domain/catalog-data.js',
   './src/domain/hour-history.js',
   './src/domain/history.js',
   './src/domain/profile.js',
@@ -55,6 +66,8 @@ const PRECACHE_URLS = [
   './src/ui/needs.js',
   './src/ui/scene.js',
   './src/ui/scene-stage.js',
+  './src/ui/collection.js',
+  './src/ui/catalog-cache.js',
   './src/ui/slip.js',
   './src/ui/drink-rows.js',
   './src/ui/morning.js',
@@ -163,7 +176,11 @@ self.addEventListener('activate', (event) => {
       const names = await caches.keys();
       await Promise.all(
         names
-          .filter((name) => name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME)
+          .filter(
+            (name) =>
+              (name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME) ||
+              (name.startsWith(CATALOG_CACHE_PREFIX) && name !== CATALOG_CACHE)
+          )
           .map((name) => caches.delete(name))
       );
       await self.clients.claim();
@@ -174,6 +191,10 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
+  } else if (event.data && event.data.type === 'CATALOG_WARM') {
+    // One run after another, so a reload or a second message does not fetch the same pictures twice.
+    warming = warming.then(() => warmCatalog(event.data.urls)).catch(() => {});
+    event.waitUntil(warming);
   }
 });
 
@@ -193,9 +214,59 @@ self.addEventListener('fetch', (event) => {
   url.hash = '';
   if (PRECACHE_ABSOLUTE.has(url.href)) {
     event.respondWith(cacheFirst(url.href, request));
+  } else if (isCatalogPicture(url)) {
+    event.respondWith(catalogFirst(url.href, request));
   }
   // Anything else: no respondWith(), the browser handles it normally.
 });
+
+// A Sbírka picture: a .webp file directly in assets/medieval/catalog/sprites/ (public art, no user data).
+function isCatalogPicture(url) {
+  return url.origin === self.location.origin && url.pathname.startsWith(CATALOG_PATH) && /^[a-z0-9_]+\.webp$/.test(url.pathname.slice(CATALOG_PATH.length));
+}
+
+let warming = Promise.resolve();
+
+async function catalogFirst(cacheKey, request) {
+  const cache = await caches.open(CATALOG_CACHE);
+  const cached = await cache.match(cacheKey);
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (response.status === 200) cache.put(cacheKey, response.clone()).catch(() => {});
+  return response;
+}
+
+// Stores the pictures that are not stored yet, four at a time. Best effort: a picture that fails is
+// fetched again with the next message or when it is shown.
+async function warmCatalog(urls) {
+  if (!Array.isArray(urls)) return;
+  const wanted = new Set();
+  for (const value of urls.slice(0, CATALOG_WARM_LIMIT)) {
+    try {
+      const url = new URL(String(value), self.location);
+      url.search = '';
+      url.hash = '';
+      if (isCatalogPicture(url)) wanted.add(url.href);
+    } catch {
+      // not a URL: skipped
+    }
+  }
+  const cache = await caches.open(CATALOG_CACHE);
+  const missing = [];
+  for (const href of wanted) if (!(await cache.match(href))) missing.push(href);
+  for (let i = 0; i < missing.length; i += 4) {
+    await Promise.all(
+      missing.slice(i, i + 4).map(async (href) => {
+        try {
+          const response = await fetch(href);
+          if (response.status === 200) await cache.put(href, response);
+        } catch {
+          // offline or refused: later
+        }
+      })
+    );
+  }
+}
 
 async function cacheFirst(cacheKey, request) {
   const cache = await caches.open(CACHE_NAME);

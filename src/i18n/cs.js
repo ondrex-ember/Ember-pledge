@@ -857,6 +857,27 @@ export const cs = Object.freeze({
     }),
   }),
 
+  // Sbírka: one object for each day of the year (MRD 4.6g). Working texts without clinical review (MRD 12.3).
+  collection: Object.freeze({
+    heading: 'Sbírka',
+    lead: 'Každý den přibude jeden předmět, za rok jich je 365. Nic se neodebírá, ani po uklouznutí.',
+    count: (n, total) => `Ve sbírce je ${n} z ${total} předmětů.`,
+    latest: (name, arrived) => `${arrived ? 'Nově přibylo' : 'Poslední přírůstek'}: ${name}.`,
+    next: (name, days) => `Další předmět: ${name} za ${pluralDays(days)}.`,
+    complete: (total) => `Ve sbírce je všech ${total} předmětů.`,
+    groupCount: (n, total) => `${n} z ${total}`,
+    note: 'Názvy jsou pracovní znění. Obrázky předmětů se do zařízení ukládají postupně, jak přibývají; bez sítě jsou k vidění ty, které už uložené jsou.',
+    groups: Object.freeze({
+      library: 'Psací kout a knihovna',
+      hearth: 'Kuchyň a ohniště',
+      living: 'Světnice a ložnice',
+      textile: 'Šatna a textilní kout',
+      workshop: 'Dílna a hospodářství',
+      garden: 'Zahrada a dvůr',
+      community: 'Kabinet a obec',
+    }),
+  }),
+
   disclaimer: Object.freeze({
     heading: 'Důležité upozornění',
     badge: 'Testovací verze',

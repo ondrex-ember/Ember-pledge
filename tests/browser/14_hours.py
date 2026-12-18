@@ -202,6 +202,8 @@ async def main():
             await page.goto(URL + '#/telo'); await page.wait_for_selector('#hours-card')
 
             # Historie: delete a moment belonging to the current run
+            # moment times are whole seconds and equal times keep storage (random id) order: wait so "first = newest" holds
+            await page.wait_for_timeout(1100)
             await page.click('#moment-card summary'); await page.select_option('#moment-mood', '4'); await page.click('#moment-save')
             await page.wait_for_selector("#moment-message:has-text('Zápis uložen.')")
             await page.goto(URL + '#/historie'); await page.wait_for_selector('#history-moments li')

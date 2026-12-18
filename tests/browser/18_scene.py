@@ -90,7 +90,8 @@ async def main():
             ctx, page = await fresh(b); watch(page)
             await open_tab(page, 13 * 24, '#avatar-card')
             await page.wait_for_selector('svg.scene-stage')
-            check('visual day 14: the grand fireplace replaces the small hearth', await page.locator('svg.scene-stage [data-layer="fireplace"]').get_attribute('href') == 'assets/medieval/objects/fireplace_grand.webp')
+            # the very first paint after saving the start can still show the previous state for a moment, so poll instead of reading once
+            check('visual day 14: the grand fireplace replaces the small hearth', await until(page, "document.querySelector('svg.scene-stage [data-layer=\"fireplace\"]')?.getAttribute('href') === 'assets/medieval/objects/fireplace_grand.webp'"))
             await ctx.close()
 
             ctx, page = await fresh(b); watch(page)
@@ -170,7 +171,8 @@ async def main():
             ctx, page = await fresh(b); watch(page)
             await open_tab(page, 13 * 24, '#avatar-card')
             await page.wait_for_selector('svg.scene-stage')
-            check('visual day 14: the grand fireplace replaces the small hearth', await page.locator('svg.scene-stage [data-layer="fireplace"]').get_attribute('href') == 'assets/medieval/objects/fireplace_grand.webp')
+            # the very first paint after saving the start can still show the previous state for a moment, so poll instead of reading once
+            check('visual day 14: the grand fireplace replaces the small hearth', await until(page, "document.querySelector('svg.scene-stage [data-layer=\"fireplace\"]')?.getAttribute('href') === 'assets/medieval/objects/fireplace_grand.webp'"))
             await ctx.close()
 
             ctx, page = await fresh(b); watch(page)
@@ -182,6 +184,8 @@ async def main():
             # offline: the pictures come from the cache
             await page.evaluate("navigator.serviceWorker.ready.then(()=>true)")
             await page.reload(); assert await until(page, "!!navigator.serviceWorker.controller"), 'service worker controls the page'
+            # the Sbírka card below the room warms its own cache after the view; go offline only once that is done
+            await page.wait_for_function("caches.open('pledge-catalog-v1').then(c=>c.keys()).then(k=>k.length>=33)", timeout=15000)
             await ctx.set_offline(True)
             await page.reload(); await page.wait_for_selector('svg.scene-stage')
             check('offline: every image of the picture still loads', await page.evaluate("Promise.all([...document.querySelectorAll('svg.scene-stage > image')].map(i=>fetch(i.getAttribute('href')).then(r=>r.ok))).then(a=>a.length>20&&a.every(Boolean))"))
