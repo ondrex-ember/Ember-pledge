@@ -17,8 +17,7 @@ import { cravingCard, cravingEntry, loadCravings } from './craving.js';
 import { el, svg } from './dom.js';
 import { keeperGroup } from './keeper.js';
 import { needsCard, syncNeedsCard } from './needs.js';
-import { sceneCard } from './scene.js';
-import { collectionCard, syncCollectionCard } from './collection.js';
+import { worldCard, syncWorldCard } from './world.js';
 import { warmCatalog } from './catalog-cache.js';
 import { sceneStage, updateStage } from './scene-stage.js';
 import { ATLAS, BRAZIER_RECTS, EFFECT, EFFECT_RECTS, FLAME_FRAMES, GLOW_ART, SMOKE_ART, flameLayout, frameAt, hourSpriteScale } from '../domain/flame-art.js';
@@ -559,9 +558,8 @@ export function renderBody(container, ctx) {
     if (state.mode === 'hours') {
       parts.push(...hourCard(state, drawScene(state, game, { burst }), game, rendered.name, onToggleNeed, craving));
       if (state.safetyStrip) parts.push(safetyStrip());
-      parts.push(sceneCard({ days: homeDays }));
-      // The collection is there from the second object on, also after a lapse (it never shrinks).
-      if (homeDays >= 1) parts.push(collectionCard({ days: homeDays }));
+      // The world (the home and the collection as one) is there from the first moment, also after a lapse (it never shrinks).
+      parts.push(worldCard({ days: homeDays }));
     } else {
       parts.push(
         el(
@@ -575,7 +573,7 @@ export function renderBody(container, ctx) {
           el('p', { class: 'muted' }, t.avatar.note)
         )
       );
-      if (state.mode === 'days') parts.push(needsCard(game, { name: rendered.name, onToggle: onToggleNeed, extra: craving }), sceneCard({ days: homeDays }), collectionCard({ days: homeDays }));
+      if (state.mode === 'days') parts.push(needsCard(game, { name: rendered.name, onToggle: onToggleNeed, extra: craving }), worldCard({ days: homeDays }));
       if (state.mode === 'none') parts.push(cravingCard({ db, episode: running, nowMs }), startForm({ nowMs, prefillMs: null, collapsed: false, onSave: saveStart }));
       if (state.safetyStrip) parts.push(safetyStrip());
       const systems = el('div', { id: 'body-systems' }, el('h3', { class: 'body-heading' }, t.systemsHeading));
@@ -603,7 +601,7 @@ export function renderBody(container, ctx) {
       }
     }
     body.replaceChildren(...parts);
-    if (body.querySelector('#collection-card')) warmCatalog({ days: homeDays });
+    if (body.querySelector('#world-card')) warmCatalog({ days: homeDays });
   }
 
   // Keeps the countdown and the progress bar moving; a new chapter or mode re-renders.
@@ -626,8 +624,7 @@ export function renderBody(container, ctx) {
     const homeDays = sceneDays({ anchorMs: rendered.anchorMs, nowMs, confirmedDays: rendered.confirmedDays, bestDays: rendered.sceneDays });
     if (homeDays !== rendered.sceneDays) {
       rendered.sceneDays = homeDays;
-      body.querySelector('#scene-card')?.replaceWith(sceneCard({ days: homeDays }));
-      if (syncCollectionCard(body, { days: homeDays })) warmCatalog({ days: homeDays });
+      if (syncWorldCard(body, { days: homeDays })) warmCatalog({ days: homeDays });
       updateScene(state, game);
       rememberHome(homeDays).catch(() => {});
     }

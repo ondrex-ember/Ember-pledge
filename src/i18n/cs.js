@@ -810,19 +810,11 @@ export const cs = Object.freeze({
   }),
 
   testBadge: 'Testovací verze',
-  // "Dům": objects of the first month (MRD 4.6e, 4.6f). Working texts without clinical review (MRD 12.3);
-  // the picture above the flame shows the same objects.
+  // The home's own objects (scene.js SCENE_ITEMS, MRD 4.6e, 4.6f): their names and the line that says what each does
+  // in the home (shown by the Můj svět card, `world` below). The picture's alt text is here too. Working texts without
+  // clinical review (MRD 12.3).
   scene: Object.freeze({
-    heading: 'Dům',
-    lead: 'Přístřešek se po dnech mění v domov. Nic se neodebírá, ani po uklouznutí.',
-    firstItem: (name, hours) => `Po ${hours} hodinách přibude první předmět: ${name}.`,
     stageAlt: (n, total) => (n === 0 ? 'Domov: zatím jen základní přístřešek' : `Domov: v domě je ${n} z ${total} předmětů`),
-    count: (n, total) => `V domě je ${n} z ${total} předmětů.`,
-    latest: (name, effect, arrived) => `${arrived ? 'Nově přibylo' : 'Poslední přírůstek'}: ${name}. ${effect}.`,
-    next: (name, days) => `Další předmět: ${name} za ${pluralDays(days)}.`,
-    complete: (total) => `Dům má všech ${total} předmětů prvního měsíce.`,
-    listHeading: 'Co už v domě je',
-    note: 'Obrázek domu ukazuje, co už v domě je. Pracovní znění.',
     items: Object.freeze({
       wool_blanket: Object.freeze({ name: 'Vlněná přikrývka', effect: 'Teplejší lavice u ohně' }),
       pillow: Object.freeze({ name: 'Polštář', effect: 'Pohodlnější posezení na lavici' }),
@@ -857,16 +849,36 @@ export const cs = Object.freeze({
     }),
   }),
 
-  // Sbírka: one object for each day of the year (MRD 4.6g). Working texts without clinical review (MRD 12.3).
-  collection: Object.freeze({
-    heading: 'Sbírka',
-    lead: 'Každý den přibude jeden předmět, za rok jich je 365. Nic se neodebírá, ani po uklouznutí.',
-    count: (n, total) => `Ve sbírce je ${n} z ${total} předmětů.`,
-    latest: (name, arrived) => `${arrived ? 'Nově přibylo' : 'Poslední přírůstek'}: ${name}.`,
+  // Můj svět: the home and the collection as one (MRD 4.6g): one object for each day of the year, in zones.
+  // Working texts without clinical review (MRD 12.3).
+  world: Object.freeze({
+    heading: 'Můj svět',
+    lead: 'Svět se po dnech plní předměty, za rok jich je 365. Nic se neodebírá, ani po uklouznutí.',
+    count: (n, total) => `Ve světě je ${n} z ${total} předmětů.`,
+    latest: (name, effect, arrived) => `${arrived ? 'Nově přibylo' : 'Poslední přírůstek'}: ${name}.${effect ? ` ${effect}.` : ''}`,
     next: (name, days) => `Další předmět: ${name} za ${pluralDays(days)}.`,
-    complete: (total) => `Ve sbírce je všech ${total} předmětů.`,
-    groupCount: (n, total) => `${n} z ${total}`,
-    note: 'Názvy jsou pracovní znění. Obrázky předmětů se do zařízení ukládají postupně, jak přibývají; bez sítě jsou k vidění ty, které už uložené jsou.',
+    nextHours: (name, hours) => `Po ${hours} hodinách přibude další předmět: ${name}.`,
+    complete: (total) => `Ve světě je všech ${total} předmětů.`,
+    zones: Object.freeze({ house: 'Dům', library: 'Knihovna', workshop: 'Dílna', garden: 'Zahrada' }),
+    zoneCount: (n, total) => `${n} z ${total}`,
+    zoneNext: (name, days) => `Další předmět tady: ${name} za ${pluralDays(days)}.`,
+    zoneComplete: (total) => `Všech ${total} předmětů je tady.`,
+    zoneLocked: (zone, days) => `${zone}: zatím zamčeno, první předmět přibude za ${pluralDays(days)}.`,
+    inPicture: 'V obrázku',
+    baseHeading: 'Základ domu',
+    base: Object.freeze({
+      bench: 'Lavice u ohně',
+      fireplace: 'Krb',
+      table: 'Stůl s chlebem a miskou',
+      water_stand: 'Umyvadlový stolek',
+      cup: 'Hrnek na vodu',
+      stool: 'Stolička u stolu',
+      door_mat: 'Rohožka',
+    }),
+    extrasHeading: 'Vybavení domu',
+    extra: (name, day) => `${name} (den ${day})`,
+    notesHeading: 'Co předměty v domě dělají',
+    note: 'Názvy a věty jsou pracovní znění. Značka „V obrázku“ říká, že předmět už stojí v obrázku domu. Obrázky předmětů se do zařízení ukládají postupně, jak přibývají; bez sítě jsou k vidění ty, které už uložené jsou.',
     groups: Object.freeze({
       library: 'Psací kout a knihovna',
       hearth: 'Kuchyň a ohniště',

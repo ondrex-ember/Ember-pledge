@@ -1,4 +1,4 @@
-// Keeps the pictures of the Sbírka available offline (MRD 7.1, NFR-11). They are not part of the precache
+// Keeps the pictures of the world's catalog (Můj svět) available offline (MRD 7.1, NFR-11). They are not part of the precache
 // (about 18 MB for 365 pictures, and a new build would fetch them all again): the service worker holds
 // them in a cache of their own and this asks it to fetch the ones that are unlocked and not stored yet.
 // The message carries only the paths of public picture files; nothing is stored, read or sent anywhere else.

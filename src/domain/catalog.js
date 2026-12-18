@@ -1,4 +1,4 @@
-// Sbírka: one object for each day of the year, 365 in all (docs/MRD.md 4.6g). Pure: no DOM, no storage, no clock.
+// The catalog of Můj svět: one object for each day of the year, 365 in all (docs/MRD.md 4.6g). Pure: no DOM, no storage, no clock.
 //
 // The art package's order (catalog-data.js) says which object belongs to which day. Same rules as the
 // home (scene.js, MRD 1.4):
@@ -7,24 +7,25 @@
 //  - unlocking is deterministic and depends on progress alone: day N of the pack is there after N-1
 //    completed days (daysNeeded in scene.js), so the day-1 object is there from the first moment;
 //  - the collection is decoration and a record of days: no effect, no statistic, no claim about the
-//    body, no obligation. The objects of the pack's first month stand next to the home's own objects
-//    (scene.js SCENE_ITEMS, same day numbers); they do not replace them.
+//    body, no obligation.
 //
-// Where an object would stand (floor, table, wall, yard) is not decided here: most of the 365 are
-// small objects, and the buildings, yard and workshop need their own scenes (DESIGN_medieval_scene.md).
+// Since build 24 the objects are one thing with the home (world.js, MRD 4.6g): an object with `home` = true is
+// one the home already draws (its counterpart in scene.js SCENE_ITEMS is the one of the same day). Where an
+// object would stand (floor, table, wall, yard) is not decided here: most of the 365 are small objects, and the
+// library, workshop and garden need their own scenes (DESIGN_medieval_scene.md, DESIGN_world_365.md).
 
-import { CATALOG_GROUP_IDS, CATALOG_ROWS } from './catalog-data.js';
+import { CATALOG_GROUP_IDS, CATALOG_ROWS, CATALOG_ZONE_IDS } from './catalog-data.js';
 import { daysNeeded } from './scene.js';
 
 /** Folder of the pictures. Not precached: the service worker keeps them in their own cache (sw.js). */
 export const CATALOG_SPRITE_DIR = 'assets/medieval/catalog/sprites/';
 
-export { CATALOG_GROUP_IDS };
+export { CATALOG_GROUP_IDS, CATALOG_ZONE_IDS };
 
-/** { day, id, group, name, width, height, sprite, sha8 }, in day order. */
+/** { day, id, group, name, width, height, sprite, sha8, zone, home }, in day order. `home`: the home already draws it. */
 export const CATALOG = Object.freeze(
-  CATALOG_ROWS.map(([day, id, group, name, width, height, sha8]) =>
-    Object.freeze({ day, id, group, name, width, height, sha8, sprite: `${CATALOG_SPRITE_DIR}${id}.webp` })
+  CATALOG_ROWS.map(([day, id, group, name, width, height, sha8, zone, home]) =>
+    Object.freeze({ day, id, group, name, width, height, sha8, zone, home: home === 1, sprite: `${CATALOG_SPRITE_DIR}${id}.webp` })
   )
 );
 

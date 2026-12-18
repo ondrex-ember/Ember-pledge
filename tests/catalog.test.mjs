@@ -1,4 +1,4 @@
-// Sbírka (docs/MRD.md 4.6g): the 365 objects of the year, the rules of unlocking and the picture cache.
+// The catalog of Můj svět (docs/MRD.md 4.6g): the 365 objects of the year, the rules of unlocking and the picture cache.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -6,7 +6,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import vm from 'node:vm';
-import { CATALOG, CATALOG_GROUP_IDS, CATALOG_SPRITE_DIR, CATALOG_TOTAL, catalogState, unlockedSprites } from '../src/domain/catalog.js';
+import { CATALOG, CATALOG_GROUP_IDS, CATALOG_SPRITE_DIR, CATALOG_TOTAL, CATALOG_ZONE_IDS, catalogState, unlockedSprites } from '../src/domain/catalog.js';
 import { SCENE_ITEMS, sceneState } from '../src/domain/scene.js';
 import { cs } from '../src/i18n/cs.js';
 
@@ -21,16 +21,18 @@ test('one object for each day 1..365, in order, with unique ids med_001..med_365
   assert.deepEqual(ids, Array.from({ length: 365 }, (_, i) => `med_${String(i + 1).padStart(3, '0')}`));
 });
 
-test('every object has a group, a name, a size and a picture path in the catalog folder', () => {
+test('every object has a group, a zone, a name, a size and a picture path in the catalog folder', () => {
   for (const entry of CATALOG) {
     assert.ok(CATALOG_GROUP_IDS.includes(entry.group), `${entry.id} group`);
+    assert.ok(CATALOG_ZONE_IDS.includes(entry.zone), `${entry.id} zone`);
+    assert.equal(typeof entry.home, 'boolean', `${entry.id} home`);
     assert.ok(entry.name.trim().length > 1, `${entry.id} name`);
     assert.ok(Number.isInteger(entry.width) && entry.width >= 40 && entry.width <= 400, `${entry.id} width`);
     assert.ok(Number.isInteger(entry.height) && entry.height >= 40 && entry.height <= 400, `${entry.id} height`);
     assert.equal(entry.sprite, `${CATALOG_SPRITE_DIR}${entry.id}.webp`);
     assert.match(entry.sha8, /^[0-9a-f]{8}$/);
   }
-  assert.deepEqual(Object.keys(cs.collection.groups).sort(), [...CATALOG_GROUP_IDS].sort(), 'every group has a Czech label');
+  assert.deepEqual(Object.keys(cs.world.groups).sort(), [...CATALOG_GROUP_IDS].sort(), 'every group has a Czech label');
 });
 
 test('the seven groups hold 30, 65, 55, 50, 65, 50 and 50 objects (the art package)', () => {
@@ -135,9 +137,9 @@ function precached() {
   return [...block[1].matchAll(/'\.\/([^']+)'/g)].map((m) => m[1]);
 }
 
-test('no Sbírka picture is in the precache (18 MB, and every new build would fetch them again)', () => {
+test('no catalog picture is in the precache (18 MB, and every new build would fetch them again)', () => {
   assert.deepEqual(precached().filter((file) => file.startsWith('assets/medieval/catalog/')), []);
-  assert.ok(precached().includes('src/domain/catalog-data.js') && precached().includes('src/ui/collection.js'));
+  assert.ok(precached().includes('src/domain/catalog-data.js') && precached().includes('src/ui/world.js') && precached().includes('src/domain/world.js'));
 });
 
 /** Runs sw.js in a sandbox with a fake cache and network; returns what the worker registered. */
@@ -236,11 +238,14 @@ test('the real list of a day fits the warm limit and all of it is accepted', asy
 
 test('a new shell version deletes old shell caches and old catalog caches, and leaves the current ones and foreign ones alone', async () => {
   const w = worker();
-  for (const name of ['pledge-shell-shell-22', 'pledge-shell-shell-23', 'pledge-catalog-v0', 'pledge-catalog-v1', 'foreign-cache']) w.cacheOf(name);
+  // The current shell name is read from sw.js, so a build bump does not break this test.
+  const current = `pledge-shell-${/const SHELL_VERSION = '(shell-\d+)';/.exec(sw)[1]}`;
+  const older = `pledge-shell-shell-${Number(/shell-(\d+)$/.exec(current)[1]) - 1}`;
+  for (const name of [older, current, 'pledge-catalog-v0', 'pledge-catalog-v1', 'foreign-cache']) w.cacheOf(name);
   const waits = [];
   w.handlers.activate({ waitUntil: (promise) => waits.push(promise) });
   await Promise.all(waits);
-  assert.deepEqual([...w.stores.keys()].sort(), ['foreign-cache', 'pledge-catalog-v1', 'pledge-shell-shell-23']);
+  assert.deepEqual([...w.stores.keys()].sort(), ['foreign-cache', 'pledge-catalog-v1', current]);
 });
 
 test('the catalog cache name does not start with the shell prefix and the path is the sprite folder', () => {

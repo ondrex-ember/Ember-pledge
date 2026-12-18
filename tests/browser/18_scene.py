@@ -1,4 +1,4 @@
-"""Dům (MRD 4.6e, 4.6f): the home of the first month on Tělo as a card and as a painted picture with the flame inside,
+"""Dům (MRD 4.6e, 4.6f) and its card Můj svět (4.6g): the home of the first month on Tělo as a painted picture with the flame inside and the card of the world,
 the "never smaller" rule after a lapse, the widening view, the keeper, offline, axe and reflow."""
 import os
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -47,28 +47,33 @@ async def main():
             # ---- A: no anchor, no card
             ctx, page = await fresh(b); watch(page)
             await page.goto(URL + '#/telo'); await page.wait_for_selector('#start-form')
-            check('no anchor: no home card (the home needs a start)', await page.locator('#scene-card').count() == 0)
+            check('no anchor: no world card (the home needs a start)', await page.locator('#world-card').count() == 0)
             await ctx.close()
 
-            # ---- B: first hours: a teaser, no counts
+            # ---- B: first hours: the straw bed and the base are there, the next object is announced in hours, other zones are locked
             ctx, page = await fresh(b); watch(page)
             await open_tab(page, 5, '#hours-card')
-            check('hourly mode: the card shows the first object after 24 hours', await text(page, '#scene-first') == 'Po 24 hodinách přibude první předmět: Vlněná přikrývka.', await text(page, '#scene-card'))
-            check('hourly mode: no count and no list yet', await page.locator('#scene-count').count() == 0 and await page.locator('#scene-list').count() == 0)
-            check('the card points to the picture and says it is a working wording', 'Obrázek domu' in await text(page, '#scene-note') and 'Pracovní znění' in await text(page, '#scene-note'))
-            check('the card promises nothing is taken away', 'Nic se neodebírá' in await text(page, '#scene-lead'))
-            check('card follows the safety strip in hourly mode', await page.evaluate("(()=>{const s=document.querySelector('#hours-safety');const c=document.querySelector('#scene-card');return !s||(s.compareDocumentPosition(c)&Node.DOCUMENT_POSITION_FOLLOWING)>0})()"))
+            check('hourly mode: one object of 365 (the straw bed of day 1)', await text(page, '#world-count') == 'Ve světě je 1 z 365 předmětů.', await text(page, '#world-card'))
+            check('hourly mode: the next object is announced in hours, no "newest" line yet', await text(page, '#world-next') == 'Po 24 hodinách přibude další předmět: Vlněná přikrývka.' and await page.locator('#world-latest').count() == 0, await text(page, '#world-card'))
+            check('the house is open with the base, no extras yet', await page.evaluate("[...document.querySelectorAll('#world-base li')].map(l=>l.dataset.base)") == ['bench', 'fireplace', 'table', 'water_stand', 'cup', 'stool', 'door_mat'] and await page.locator('#world-extras').count() == 0 and await page.locator('#world-notes').count() == 0)
+            check('the other three zones are one line each: locked, with the days to their first object', await page.evaluate("[...document.querySelectorAll('#world-card p.world-locked')].map(p=>p.textContent)") == ['Knihovna: zatím zamčeno, první předmět přibude za 33 dní.', 'Dílna: zatím zamčeno, první předmět přibude za 29 dní.', 'Zahrada: zatím zamčeno, první předmět přibude za 36 dní.'])
+            check('the card says it is a working wording and points to the marker "V obrázku"', 'pracovní znění' in await text(page, '#world-note') and 'V obrázku' in await text(page, '#world-note'))
+            check('the card promises nothing is taken away', 'Nic se neodebírá' in await text(page, '#world-lead'))
+            check('card follows the safety strip in hourly mode', await page.evaluate("(()=>{const s=document.querySelector('#hours-safety');const c=document.querySelector('#world-card');return !s||(s.compareDocumentPosition(c)&Node.DOCUMENT_POSITION_FOLLOWING)>0})()"))
             await ctx.close()
 
-            # ---- C: day 3 = after 72 h: two objects, the newest arrived today
+            # ---- C: day 3 = after 72 h: four objects, the shelf of the home is an extra
             ctx, page = await fresh(b); watch(page)
             await open_tab(page, 72, '#avatar-card')
-            check('daily mode: three objects after three days', await text(page, '#scene-count') == 'V domě je 3 z 30 předmětů.', await text(page, '#scene-card'))
-            check('newest object is announced as new, with its effect', await text(page, '#scene-latest') == 'Nově přibylo: Nástěnná police. První úložný prostor.' and await page.get_attribute('#scene-latest', 'data-arrived') == 'true', await text(page, '#scene-latest'))
-            check('next object and the days to go', await text(page, '#scene-next') == 'Další předmět: Lucerna za 1 den.', await text(page, '#scene-next'))
-            await page.click('#scene-list summary')
-            check('the list names exactly what is there', await page.evaluate("[...document.querySelectorAll('#scene-list li')].map(l=>l.dataset.item)") == ['wool_blanket', 'pillow', 'wall_shelf'])
-            check('card sits after the needs card', await page.evaluate("(()=>{const n=document.querySelector('#needs-card');const c=document.querySelector('#scene-card');return (n.compareDocumentPosition(c)&Node.DOCUMENT_POSITION_FOLLOWING)>0})()"))
+            check('daily mode: four objects after three days', await text(page, '#world-count') == 'Ve světě je 4 z 365 předmětů.', await text(page, '#world-card'))
+            check('newest object is announced as new (the spoon: no home counterpart, so no effect line)', await text(page, '#world-latest') == 'Nově přibylo: Dřevěná lžíce.' and await page.get_attribute('#world-latest', 'data-arrived') == 'true', await text(page, '#world-latest'))
+            check('next object and the days to go', await text(page, '#world-next') == 'Další předmět: Lucerna z rohoviny za 1 den.', await text(page, '#world-next'))
+            check('the house lists exactly what is there, three of them already in the picture', await page.evaluate("[...document.querySelectorAll('#world-card details[data-zone=\"house\"] li.world-item')].map(l=>l.dataset.item+':'+l.dataset.drawn)") == ['med_097:true', 'med_100:true', 'med_099:true', 'med_048:false'])
+            check('the picture marker is text, not only a colour', await page.evaluate("[...document.querySelectorAll('li.world-item[data-drawn=\"true\"] .world-tag')].every(t=>t.textContent==='V obrázku')"))
+            check('the shelf of the home (day 4) is an extra of the house, with its day', await page.evaluate("[...document.querySelectorAll('#world-extras li')].map(l=>l.dataset.extra+':'+l.textContent)") == ['wall_shelf:Nástěnná police (den 4)'])
+            await page.click('#world-notes summary')
+            check('what the objects do in the home: the drawn ones and the extra, in day order', await page.evaluate("[...document.querySelectorAll('#world-notes li')].map(l=>l.dataset.note)") == ['med_100', 'med_099', 'wall_shelf'] and await text(page, '#world-notes li:nth-child(3)') == 'Nástěnná police: První úložný prostor.')
+            check('card sits after the needs card', await page.evaluate("(()=>{const n=document.querySelector('#needs-card');const c=document.querySelector('#world-card');return (n.compareDocumentPosition(c)&Node.DOCUMENT_POSITION_FOLLOWING)>0})()"))
             check('the best progress is remembered locally (3 days)', await page.evaluate(META, 'scene_best_days') == 3, await page.evaluate(META, 'scene_best_days'))
             exported = await page.evaluate(EXPORT_KEYS)
             check('the remembered value is not part of the export', 'scene_best_days' not in exported)
@@ -77,12 +82,12 @@ async def main():
             # ---- D: a lapse takes nothing away
             ctx, page = await fresh(b); watch(page)
             await open_tab(page, 20 * 24, '#avatar-card')
-            check('20 days: 20 objects', await text(page, '#scene-count') == 'V domě je 20 z 30 předmětů.', await text(page, '#scene-count'))
+            check('20 days: 21 objects, all in the house', await text(page, '#world-count') == 'Ve světě je 21 z 365 předmětů.' and ' '.join((await text(page, '#world-card details[data-zone="house"] summary')).split()) == 'Dům 21 z 170', await text(page, '#world-card'))
             await page.evaluate(PUT, ['relapse_events', [{'id': 'r1', 'occurred_at': await page.evaluate(ISO, 1)}]])
             await page.goto(URL + '#/dnes'); await page.goto(URL + '#/telo'); await page.wait_for_selector('#hours-card')
             check('after a lapse the flame starts again (hourly mode)', await page.locator('#hours-card').count() == 1)
-            check('after a lapse the home is as big as before', await text(page, '#scene-count') == 'V domě je 20 z 30 předmětů.', await text(page, '#scene-card'))
-            check('after a lapse the list still has every object', await page.locator('#scene-list li').count() == 20, await page.locator('#scene-list li').count())
+            check('after a lapse the world is as big as before', await text(page, '#world-count') == 'Ve světě je 21 z 365 předmětů.', await text(page, '#world-card'))
+            check('after a lapse the list still has every object (21 and the 3 extras)', await page.locator('#world-card li.world-item').count() == 21 and await page.locator('#world-extras li').count() == 3, await page.locator('#world-card li.world-item').count())
             check('the remembered progress is 20 days', await page.evaluate(META, 'scene_best_days') == 20)
             await ctx.close()
 
@@ -96,20 +101,20 @@ async def main():
 
             ctx, page = await fresh(b); watch(page)
             await open_tab(page, 32 * 24, '#avatar-card')
-            check('after 32 days all 30 objects are there', await text(page, '#scene-count') == 'V domě je 30 z 30 předmětů.' and await text(page, '#scene-complete') == 'Dům má všech 30 předmětů prvního měsíce.', await text(page, '#scene-card'))
-            check('no "next object" when complete', await page.locator('#scene-next').count() == 0)
+            check('after 32 days: 33 objects, 25 of them drawn, all six extras of the home, the workshop is open', await text(page, '#world-count') == 'Ve světě je 33 z 365 předmětů.' and await page.locator('#world-card li.world-item[data-drawn="true"]').count() == 25 and await page.locator('#world-extras li').count() == 6 and await page.locator('#world-card details[data-zone="workshop"]').count() == 1 and await page.locator('#world-card p.world-locked').count() == 2, await text(page, '#world-card'))
+            check('the next object is announced in days', await text(page, '#world-next') == 'Další předmět: Obvazy z plátna za 1 den.', await text(page, '#world-next'))
             await ctx.close()
 
             # ---- F: a new day of progress redraws only the home card (clock moved forward)
             ctx, page = await fresh(b); watch(page)
             await page.clock.install()
             await open_tab(page, 71.9, '#avatar-card')
-            check('just before day 3: 2 objects', await text(page, '#scene-count') == 'V domě je 2 z 30 předmětů.', await text(page, '#scene-card'))
+            check('just before day 3: 3 objects', await text(page, '#world-count') == 'Ve světě je 3 z 365 předmětů.', await text(page, '#world-card'))
             await page.evaluate("document.querySelector('#needs-card').dataset.mark = 'kept'")
             await page.clock.fast_forward('00:10:00')
-            await page.wait_for_function("document.querySelector('#scene-count') && document.querySelector('#scene-count').textContent.includes('3 z 30')", timeout=8000)
-            check('a new day adds the next object without reloading the view', await text(page, '#scene-latest') == 'Nově přibylo: Nástěnná police. První úložný prostor.', await text(page, '#scene-card'))
-            check('only the home card is redrawn, the rest of the view stays as it was', await page.get_attribute('#needs-card', 'data-mark') == 'kept')
+            await page.wait_for_function("document.querySelector('#world-count') && document.querySelector('#world-count').textContent.includes('4 z 365')", timeout=8000)
+            check('a new day adds the next object without reloading the view', await text(page, '#world-latest') == 'Nově přibylo: Dřevěná lžíce.', await text(page, '#world-card'))
+            check('only the world card is redrawn, the rest of the view stays as it was', await page.get_attribute('#needs-card', 'data-mark') == 'kept')
             check('the picture moves on to the next day with the card (day 4: the shelf)', await page.get_attribute('svg.scene-stage', 'data-visual-day') == '4' and await page.locator('svg.scene-stage [data-layer="wall_shelf"]').count() == 1 and await page.locator('svg.scene-stage svg.avatar').count() == 1)
             await ctx.close()
 
@@ -158,11 +163,11 @@ async def main():
             for hours, day, extra in [(30, 2, None), (12 * 24, 13, None)]:
                 ctx, page = await fresh(b); watch(page)
                 await open_tab(page, hours, '#hours-card' if hours < 48 else '#avatar-card')
-                await page.wait_for_selector('#scene-card')
+                await page.wait_for_selector('#world-card')
                 await page.wait_for_selector('svg.scene-stage')
                 if day == 2:
                     check('day 2: the woollen blanket lies on the bench (a variant of the bench, same place)', await page.evaluate("document.querySelector('svg.scene-stage [data-layer=\"bench\"]').getAttribute('href').endsWith('bench_blanket.webp')") and await page.locator('svg.scene-stage [data-layer]').count() == 13)
-                    check('day 2: card and picture agree (1 object)', await text(page, '#scene-count') == 'V domě je 1 z 30 předmětů.', await text(page, '#scene-card'))
+                    check('day 2: card and picture agree (2 objects: the straw bed and the blanket, both drawn)', await text(page, '#world-count') == 'Ve světě je 2 z 365 předmětů.' and await page.locator('#world-card li.world-item[data-drawn="true"]').count() == 2, await text(page, '#world-card'))
                 else:
                     check('day 13 (12 days): wooden bed, dining table, vest on the keeper, firewood', await page.evaluate("(()=>{const h=n=>document.querySelector('svg.scene-stage [data-layer=\"'+n+'\"]').getAttribute('href');return h('bed').endsWith('/bed.webp')&&h('dining_table').endsWith('/table.webp')&&h('firewood').endsWith('firewood.webp')})()") and await page.get_attribute('svg.scene-stage', 'data-keeper') == 'sit_vest')
                     check('day 13: the view is wider than on day 1 and still not the whole room', await page.evaluate("(()=>{const v=document.querySelector('svg.scene-stage').viewBox.baseVal;return v.width>937&&v.width<1448})()"))
@@ -177,14 +182,14 @@ async def main():
 
             ctx, page = await fresh(b); watch(page)
             await open_tab(page, 32 * 24, '#avatar-card')
-            await page.wait_for_selector('#scene-complete')
+            await page.wait_for_selector('#world-card[data-days="32"]')
             check('day 31+: the whole room, armchair instead of bench and cushion, stone hearth, keeper in the jacket', await page.evaluate("(()=>{const s=document.querySelector('svg.scene-stage');const v=s.viewBox.baseVal;const h=n=>s.querySelector('[data-layer=\"'+n+'\"]');return v.x===0&&v.y===0&&v.width===1448&&v.height===1086&&h('bench').getAttribute('href').endsWith('armchair.webp')&&!h('cushion')&&!!h('hearth_base')&&h('fireplace').getAttribute('href').endsWith('fireplace_grand.webp')&&!!h('shutter_right')})()") and await page.get_attribute('svg.scene-stage', 'data-keeper') == 'sit_jacket')
             check('the flame stands in front of the hearth platform and behind nothing of the room', await page.evaluate("(()=>{const s=document.querySelector('svg.scene-stage');const z=n=>+n.getAttribute('data-z');const hearth=s.querySelector('[data-layer=\"hearth_base\"]');return z(s.querySelector('svg.avatar'))>z(hearth)})()"))
             check('the day line says 32 days', await text(page, '#scene-days') == 'Uplynulo: 32 dní', await text(page, '#scene-days'))
             # offline: the pictures come from the cache
             await page.evaluate("navigator.serviceWorker.ready.then(()=>true)")
             await page.reload(); assert await until(page, "!!navigator.serviceWorker.controller"), 'service worker controls the page'
-            # the Sbírka card below the room warms its own cache after the view; go offline only once that is done
+            # the world card below the room warms its own cache after the view; go offline only once that is done
             await page.wait_for_function("caches.open('pledge-catalog-v1').then(c=>c.keys()).then(k=>k.length>=33)", timeout=15000)
             await ctx.set_offline(True)
             await page.reload(); await page.wait_for_selector('svg.scene-stage')
@@ -194,7 +199,7 @@ async def main():
 
             # reduced motion: the picture is the same, the flame frames stand still
             ctx = await b.new_context(reduced_motion='reduce'); page = await ctx.new_page(); watch(page)
-            await open_tab(page, 20 * 24, '#avatar-card'); await page.wait_for_selector('#scene-count')
+            await open_tab(page, 20 * 24, '#avatar-card'); await page.wait_for_selector('#world-count')
             vb0 = await page.evaluate("document.querySelector('.flame-sprite').getAttribute('viewBox')"); await page.wait_for_timeout(600)
             check('reduced motion: the flame frame does not change', vb0 == await page.evaluate("document.querySelector('.flame-sprite').getAttribute('viewBox')"))
             await ctx.close()
@@ -203,10 +208,10 @@ async def main():
             AXE = open(AXE_PATH).read() if os.path.exists(AXE_PATH) else None
             ctx = await b.new_context(bypass_csp=True, viewport={'width': 320, 'height': 800}); page = await ctx.new_page(); watch(page)
             await open_tab(page, 12 * 24, '#avatar-card')
-            await page.click('#scene-list summary')
+            await page.click('#world-notes summary')
             await page.evaluate("document.documentElement.style.fontSize='200%'")
             sw = await page.evaluate("[document.documentElement.scrollWidth,document.documentElement.clientWidth]")
-            check('reflow 320px/200% with the home card open', sw[0] <= sw[1] + 1, sw)
+            check('reflow 320px/200% with the world card open', sw[0] <= sw[1] + 1, sw)
             await page.evaluate("document.documentElement.style.fontSize=''")
             if AXE:
                 async def axe(label):

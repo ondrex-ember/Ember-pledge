@@ -1,16 +1,16 @@
-// Service worker: app-shell precache (MRD 7.1, NFR-11) and a separate cache for the Sbírka pictures.
+// Service worker: app-shell precache (MRD 7.1, NFR-11) and a separate cache for the pictures of the world's 365 objects.
 // It never stores, reads or forwards user data: user data lives in IndexedDB,
 // which is not reachable through fetch(), and only same-origin GET requests for
-// the files listed below, or for the public picture files of the Sbírka, are ever answered from cache.
+// the files listed below, or for the public picture files of the catalog, are ever answered from cache.
 'use strict';
 
 // Bump whenever the content of any precached file changes. A new value makes the
 // browser install a new worker; the old cache is deleted on activation.
-const SHELL_VERSION = 'shell-23';
+const SHELL_VERSION = 'shell-24';
 const CACHE_PREFIX = 'pledge-shell-';
 const CACHE_NAME = CACHE_PREFIX + SHELL_VERSION;
 
-// The 365 Sbírka pictures (about 18 MB) are NOT in the precache: a new shell version deletes the old cache and
+// The 365 catalog pictures (about 18 MB) are NOT in the precache: a new shell version deletes the old cache and
 // would fetch them all again. They live in their own cache, which a new shell version leaves alone. A picture is
 // stored when the page shows it, and the page asks (message CATALOG_WARM) for the pictures of the objects that
 // are unlocked. Change CATALOG_CACHE only when a picture file itself changes: the old cache is then deleted.
@@ -51,6 +51,7 @@ const PRECACHE_URLS = [
   './src/domain/scene-art-data.js',
   './src/domain/catalog.js',
   './src/domain/catalog-data.js',
+  './src/domain/world.js',
   './src/domain/hour-history.js',
   './src/domain/history.js',
   './src/domain/profile.js',
@@ -64,9 +65,8 @@ const PRECACHE_URLS = [
   './src/ui/craving.js',
   './src/ui/keeper.js',
   './src/ui/needs.js',
-  './src/ui/scene.js',
   './src/ui/scene-stage.js',
-  './src/ui/collection.js',
+  './src/ui/world.js',
   './src/ui/catalog-cache.js',
   './src/ui/slip.js',
   './src/ui/drink-rows.js',
@@ -220,7 +220,7 @@ self.addEventListener('fetch', (event) => {
   // Anything else: no respondWith(), the browser handles it normally.
 });
 
-// A Sbírka picture: a .webp file directly in assets/medieval/catalog/sprites/ (public art, no user data).
+// A catalog picture: a .webp file directly in assets/medieval/catalog/sprites/ (public art, no user data).
 function isCatalogPicture(url) {
   return url.origin === self.location.origin && url.pathname.startsWith(CATALOG_PATH) && /^[a-z0-9_]+\.webp$/.test(url.pathname.slice(CATALOG_PATH.length));
 }
