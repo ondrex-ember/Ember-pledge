@@ -1,10 +1,12 @@
-// View registry. Each view is `(container, ctx) => void`, where
-// ctx = { db, core }. Views talk to storage only through src/data/db.js (MRD 7.3).
+// View registry. Each view is `(container, ctx) => void | (() => void)`, where ctx = { db, core }. A view that starts
+// timers returns the function that stops them; the shell calls it before the next view replaces this one (MRD 12.35).
+// Views talk to storage only through src/data/db.js (MRD 7.3).
 
 import { renderAbout } from './about.js';
 import { renderAchievements } from './achievements.js';
 import { renderBar } from './bar.js';
 import { renderBody } from './body.js';
+import { renderBodySystems } from './body-systems.js';
 import { renderCraving } from './craving.js';
 import { renderHistory } from './history.js';
 import { renderRisk } from './risk.js';
@@ -17,6 +19,7 @@ export const VIEWS = Object.freeze({
   bar: renderBar,
   achievements: renderAchievements,
   body: renderBody,
+  bodySystems: renderBodySystems,
   settings: renderSettings,
   risk: renderRisk,
   craving: renderCraving,

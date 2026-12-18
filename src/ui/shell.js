@@ -55,6 +55,7 @@ export function mountShell(root, ctx) {
   }
 
   let firstRender = true;
+  let leaveView = null; // stops the timers of the view on screen (a view that starts any returns the function)
   function render() {
     const { route } = resolve(location.hash);
     for (const [id, link] of links) {
@@ -62,8 +63,11 @@ export function mountShell(root, ctx) {
       else link.removeAttribute('aria-current');
     }
     renderSubnav(route);
+    if (leaveView) leaveView();
+    leaveView = null;
     main.replaceChildren();
-    VIEWS[route.id](main, ctx);
+    const left = VIEWS[route.id](main, ctx);
+    leaveView = typeof left === 'function' ? left : null;
     document.title = `${msg.views[route.id].title} – ${msg.appName}`;
     if (!firstRender) main.focus();
     firstRender = false;

@@ -10,7 +10,7 @@ SEED="""(async()=>{const d=await import('/src/data/db.js');const s=await import(
  for (let n=0;n<4;n++) await d.saveCheckin(c,{id:'a'+n,date:s.addDays(t,-n),abstinent:true,mood:3,symptoms:[{name:'třes',severity:2}]});
  await d.saveProfile(c,{avatar_name:'Sova',age:35,sex:'male',weight_kg:80,height_cm:180,settings:{relapse_mode:'reset_streak',unit_preference:'metric',warnings:{enabled:true,streak_enabled:true,risk_day_enabled:true,threshold_days:[7]}}});
  c.close();})()"""
-ROUTES=['#/dnes','#/zaznamy','#/pokrok/uspora','#/pokrok/milniky','#/svet','#/profil','#/dotaznik','#/o-aplikaci']
+ROUTES=['#/dnes','#/zaznamy','#/pokrok/uspora','#/pokrok/milniky','#/pokrok/telo','#/svet','#/profil','#/dotaznik','#/o-aplikaci']
 THEMES=['dark','light']
 async def main():
     srv=subprocess.Popen(['node','scripts/serve.mjs','8090'],cwd=ROOT); time.sleep(1)

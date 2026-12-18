@@ -1,4 +1,4 @@
-"""Five-tab shell (MRD 12.34, build 27): the bottom navigation Dnes, Svět, Záznamy, Pokrok, Profil; sub-navigation only on Pokrok;
+"""Five-tab shell (MRD 12.34, build 27): the bottom navigation Dnes, Svět, Záznamy, Pokrok, Profil; sub-navigation only on Pokrok (Milníky, Tělo, Úspora since build 28);
 canonical hashes and every older hash as an alias (the address bar is not rewritten); reload, Back / Forward, aria-current, focus;
 hidden screens have no active tab; the bar and its tabs fit and stay reachable from 320 to 1440 px; no console errors, no style attributes."""
 import os, re
@@ -26,6 +26,7 @@ ROUTES = {
     '#/pokrok/milniky': ('Pokrok', '#unlocked-none, #unlocked-list', 'Milníky'),
     '#/uspechy': ('Pokrok', '#unlocked-none, #unlocked-list', 'Milníky'),
     '#/pokrok': ('Pokrok', '#unlocked-none, #unlocked-list', 'Milníky'),
+    '#/pokrok/telo': ('Pokrok', '#body-systems-content', 'Tělo'),
     '#/pokrok/uspora': ('Pokrok', '#bar-presets, .beer-type, #bac-pending', 'Úspora'),
     '#/bar': ('Pokrok', '#bar-presets, .beer-type, #bac-pending', 'Úspora'),
     '#/profil': ('Profil', '#export-button', None),
@@ -74,7 +75,7 @@ async def main():
 
             # ---- the sub-navigation exists on Pokrok only, with its own label
             await page.goto(URL + '#/pokrok/milniky'); await page.wait_for_selector('.shell-subnav')
-            check('Pokrok has a sub-navigation with two links', await page.locator('.shell-subnav a').count() == 2)
+            check('Pokrok has a sub-navigation with three links: Milníky, Tělo, Úspora', await page.evaluate("[...document.querySelectorAll('.shell-subnav a')].map(a => a.textContent.trim())") == ['Milníky', 'Tělo', 'Úspora'], await page.evaluate("[...document.querySelectorAll('.shell-subnav a')].map(a => a.textContent.trim())"))
             check('the sub-navigation is a landmark with its own label', await page.get_attribute('.shell-subnav', 'aria-label') == 'Pokrok: oddíly', await page.get_attribute('.shell-subnav', 'aria-label'))
             for h in ('#/dnes', '#/svet', '#/zaznamy', '#/profil', '#/dotaznik', '#/o-aplikaci'):
                 await page.goto(URL + h); await page.wait_for_selector('#view')
@@ -130,7 +131,7 @@ async def main():
             # ---- widths: the bar fits, no horizontal scroll, every label is whole or wraps inside its tab
             for width in (320, 360, 390, 430, 768, 1024, 1440):
                 await page.set_viewport_size({'width': width, 'height': 844})
-                for h in ('#/dnes', '#/svet', '#/zaznamy', '#/pokrok/uspora', '#/profil'):
+                for h in ('#/dnes', '#/svet', '#/zaznamy', '#/pokrok/telo', '#/pokrok/uspora', '#/profil'):
                     await page.goto(URL + h); await page.wait_for_selector('#view'); await page.wait_for_timeout(120)
                     fit = await page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
                     check(f'{width}px {h}: no horizontal scroll', fit[0] <= fit[1] + 1, fit)

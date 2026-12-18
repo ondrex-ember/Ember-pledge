@@ -85,6 +85,7 @@ export const cs = Object.freeze({
     bar: Object.freeze({ title: 'Virtuální bar' }),
     achievements: Object.freeze({ title: 'Úspěchy' }),
     body: Object.freeze({ title: 'Tělo a plamen' }),
+    bodySystems: Object.freeze({ title: 'Tělo' }),
     settings: Object.freeze({ title: 'Profil a nastavení' }),
     risk: Object.freeze({ title: 'Dotazník rizikového dne' }),
     craving: Object.freeze({ title: 'Chuť' }),
@@ -562,6 +563,10 @@ export const cs = Object.freeze({
       }),
     }),
     systemsHeading: 'Co studie popisují',
+    // Build 28: the overview of the body systems moved from Svět to Pokrok > Tělo (MRD 12.35); the texts of the systems are unchanged.
+    systemsLink: 'Systémy těla a zdroje: Pokrok → Tělo',
+    systemsHoursNote: 'Během prvních 48 hodin přehled systémů nahrazují kapitoly hodinové cesty. Najdeš je na obrazovce Svět; přehled se zobrazí, až hodinová cesta skončí.',
+    systemsHoursLink: 'Otevřít Svět',
     stageLabel: 'Období',
     evidenceLabel: 'Podložení',
     evidence: Object.freeze({

@@ -1,24 +1,25 @@
-// "Tělo" view: qualitative, unverified body-system stages and the flame avatar (MRD 12.16).
-// Reads storage only through src/data/db.js; all rules live in src/domain/body.js.
+// Svět view (hash #/svet, formerly "Tělo a plamen"): the flame in its home, the hour chapters of the first 48 hours,
+// the keeper's needs, the world card and the forms. The overview of the body systems moved to Pokrok > Tělo in
+// build 28 (src/ui/body-systems.js, MRD 12.35). Reads storage only through src/data/db.js; all rules live in
+// src/domain/*; the shared reading of the run is src/ui/run-snapshot.js.
 
 import { msg } from '../i18n/index.js';
-import { STORE, getAll, getMeta, getProfile, putRecord, saveProfile, setMeta } from '../data/db.js';
-import { anchorOf } from '../domain/anchor.js';
-import { REFERENCES, avatarTierFor, bodyOverview, nextAvatarTier } from '../domain/body.js';
+import { STORE, getAll, getProfile, putRecord, saveProfile } from '../data/db.js';
+import { REFERENCES, avatarTierFor, nextAvatarTier } from '../domain/body.js';
 import { buildMoment, currentMood, hourCells, hourlyState, sparkCount, splitDuration } from '../domain/body-hours.js';
-import { minutesOf, runningEpisode } from '../domain/craving.js';
+import { minutesOf } from '../domain/craving.js';
 import { gameState, needWindow } from '../domain/game.js';
 import { SCENE_TOTAL, sceneDays } from '../domain/scene.js';
-import { localDate, summarize } from '../domain/streak.js';
-import { profileWithAbstinenceStart, relapseModeOf } from '../domain/today.js';
-import { syncQuietly } from './achievements-sync.js';
+import { profileWithAbstinenceStart } from '../domain/today.js';
+import { VIEW_TICK_MS, bodyDisclaimer, doiLink, safetyStrip } from './body-parts.js';
 import { toggleCareNeed } from './care.js';
-import { cravingCard, cravingEntry, loadCravings } from './craving.js';
+import { cravingCard, cravingEntry } from './craving.js';
 import { el, svg } from './dom.js';
 import { keeperGroup } from './keeper.js';
 import { needsCard, syncNeedsCard } from './needs.js';
 import { worldCard, syncWorldCard } from './world.js';
 import { warmCatalog } from './catalog-cache.js';
+import { loadRunSnapshot, rememberHome } from './run-snapshot.js';
 import { sceneStage, updateStage } from './scene-stage.js';
 import { ATLAS, BRAZIER_RECTS, EFFECT, EFFECT_RECTS, FLAME_FRAMES, GLOW_ART, SMOKE_ART, flameLayout, frameAt, hourSpriteScale } from '../domain/flame-art.js';
 
@@ -56,15 +57,32 @@ function reducedMotion() {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+// The frame loops that are running. A loop stops by itself when its avatar has left the page, and the view that
+// made it stops all of them when it is left (stopFlameLoops), so switching tabs never leaves a timer behind.
+const flameTimers = new Set();
+/** An avatar that never got onto the page (its view was left first) stops after this many ticks. */
+const FLAME_DETACHED_TICKS = 5;
+
+export function stopFlameLoops() {
+  for (const timer of flameTimers) clearInterval(timer);
+  flameTimers.clear();
+}
+
 /** Plays the 8 flame frames on one avatar; stops by itself when the avatar leaves the page. */
 function startFlameLoop(root, intervalMs) {
   const view = root.querySelector('.flame-sprite');
   if (!view || reducedMotion()) return;
   let step = 0;
+  let detachedTicks = 0;
+  const stop = () => {
+    clearInterval(timer);
+    flameTimers.delete(timer);
+  };
   const timer = setInterval(() => {
     if (!root.isConnected) {
-      // Not yet attached on the first ticks is fine; give up only after it has been attached once.
-      if (root.dataset.attached === '1') clearInterval(timer);
+      // Not yet attached on the first ticks is fine; give up after it was attached once, or after a few ticks without it.
+      detachedTicks += 1;
+      if (root.dataset.attached === '1' || detachedTicks >= FLAME_DETACHED_TICKS) stop();
       return;
     }
     root.dataset.attached = '1';
@@ -72,6 +90,7 @@ function startFlameLoop(root, intervalMs) {
     step += 1;
     view.setAttribute('viewBox', frameAt(step).join(' '));
   }, intervalMs);
+  flameTimers.add(timer);
 }
 
 /**
@@ -157,41 +176,7 @@ export function avatarSvg(tierId, { mode = 'days', phase = null, label = null, s
   return root;
 }
 
-function doiLink(ref) {
-  return el('a', { href: `https://doi.org/${ref.doi}`, rel: 'noopener noreferrer', target: '_blank' }, ref.citation);
-}
-
-function systemCard({ id, stage }) {
-  const system = t.systems[id];
-  const text = system.stages[stage.id];
-  const headingId = `body-${id}-h`;
-  const card = el(
-    'section',
-    { class: 'card body-system', id: `body-${id}`, 'data-stage': stage.id, 'data-evidence': stage.evidence, 'aria-labelledby': headingId },
-    el('h3', { id: headingId }, system.name),
-    el('p', { class: 'muted' }, `${t.stageLabel}: ${text.label}`),
-    el('p', { class: 'body-text' }, text.text)
-  );
-  if (text.caveat) card.append(el('p', { class: 'muted body-caveat' }, text.caveat));
-  card.append(el('p', { class: 'muted' }, el('span', { class: 'evidence' }, `${t.evidenceLabel}: ${t.evidence[stage.evidence]}`)));
-
-  const sources = el('details', {}, el('summary', {}, t.sourcesSummary));
-  if (stage.refs.length === 0) {
-    sources.append(el('p', { class: 'muted' }, t.noSources));
-  } else {
-    const list = el('ul', { class: 'plain-list' });
-    for (const key of stage.refs) {
-      const ref = REFERENCES[key];
-      list.append(el('li', {}, doiLink(ref), ref.fullText ? '' : ` ${t.abstractOnly}`));
-    }
-    sources.append(list);
-  }
-  card.append(sources);
-  return card;
-}
-
 const h = msg.body.hours;
-const TICK_MS = 30_000;
 
 function newId() {
   return globalThis.crypto.randomUUID();
@@ -207,16 +192,6 @@ function localInputValue(ms) {
 function formatLeft(ms) {
   const { hours, minutes } = splitDuration(ms);
   return { hours, minutes };
-}
-
-function safetyStrip() {
-  return el(
-    'section',
-    { class: 'card notice', id: 'hours-safety', 'aria-labelledby': 'hours-safety-h' },
-    el('h3', { id: 'hours-safety-h' }, h.safety.heading),
-    el('p', {}, h.safety.text),
-    el('p', {}, el('a', { href: '#/dotaznik', id: 'hours-risk-link' }, h.safety.questionnaire))
-  );
 }
 
 /** "Kdy byla poslední sklenice?" Used as the entry card and, collapsed, as a correction. */
@@ -371,24 +346,24 @@ function hourCard(state, avatar, game, name, onToggle, extra) {
   return [card, needsCard(game, { name, onToggle, extra })];
 }
 
+/** @returns {(() => void) | null} the function that stops the view's timers when the view is left */
 export function renderBody(container, ctx) {
   const { db } = ctx;
   container.append(el('h2', {}, msg.views.body.title));
 
-  // The disclaimer is part of the view, always visible, not dismissable and not collapsed.
-  const disclaimer = el('section', { class: 'card notice', id: 'body-disclaimer', 'aria-labelledby': 'body-disclaimer-h' }, el('h3', { id: 'body-disclaimer-h' }, t.disclaimerHeading));
-  for (const paragraph of t.disclaimer) disclaimer.append(el('p', {}, paragraph));
-  container.append(disclaimer);
+  // The disclaimer is part of the view, always visible, not dismissable and not collapsed (a shared component: body-parts.js).
+  container.append(bodyDisclaimer());
 
   if (!db) {
     container.append(el('p', { role: 'alert' }, msg.errors.storage));
-    return;
+    return null;
   }
   const body = el('div', { id: 'body-content' });
   container.append(body);
 
   let rendered = { mode: null, chapter: null, anchorMs: null, windowStart: null, fuel: 0, mood: null, milestoneDays: 0, tierId: 'spark', name: '', careActions: [], moments: [], cravings: [], confirmedDays: 0, sceneDays: 0 };
   let timer = null;
+  let disposed = false;
 
   /** The animated flame for `state`; `game` supplies fuel and scale. The keeper is part of the home picture, not of the flame. */
   function flameFor(state, game, { burst = false } = {}) {
@@ -483,51 +458,12 @@ export function renderBody(container, ctx) {
     await load(h.start.saved);
   }
 
-  // Local high-water mark of the home's progress (metadata is never exported): objects never disappear (MRD 4.6e).
-  const HOME_META_KEY = 'scene_best_days';
-  async function bestHomeDays() {
-    try {
-      const value = await getMeta(db, HOME_META_KEY);
-      return Number.isFinite(value) ? value : 0;
-    } catch {
-      return 0;
-    }
-  }
-  async function rememberHome(days) {
-    try {
-      if (days > (await bestHomeDays())) await setMeta(db, HOME_META_KEY, days);
-    } catch {
-      // best effort: the home is then simply recomputed from the anchor and the confirmed days
-    }
-    return days;
-  }
-
   async function load(message = '') {
-    await syncQuietly(db);
-    const nowMs = Date.now();
-    const [checkins, relapses, unlocked, profile, moments, careActions, cravings] = await Promise.all([
-      getAll(db, STORE.DAILY_CHECKINS),
-      getAll(db, STORE.RELAPSE_EVENTS),
-      getAll(db, STORE.ACHIEVEMENTS_UNLOCKED),
-      getProfile(db),
-      getAll(db, STORE.BODY_MOMENTS),
-      getAll(db, STORE.CARE_ACTIONS),
-      loadCravings(db, nowMs),
-    ]);
-    if (!body.isConnected) return;
-
-    const anchor = anchorOf({ profile, relapses });
-    const state = hourlyState({ anchorMs: anchor?.ms ?? null, nowMs });
-    const summary = summarize({ checkins, relapses, relapseMode: relapseModeOf(profile), today: localDate(new Date(nowMs)) });
-    const stageDays = state.mode === 'days' ? state.days : summary.streak.days;
-    const overview = bodyOverview({ streakDays: stageDays, unlockedIds: unlocked.map((item) => item.id), elapsedDays: state.mode === 'days' ? state.days : 0 });
-    const tier = overview.avatar;
+    const snapshot = await loadRunSnapshot(db);
+    // Everything below is synchronous: a view that was left meanwhile draws nothing (and starts no flame loop).
+    if (disposed || !body.isConnected) return;
+    const { nowMs, profile, anchor, state, summary, overview, tier, mood, game, homeDays, running, moments, careActions, cravings } = snapshot;
     const tierText = t.avatar.tiers[tier.id];
-    const mood = anchor ? currentMood(moments, anchor.ms) : null;
-    const game = gameState({ anchorMs: anchor?.ms ?? null, nowMs, careActions, moments, cravings });
-    // The home of the first month: never smaller than what was shown before, so a lapse takes nothing away.
-    const homeDays = await rememberHome(sceneDays({ anchorMs: anchor?.ms ?? null, nowMs, confirmedDays: summary.confirmedDays, bestDays: await bestHomeDays() }));
-    const running = runningEpisode(cravings);
     // A craving that just passed: one spark burst (once per craving) and a short note.
     const justPassed = game.lastPassed && nowMs - game.lastPassed.endedAtMs < CRAVING_NOTE_MS ? game.lastPassed : null;
     const burst = justPassed !== null && justPassed.endedAtMs > lastBurstSeenMs && game.fuel > 0;
@@ -576,15 +512,9 @@ export function renderBody(container, ctx) {
       if (state.mode === 'days') parts.push(needsCard(game, { name: rendered.name, onToggle: onToggleNeed, extra: craving }), worldCard({ days: homeDays }));
       if (state.mode === 'none') parts.push(cravingCard({ db, episode: running, nowMs }), startForm({ nowMs, prefillMs: null, collapsed: false, onSave: saveStart }));
       if (state.safetyStrip) parts.push(safetyStrip());
-      const systems = el('div', { id: 'body-systems' }, el('h3', { class: 'body-heading' }, t.systemsHeading));
-      systems.append(
-        state.mode === 'days'
-          ? el('p', { class: 'muted', id: 'body-streak' }, h.daysMode(state.days))
-          : el('p', { class: 'muted', id: 'body-streak' }, t.streakLine(summary.streak.days))
-      );
-      for (const entry of overview.systems) systems.append(systemCard(entry));
-      parts.push(systems);
     }
+    // The overview of the body systems and its sources lives under Pokrok > Tělo since build 28.
+    parts.push(el('p', { class: 'muted', id: 'body-systems-link' }, el('a', { href: '#/pokrok/telo' }, t.systemsLink)));
 
     if (state.mode !== 'none') {
       parts.push(
@@ -606,7 +536,7 @@ export function renderBody(container, ctx) {
 
   // Keeps the countdown and the progress bar moving; a new chapter or mode re-renders.
   function tick() {
-    if (!body.isConnected) {
+    if (disposed || !body.isConnected) {
       clearInterval(timer);
       return;
     }
@@ -626,7 +556,7 @@ export function renderBody(container, ctx) {
       rendered.sceneDays = homeDays;
       if (syncWorldCard(body, { days: homeDays })) warmCatalog({ days: homeDays });
       updateScene(state, game);
-      rememberHome(homeDays).catch(() => {});
+      rememberHome(db, homeDays).catch(() => {});
     }
     syncNeedsCard(body.querySelector('#needs-card'), game);
     if (state.mode === 'days') {
@@ -642,8 +572,6 @@ export function renderBody(container, ctx) {
         const next = nextAvatarTier(Math.max(rendered.milestoneDays, state.days));
         if (nextEl) nextEl.textContent = next ? t.avatar.nextUpgrade(t.avatar.tiers[next.id].name, next.inDays) : t.avatar.topTier;
         updateScene(state, game);
-        const streakEl = body.querySelector('#body-streak');
-        if (streakEl) streakEl.textContent = h.daysMode(state.days);
       }
       return;
     }
@@ -667,9 +595,16 @@ export function renderBody(container, ctx) {
 
   load()
     .then(() => {
-      timer = setInterval(tick, TICK_MS);
+      if (!disposed) timer = setInterval(tick, VIEW_TICK_MS);
     })
     .catch(() => {
-      if (body.isConnected) body.textContent = msg.today.loadFailed;
+      if (!disposed && body.isConnected) body.textContent = msg.today.loadFailed;
     });
+
+  return () => {
+    disposed = true;
+    clearInterval(timer);
+    timer = null;
+    stopFlameLoops();
+  };
 }

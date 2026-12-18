@@ -23,6 +23,7 @@ export const ROUTES = Object.freeze([
   route('body', '#/svet', ['#/telo', '#/svet/dum'], 'world'),
   route('history', '#/zaznamy', ['#/historie', '#/zaznamy/kalendar'], 'records'),
   route('achievements', '#/pokrok/milniky', ['#/uspechy', '#/pokrok'], 'progress', 'milestones'),
+  route('bodySystems', '#/pokrok/telo', [], 'progress', 'body'),
   route('bar', '#/pokrok/uspora', ['#/bar'], 'progress', 'savings'),
   route('settings', '#/profil', ['#/nastaveni'], 'profile'),
   route('risk', '#/dotaznik', [], null), // reachable from Dnes, Profil and the craving screen

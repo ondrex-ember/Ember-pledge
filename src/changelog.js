@@ -24,7 +24,7 @@ export const CHANGELOG = Object.freeze([
     version: '0.5.0',
     status: 'working',
     date: null,
-    builds: Object.freeze([18, 27]),
+    builds: Object.freeze([18, 28]),
     title: Object.freeze({ cs: 'Verzování, O aplikaci, Dům, Můj svět a vzhled Atlas' }),
     features: Object.freeze({
       cs: Object.freeze([
@@ -44,9 +44,11 @@ export const CHANGELOG = Object.freeze([
         'Jazyková vrstva: texty, množná čísla, data a řazení podle zvoleného jazyka (čeština je výchozí, angličtina je připravená, ale zatím bez překladu a bez přepínače); záznamy verzí mají jazykové mapy',
         'Vzhled Atlas: tmavé a světlé téma (výchozí je tmavé, volba v Profilu se uloží jen v zařízení a platí hned), místní písma DM Sans a Lora, nová paleta s kontrolou kontrastu',
         'Navigace: pět záložek ve spodní liště (Dnes, Svět, Záznamy, Pokrok, Profil), Pokrok se dvěma oddíly (Milníky, Úspora); staré adresy (#/telo, #/historie, #/uspechy, #/bar, #/nastaveni) dál fungují',
+        'Pokrok má třetí oddíl Tělo (#/pokrok/telo): přehled systémů těla a jejich zdrojů se přesunul ze Světa, texty beze změny; Svět má na něj odkaz a obsahuje scénu, hodinovou cestu, Strážce ohně a Můj svět; upozornění k neověřenému obsahu je sdílená součást každé obrazovky, která ukazuje kapitoly hodin nebo systémy',
+        'Čtení běhu (kotva, hodiny, série, hra, domov) je jedno sdílené místo pro Svět i Tělo; časovače obrazovek se při odchodu zastaví',
       ]),
     }),
-    mrd: Object.freeze(['4.6e', '4.6f', '4.6g', '6.3', '8.4', '12.28', '12.29', '12.30', '12.31', '12.32', '12.33', '12.34', 'Příloha A']),
+    mrd: Object.freeze(['4.6e', '4.6f', '4.6g', '6.3', '8.4', '12.28', '12.29', '12.30', '12.31', '12.32', '12.33', '12.34', '12.35', 'Příloha A']),
   }),
   Object.freeze({
     version: '0.4.0',

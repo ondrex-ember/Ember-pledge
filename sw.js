@@ -6,7 +6,7 @@
 
 // Bump whenever the content of any precached file changes. A new value makes the
 // browser install a new worker; the old cache is deleted on activation.
-const SHELL_VERSION = 'shell-27';
+const SHELL_VERSION = 'shell-28';
 const CACHE_PREFIX = 'pledge-shell-';
 const CACHE_NAME = CACHE_PREFIX + SHELL_VERSION;
 
@@ -68,10 +68,13 @@ const PRECACHE_URLS = [
   './src/ui/appearance.js',
   './src/ui/bar.js',
   './src/ui/body.js',
+  './src/ui/body-parts.js',
+  './src/ui/body-systems.js',
   './src/ui/care.js',
   './src/ui/craving.js',
   './src/ui/keeper.js',
   './src/ui/needs.js',
+  './src/ui/run-snapshot.js',
   './src/ui/scene-stage.js',
   './src/ui/world.js',
   './src/ui/item-modal.js',

@@ -74,4 +74,14 @@ export const en = Object.freeze({
     dark: 'Dark',
     light: 'Light',
   }),
+
+  views: Object.freeze({
+    bodySystems: Object.freeze({ title: 'Body' }),
+  }),
+
+  body: Object.freeze({
+    systemsLink: 'Body systems and sources: Progress → Body',
+    systemsHoursNote: 'During the first 48 hours the chapters of the hourly journey replace the overview of body systems. You will find them on the World screen; the overview appears when the hourly journey ends.',
+    systemsHoursLink: 'Open World',
+  }),
 });

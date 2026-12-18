@@ -24,7 +24,7 @@ test('every hash of build 26 still opens the same view (bookmarks and links from
 });
 
 test('the canonical hashes of the five tabs and of the sub-tabs', () => {
-  const expected = { '#/dnes': ['today', 'today'], '#/svet': ['body', 'world'], '#/zaznamy': ['history', 'records'], '#/pokrok/milniky': ['achievements', 'progress'], '#/pokrok/uspora': ['bar', 'progress'], '#/profil': ['settings', 'profile'] };
+  const expected = { '#/dnes': ['today', 'today'], '#/svet': ['body', 'world'], '#/zaznamy': ['history', 'records'], '#/pokrok/milniky': ['achievements', 'progress'], '#/pokrok/telo': ['bodySystems', 'progress'], '#/pokrok/uspora': ['bar', 'progress'], '#/profil': ['settings', 'profile'] };
   for (const [hash, [id, tab]] of Object.entries(expected)) {
     const { route, alias } = resolve(hash);
     assert.equal(route.id, id, hash);
@@ -69,11 +69,11 @@ test('each tab leads to a route of its own tab; the hidden screens have no tab',
   assert.ok(ROUTES.every((route) => route.tab === null || TABS.some((tab) => tab.id === route.tab)));
 });
 
-test('the sub-navigation exists only where a tab has two or more contents (build 27: Pokrok)', () => {
+test('the sub-navigation exists only where a tab has two or more contents (Pokrok has three since build 28)', () => {
   for (const route of ROUTES) {
     const subs = subRoutes(route);
     if (route.tab === 'progress') {
-      assert.deepEqual(subs.map((sub) => sub.sub), ['milestones', 'savings'], route.id);
+      assert.deepEqual(subs.map((sub) => sub.sub), ['milestones', 'body', 'savings'], route.id);
     } else {
       assert.deepEqual(subs, [], route.id);
     }
@@ -106,4 +106,22 @@ test('links written in the source use canonical hashes only (an alias is for old
     }
   }
   assert.deepEqual(offenders, []);
+});
+
+test('build 28: the overview of the body systems is Pokrok > Tělo, while #/telo and #/svet/dum stay entries to Svět', () => {
+  const systems = resolve('#/pokrok/telo');
+  assert.equal(systems.route.id, 'bodySystems');
+  assert.equal(systems.route.tab, 'progress');
+  assert.equal(systems.route.sub, 'body');
+  assert.equal(systems.alias, false);
+  for (const hash of ['#/telo', '#/svet', '#/svet/dum']) {
+    const found = resolve(hash);
+    assert.equal(found.route.id, 'body', hash);
+    assert.equal(found.route.tab, 'world', hash);
+  }
+});
+
+test('every view that returns a stop function is registered once and the shell calls it before the next view is drawn', () => {
+  const shell = readFileSync(join(root, 'src/ui/shell.js'), 'utf8');
+  assert.ok(shell.indexOf('leaveView()') > 0 && shell.indexOf('leaveView()') < shell.indexOf('VIEWS[route.id](main, ctx)'), 'the previous view is left first');
 });
