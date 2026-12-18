@@ -19,7 +19,7 @@
 // not after a relapse (the caller passes `sceneDays`, which never falls); unlocking is deterministic and depends on
 // progress alone; the world is decoration and a record of days: no effect, no statistic, no claim about the body.
 
-import { CATALOG, CATALOG_ZONE_IDS } from './catalog.js';
+import { CATALOG, CATALOG_ZONE_IDS, catalogEntry } from './catalog.js';
 import { SCENE_ITEMS, daysNeeded } from './scene.js';
 
 const zone = (id, { scene = false } = {}) => {
@@ -113,6 +113,18 @@ export function worldState({ days }) {
     base: BASE_ENTRIES,
     extras: HOME_EXTRAS.filter(there),
   };
+}
+
+/**
+ * What the detail of an object shows (build 25): { entry, zone, group, drawn, home }, or null for an unknown id and for an
+ * object that is not there yet at `days` of progress (a locked object has no detail: nothing is shown or fetched early).
+ *  entry   the catalog object            zone / group   its zone and group ids
+ *  drawn   the home already draws it     home           the home object (scene.js) it stands for, or null
+ */
+export function itemInfo(id, { days }) {
+  const entry = catalogEntry(id);
+  if (!entry || daysNeeded(entry.day) > toCount(days)) return null;
+  return { entry, zone: entry.zone, group: entry.group, drawn: isDrawn(entry), home: homeObjectOf(entry) };
 }
 
 export { CATALOG_ZONE_IDS };

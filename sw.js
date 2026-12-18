@@ -6,7 +6,7 @@
 
 // Bump whenever the content of any precached file changes. A new value makes the
 // browser install a new worker; the old cache is deleted on activation.
-const SHELL_VERSION = 'shell-24';
+const SHELL_VERSION = 'shell-25';
 const CACHE_PREFIX = 'pledge-shell-';
 const CACHE_NAME = CACHE_PREFIX + SHELL_VERSION;
 
@@ -17,6 +17,9 @@ const CACHE_NAME = CACHE_PREFIX + SHELL_VERSION;
 const CATALOG_CACHE_PREFIX = 'pledge-catalog-';
 const CATALOG_CACHE = CATALOG_CACHE_PREFIX + 'v1';
 const CATALOG_PATH = new URL('./assets/medieval/catalog/sprites/', self.location).pathname;
+// The large detail pictures (build 25, about 2 MB for 47) live in the same cache. The page never asks for them in
+// advance: one is stored when its detail is opened.
+const CATALOG_DETAIL_PATH = new URL('./assets/medieval/catalog/details/', self.location).pathname;
 const CATALOG_WARM_LIMIT = 400;
 
 const PRECACHE_URLS = [
@@ -67,6 +70,7 @@ const PRECACHE_URLS = [
   './src/ui/needs.js',
   './src/ui/scene-stage.js',
   './src/ui/world.js',
+  './src/ui/item-modal.js',
   './src/ui/catalog-cache.js',
   './src/ui/slip.js',
   './src/ui/drink-rows.js',
@@ -220,9 +224,13 @@ self.addEventListener('fetch', (event) => {
   // Anything else: no respondWith(), the browser handles it normally.
 });
 
-// A catalog picture: a .webp file directly in assets/medieval/catalog/sprites/ (public art, no user data).
+// A catalog picture: a .webp file directly in assets/medieval/catalog/sprites/ or details/ (public art, no user data).
 function isCatalogPicture(url) {
-  return url.origin === self.location.origin && url.pathname.startsWith(CATALOG_PATH) && /^[a-z0-9_]+\.webp$/.test(url.pathname.slice(CATALOG_PATH.length));
+  if (url.origin !== self.location.origin) return false;
+  for (const folder of [CATALOG_PATH, CATALOG_DETAIL_PATH]) {
+    if (url.pathname.startsWith(folder) && /^[a-z0-9_]+\.webp$/.test(url.pathname.slice(folder.length))) return true;
+  }
+  return false;
 }
 
 let warming = Promise.resolve();
@@ -246,7 +254,8 @@ async function warmCatalog(urls) {
       const url = new URL(String(value), self.location);
       url.search = '';
       url.hash = '';
-      if (isCatalogPicture(url)) wanted.add(url.href);
+      // Only the small pictures are warmed; a detail is stored when it is opened (CATALOG_DETAIL_PATH).
+      if (isCatalogPicture(url) && url.pathname.startsWith(CATALOG_PATH)) wanted.add(url.href);
     } catch {
       // not a URL: skipped
     }

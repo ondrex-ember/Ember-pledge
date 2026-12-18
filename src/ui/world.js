@@ -2,11 +2,13 @@
 // Zahrada). Draws what worldState() says; stores nothing and asks for nothing. A zone that has no object yet is one
 // line (no pictures: nothing to download early); an open zone shows only the objects that are there.
 // The picture of the home (scene-stage.js) is a separate element of the view; "V obrázku" marks what it already draws.
+// Since build 25 an object that is there is a button that opens its detail (item-modal.js).
 
 import { cs } from '../i18n/cs.js';
 import { homeObjectOf, isDrawn, worldState } from '../domain/world.js';
 import { daysNeeded } from '../domain/scene.js';
 import { el } from './dom.js';
+import { openItemModal } from './item-modal.js';
 
 const t = cs.world;
 
@@ -21,10 +23,14 @@ function itemCell(entry) {
   return el(
     'li',
     { class: 'world-item', 'data-item': entry.id, 'data-day': String(entry.day), 'data-drawn': drawn ? 'true' : 'false' },
-    // The name is the text next to the picture, so the picture itself is decoration (alt="").
-    el('img', { src: entry.sprite, width: entry.width, height: entry.height, alt: '', loading: 'lazy', decoding: 'async' }),
-    el('span', { class: 'world-name' }, entry.name),
-    ...(drawn ? [el('span', { class: 'world-tag' }, t.inPicture)] : [])
+    el(
+      'button',
+      { type: 'button', class: 'world-open', 'aria-haspopup': 'dialog' },
+      // The name is the text next to the picture, so the picture itself is decoration (alt="").
+      el('img', { src: entry.sprite, width: entry.width, height: entry.height, alt: '', loading: 'lazy', decoding: 'async' }),
+      el('span', { class: 'world-name' }, entry.name),
+      ...(drawn ? [el('span', { class: 'world-tag' }, t.inPicture)] : [])
+    )
   );
 }
 
@@ -98,7 +104,12 @@ export function worldCard({ days, openZones = null }) {
   }
   for (const zone of state.zones) parts.push(zoneBlock(zone, state, open.has(zone.id)));
   parts.push(el('p', { class: 'muted', id: 'world-note' }, t.note));
-  return el('section', { class: 'card', id: 'world-card', 'data-days': String(state.days), 'aria-labelledby': 'world-h' }, ...parts);
+  const card = el('section', { class: 'card', id: 'world-card', 'data-days': String(state.days), 'aria-labelledby': 'world-h' }, ...parts);
+  card.addEventListener('click', (event) => {
+    const button = event.target.closest('.world-open');
+    if (button) openItemModal(button.closest('li').dataset.item, { days: state.days, opener: button });
+  });
+  return card;
 }
 
 /**

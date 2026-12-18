@@ -21,7 +21,7 @@ export const CHANGELOG = Object.freeze([
     version: '0.5.0',
     status: 'working',
     date: null,
-    builds: Object.freeze([18, 24]),
+    builds: Object.freeze([18, 25]),
     title: 'Verzování, O aplikaci, Dům a Můj svět',
     features: Object.freeze([
       'Verze a číslo buildu v hlavičce s odkazem na tuto stránku',
@@ -36,8 +36,9 @@ export const CHANGELOG = Object.freeze([
       'Nádobí a předměty na stole, pultu a umyvadle leží celé na desce (souřadnice na horní ploše, test okraje); plamen mírně nakloněn ke komínu',
       'Sbírka: 365 předmětů na každý den roku; obrázky se ukládají do vlastní cache po odemčení',
       'Můj svět: karty Dům a Sbírka jsou sloučené do jedné; předměty jsou ve čtyřech zónách (Dům, Knihovna, Dílna, Zahrada), zamčená zóna je jeden řádek a otevře se prvním předmětem; předměty domu mají značku „V obrázku“, základ a vybavení domu jsou vypsané zvlášť; obraz domu se nemění',
+      'Detail předmětu: klepnutím na předmět v Mém světě se otevře okno se jménem, zónou a skupinou, dnem příchodu, obrázkem a krátkým popisem; u předmětů z obrázku domu i s tím, co dělají v domě. Popisy prvních 31 dnů jsou pracovní znění; velký obrázek se stáhne až při otevření detailu',
     ]),
-    mrd: Object.freeze(['4.6e', '4.6f', '4.6g', '6.3', '12.28', '12.29', '12.30', '12.31', 'Příloha A']),
+    mrd: Object.freeze(['4.6e', '4.6f', '4.6g', '6.3', '12.28', '12.29', '12.30', '12.31', '12.32', 'Příloha A']),
   }),
   Object.freeze({
     version: '0.4.0',

@@ -6,7 +6,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import vm from 'node:vm';
-import { CATALOG, CATALOG_GROUP_IDS, CATALOG_SPRITE_DIR, CATALOG_TOTAL, CATALOG_ZONE_IDS, catalogState, unlockedSprites } from '../src/domain/catalog.js';
+import { CATALOG, CATALOG_DETAIL_DIR, CATALOG_GROUP_IDS, CATALOG_SPRITE_DIR, CATALOG_TOTAL, CATALOG_ZONE_IDS, catalogState, unlockedSprites } from '../src/domain/catalog.js';
 import { SCENE_ITEMS, sceneState } from '../src/domain/scene.js';
 import { cs } from '../src/i18n/cs.js';
 
@@ -52,6 +52,39 @@ test('every picture is in the repo and is the file of the art package (a partial
     if (hash !== entry.sha8) problems.push(`${entry.id}: sha ${hash} != ${entry.sha8}`);
   }
   assert.deepEqual(problems, [], 'copy assets/medieval/catalog/sprites/ from the art package unchanged');
+});
+
+// The art package ships these two details as PNG data under a .webp name (med_100 565x417, med_099 278x178). Browsers
+// decode an image by its content, so they show; the test pins the list, so a new mismatch is noticed, not hidden.
+const PNG_UNDER_WEBP_NAME = ['med_099', 'med_100'];
+
+test('47 objects have a large detail picture, in the detail folder, a real image file; the others have none', () => {
+  const flagged = CATALOG.filter((entry) => entry.detail !== null);
+  assert.equal(flagged.length, 47);
+  const problems = [];
+  for (const entry of CATALOG) {
+    if (entry.detail === null) {
+      if (existsSync(join(root, CATALOG_DETAIL_DIR, `${entry.id}.webp`))) problems.push(`${entry.id}: file exists but is not flagged`);
+      continue;
+    }
+    if (entry.detail !== `${CATALOG_DETAIL_DIR}${entry.id}.webp`) problems.push(`${entry.id}: path ${entry.detail}`);
+    const file = join(root, entry.detail);
+    if (!existsSync(file)) {
+      problems.push(`${entry.id}: detail missing`);
+      continue;
+    }
+    const head = readFileSync(file).subarray(0, 12);
+    const webp = head.subarray(0, 4).toString('latin1') === 'RIFF' && head.subarray(8, 12).toString('latin1') === 'WEBP';
+    const png = head.subarray(1, 4).toString('latin1') === 'PNG';
+    if (!webp && !png) problems.push(`${entry.id}: neither webp nor png`);
+    if (png !== PNG_UNDER_WEBP_NAME.includes(entry.id)) problems.push(`${entry.id}: png=${png}, expected ${!png}`);
+  }
+  assert.deepEqual(problems, []);
+});
+
+test('the detail pictures are not in the shell precache list (they load only when a detail is opened)', () => {
+  assert.ok(!sw.includes('catalog/details/') || !/PRECACHE_URLS[\s\S]*?details\/med_/.test(sw), 'no detail picture is precached');
+  assert.ok(!sw.includes('details/med_'), 'sw.js names no single detail picture');
 });
 
 test('names that would be drinks in a sobriety app are the package\'s neutral names (water, fruit, aromatic waters)', () => {
@@ -188,6 +221,7 @@ function worker({ origin = 'http://localhost:8080' } = {}) {
 }
 
 const PICTURE = 'http://localhost:8080/assets/medieval/catalog/sprites/med_001.webp';
+const DETAIL = 'http://localhost:8080/assets/medieval/catalog/details/med_001.webp';
 
 test('a picture is fetched once, kept in the catalog cache and then served from it', async () => {
   const w = worker();
@@ -202,17 +236,42 @@ test('a picture is fetched once, kept in the catalog cache and then served from 
   assert.ok(![...w.stores.keys()].some((name) => name.startsWith('pledge-shell-')), 'nothing went to the shell cache');
 });
 
-test('only pictures directly in the sprite folder, same origin, GET are answered', () => {
+test('only pictures directly in the sprite or the detail folder, same origin, GET are answered', () => {
   const w = worker();
   for (const url of [
-    'http://localhost:8080/assets/medieval/catalog/details/med_001.webp',
     'http://localhost:8080/assets/medieval/catalog/sprites/sub/med_001.webp',
     'http://localhost:8080/assets/medieval/catalog/sprites/med_001.png',
     'http://localhost:8080/assets/medieval/catalog/sprites/..%2Fx.webp',
+    'http://localhost:8080/assets/medieval/catalog/details/sub/med_001.webp',
+    'http://localhost:8080/assets/medieval/catalog/details/med_001.png',
+    'http://localhost:8080/assets/medieval/catalog/details/..%2Fx.webp',
+    'http://localhost:8080/assets/medieval/catalog/details/Med_001.webp',
     'http://localhost:8080/assets/medieval/catalog/catalog365.json',
+    'http://localhost:8080/assets/medieval/catalog/med_001.webp',
     'https://example.com/assets/medieval/catalog/sprites/med_001.webp',
+    'https://example.com/assets/medieval/catalog/details/med_001.webp',
   ]) assert.equal(w.fetchEvent(url).responded, null, url);
   assert.equal(w.fetchEvent(PICTURE, { method: 'POST' }).responded, null);
+  assert.equal(w.fetchEvent(DETAIL, { method: 'POST' }).responded, null);
+});
+
+test('a detail is fetched once when it is opened, kept in the same catalog cache and then served from it', async () => {
+  const w = worker();
+  const first = w.fetchEvent(DETAIL);
+  assert.ok(first.responded, 'the worker answers a detail request');
+  await first.responded;
+  assert.equal(w.log.fetched.length, 1);
+  assert.ok(w.stores.get('pledge-catalog-v1').has(DETAIL));
+  await w.fetchEvent(`${DETAIL}?x=1`).responded;
+  assert.equal(w.log.fetched.length, 1, 'second time from the cache');
+  assert.ok(![...w.stores.keys()].some((name) => name.startsWith('pledge-shell-')), 'nothing went to the shell cache');
+});
+
+test('CATALOG_WARM never stores a detail: only the small pictures are warmed', async () => {
+  const w = worker();
+  const sprite = 'assets/medieval/catalog/sprites/med_001.webp';
+  await w.message({ type: 'CATALOG_WARM', urls: ['assets/medieval/catalog/details/med_001.webp', sprite] });
+  assert.deepEqual(w.log.fetched, [`http://localhost:8080/${sprite}`]);
 });
 
 test('CATALOG_WARM stores the unlocked pictures that are missing, once, and ignores everything else', async () => {

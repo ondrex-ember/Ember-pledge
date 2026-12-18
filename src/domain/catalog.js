@@ -20,14 +20,35 @@ import { daysNeeded } from './scene.js';
 /** Folder of the pictures. Not precached: the service worker keeps them in their own cache (sw.js). */
 export const CATALOG_SPRITE_DIR = 'assets/medieval/catalog/sprites/';
 
+/** Folder of the large detail pictures (build 25). Same cache as the pictures; fetched only when a detail is opened. */
+export const CATALOG_DETAIL_DIR = 'assets/medieval/catalog/details/';
+
 export { CATALOG_GROUP_IDS, CATALOG_ZONE_IDS };
 
-/** { day, id, group, name, width, height, sprite, sha8, zone, home }, in day order. `home`: the home already draws it. */
+/**
+ * { day, id, group, name, width, height, sprite, detail, sha8, zone, home }, in day order. `home`: the home already draws it.
+ * `detail`: path of the large detail picture, or null where the package ships none.
+ */
 export const CATALOG = Object.freeze(
-  CATALOG_ROWS.map(([day, id, group, name, width, height, sha8, zone, home]) =>
-    Object.freeze({ day, id, group, name, width, height, sha8, zone, home: home === 1, sprite: `${CATALOG_SPRITE_DIR}${id}.webp` })
+  CATALOG_ROWS.map(([day, id, group, name, width, height, sha8, zone, home, detail]) =>
+    Object.freeze({
+      day,
+      id,
+      group,
+      name,
+      width,
+      height,
+      sha8,
+      zone,
+      home: home === 1,
+      sprite: `${CATALOG_SPRITE_DIR}${id}.webp`,
+      detail: detail === 1 ? `${CATALOG_DETAIL_DIR}${id}.webp` : null,
+    })
   )
 );
+
+/** The object with this id, or null. */
+export const catalogEntry = (id) => CATALOG.find((entry) => entry.id === id) ?? null;
 
 export const CATALOG_TOTAL = CATALOG.length;
 
