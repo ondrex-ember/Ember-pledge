@@ -146,6 +146,15 @@ export function reachedChapters({ anchorMs, nowMs }) {
   }));
 }
 
+/**
+ * "30 d 8 h" since the anchor: the whole days and the whole hours left over (Dnes, in daily mode). Whole numbers
+ * only, never a decimal number of hours; 0 and 0 before the anchor.
+ */
+export function sinceParts({ anchorMs, nowMs }) {
+  const wholeHours = Math.floor(Math.max(0, nowMs - anchorMs) / MS_PER_HOUR);
+  return { days: Math.floor(wholeHours / 24), hours: wholeHours % 24 };
+}
+
 /** "3 h 20 min" style split of a duration in ms; minutes round up so 0 is never shown early. */
 export function splitDuration(ms) {
   const total = Math.max(0, Math.ceil(ms / 60_000));

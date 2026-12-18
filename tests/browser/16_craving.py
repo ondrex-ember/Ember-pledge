@@ -64,7 +64,7 @@ async def main():
             check('a craving touches no check-in', len(await page.evaluate(ALL, 'daily_checkins')) == 0 and len(await page.evaluate(ALL, 'achievements_unlocked')) == 0)
 
             # ---- B: anchor 1 h ago, the entry sits on the Strážce card
-            await page.goto(URL + '#/telo'); await page.wait_for_selector('#start-form'); await set_start(page, 1); await page.wait_for_selector('#hours-card')
+            await page.goto(URL + '#/telo'); await page.wait_for_selector('#start-form'); await set_start(page, 1); await page.wait_for_selector('#avatar-card[data-mode="hours"]')
             check('phase dim before any craving', await page.get_attribute('svg.avatar', 'data-phase') == 'dim')
             check('"Mám chuť" is on the Strážce card', await page.locator('#needs-card #craving-start').count() == 1)
             check('counter "Přečkané chutě: 1" is shown permanently', await text(page, '#needs-craving-count') == 'Přečkané chutě: 1', await text(page, '#needs-craving-count'))
@@ -82,7 +82,7 @@ async def main():
             check('the radio shows the stored (highest) value', await page.is_checked('input[name=intensity][value="3"]'))
 
             # running craving is visible elsewhere and the flame flickers (no shrinking)
-            await page.goto(URL + '#/telo'); await page.wait_for_selector('#hours-card')
+            await page.goto(URL + '#/telo'); await page.wait_for_selector('#avatar-card[data-mode="hours"]')
             check('Tělo: running craving shown with a way back, flame flickers', await text(page, '#craving-entry-h') == 'Ještě ti trvá chuť?' and await page.get_attribute('#craving-open', 'href') == '#/chut' and await page.get_attribute('svg.avatar', 'data-phase') == 'flicker')
             await page.goto(URL + '#/dnes'); await page.wait_for_selector('#craving-card')
             check('Dnes: the same card with the way back', await page.get_attribute('#craving-open', 'href') == '#/chut')
@@ -100,11 +100,11 @@ async def main():
             check('stored: trigger, coping, intensity, note', len(rows) == 1 and rows[0]['triggers'] == ['stress'] and rows[0]['coping'] == ['water', 'distract'] and rows[0]['peak_intensity'] == 3 and rows[0]['note'] == 'Po práci.', rows)
 
             # game link: caption, one burst, sixth slot
-            await page.click('#craving-back'); await page.wait_for_selector('#hours-card')
+            await page.click('#craving-back'); await page.wait_for_selector('#avatar-card[data-mode="hours"]')
             check('Tělo: "Chuť odezněla po 1 min." and the flame is calm again', await text(page, '#craving-passed-note') == 'Chuť odezněla po 1 min.' and await page.get_attribute('svg.avatar', 'data-phase') == 'dim')
             check('fuel: water + sixth slot (craving) = 2 lit coals, one spark burst', await page.locator('svg.avatar .coal-lit').count() == 2 and await page.locator('svg.avatar .coal-burst').count() == 3, await page.locator('svg.avatar .coal-lit').count())
             check('counter "Přečkané chutě: 2"', await text(page, '#needs-craving-count') == 'Přečkané chutě: 2')
-            await page.goto(URL + '#/dnes'); await page.goto(URL + '#/telo'); await page.wait_for_selector('#hours-card')
+            await page.goto(URL + '#/dnes'); await page.goto(URL + '#/telo'); await page.wait_for_selector('#avatar-card[data-mode="hours"]')
             check('burst does not replay when coming back', await page.locator('svg.avatar .coal-burst').count() == 0 and await page.locator('svg.avatar .coal-lit').count() == 2)
             check('needs card count is still about the five needs only', await text(page, '#needs-count') == 'Splněno 1 z 5', await text(page, '#needs-count'))
 
@@ -166,7 +166,7 @@ async def main():
             # ---- G: a11y and reflow
             AXE = open(AXE_PATH).read() if os.path.exists(AXE_PATH) else None
             ctx = await b.new_context(bypass_csp=True, viewport={'width': 320, 'height': 800}); page = await ctx.new_page()
-            await page.goto(URL + '#/telo'); await page.wait_for_selector('#start-form'); await set_start(page, 30); await page.wait_for_selector('#hours-card')
+            await page.goto(URL + '#/telo'); await page.wait_for_selector('#start-form'); await set_start(page, 30); await page.wait_for_selector('#avatar-card[data-mode="hours"]')
             await seed_live(page, [('a1', 400, 12), ('a2', 500, 15)])
             await page.goto(URL + '#/chut'); await page.wait_for_selector('#craving-stats'); await page.click('#craving-retro summary')
             await page.evaluate("document.documentElement.style.fontSize='200%'")
@@ -188,7 +188,7 @@ async def main():
                 await page.evaluate("document.documentElement.style.fontSize='200%'")
                 sw = await page.evaluate("[document.documentElement.scrollWidth,document.documentElement.clientWidth]")
                 check('reflow 320px/200% running craving screen', sw[0] <= sw[1] + 1, sw)
-                await page.goto(URL + '#/telo'); await page.wait_for_selector('#hours-card'); await axe('Tělo with a running craving')
+                await page.goto(URL + '#/telo'); await page.wait_for_selector('#avatar-card[data-mode="hours"]'); await axe('Tělo with a running craving')
                 await page.goto(URL + '#/dnes'); await page.wait_for_selector('#craving-card'); await axe('Dnes with a running craving')
             await ctx.close()
             await b.close()

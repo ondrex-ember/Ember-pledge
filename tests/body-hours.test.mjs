@@ -15,6 +15,7 @@ import {
   hourlyState,
   reachedChapters,
   safetyStripActive,
+  sinceParts,
   sparkCount,
   splitDuration,
 } from '../src/domain/body-hours.js';
@@ -176,4 +177,13 @@ test('currentMood: newest mood of the current run, older runs and bad data ignor
   ];
   assert.equal(currentMood(moments, anchor), 4);
   assert.equal(currentMood(moments.slice(0, 1), anchor), null);
+});
+
+test('sinceParts: whole days and whole hours, never a fraction, never negative', () => {
+  assert.deepEqual(sinceParts({ anchorMs: A, nowMs: A }), { days: 0, hours: 0 });
+  assert.deepEqual(sinceParts({ anchorMs: A, nowMs: A + 59 * 60_000 }), { days: 0, hours: 0 });
+  assert.deepEqual(sinceParts({ anchorMs: A, nowMs: A + 23 * H + 59 * 60_000 }), { days: 0, hours: 23 });
+  assert.deepEqual(sinceParts({ anchorMs: A, nowMs: A + 24 * H }), { days: 1, hours: 0 });
+  assert.deepEqual(sinceParts({ anchorMs: A, nowMs: A + (30 * 24 + 8) * H + 25 * 60_000 }), { days: 30, hours: 8 });
+  assert.deepEqual(sinceParts({ anchorMs: A, nowMs: A - 5 * H }), { days: 0, hours: 0 }, 'a clock before the anchor never gives negative numbers');
 });

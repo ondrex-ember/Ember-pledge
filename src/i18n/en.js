@@ -1,9 +1,10 @@
 // English overlay (build 26: the mechanics only). The texts are translated in a later build; until then
 // every key missing here falls back to the Czech catalog (src/i18n/create.js), and the language is not
-// offered anywhere in the UI. Dates, month names and plurals are real so the layer can be tested.
+// offered anywhere in the UI. The English texts (L0, L1) are working translations, not reviewed wording (owner, 18. 12. 2026).
+// Dates, month names and plurals are real so the layer can be tested.
 // Wording of disclaimer/safety texts stays a placeholder until clinical and legal review (MRD 12.3, 12.6).
 
-import { plural } from './plural.js';
+import { plural, pluralForm } from './plural.js';
 
 const TAG = 'en';
 
@@ -11,6 +12,7 @@ const DAY_FORMS = Object.freeze({ one: 'day', other: 'days' });
 const MONTH_FORMS = Object.freeze({ one: 'month', other: 'months' });
 const YEAR_FORMS = Object.freeze({ one: 'year', other: 'years' });
 const CRAVING_FORMS = Object.freeze({ one: 'craving', other: 'cravings' });
+const CONFIRMED_DAY_FORMS = Object.freeze({ one: 'confirmed day', other: 'confirmed days' });
 
 /** 1 day, 2 days, 0 days. */
 export function pluralDays(n) {
@@ -79,9 +81,23 @@ export const en = Object.freeze({
     bodySystems: Object.freeze({ title: 'Body' }),
   }),
 
+  today: Object.freeze({
+    dateLine: (ms) => new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(ms),
+    confirmedLabel: (n) => pluralForm(TAG, n, CONFIRMED_DAY_FORMS),
+    since: (days, hours) => `${days} d ${hours} h since the start`,
+    actionsLabel: 'Quick actions',
+    portal: Object.freeze({
+      title: 'My world',
+      count: (n, total) => `${n} of ${total} objects`,
+    }),
+  }),
+
   body: Object.freeze({
     systemsLink: 'Body systems and sources: Progress → Body',
-    systemsHoursNote: 'During the first 48 hours the chapters of the hourly journey replace the overview of body systems. You will find them on the World screen; the overview appears when the hourly journey ends.',
-    systemsHoursLink: 'Open World',
+    systemsHoursNote: 'During the first 48 hours the chapters of the hourly journey replace the overview of body systems. You will find them on the Today screen; the overview appears when the hourly journey ends.',
+    systemsHoursLink: 'Open Today',
+    hours: Object.freeze({
+      todayLink: 'The chapter, the time elapsed and the countdown are on Today',
+    }),
   }),
 });

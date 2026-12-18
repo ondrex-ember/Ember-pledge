@@ -133,7 +133,7 @@ async def main():
             # ---- F: the card is redrawn while the dialog is open (a new day): focus still returns to the object
             ctx, page = await fresh(b, service_workers='block'); watch(page)
             await page.clock.install()
-            await open_tab(page, 23.9, '#hours-card')
+            await open_tab(page, 23.9, '#avatar-card[data-mode="hours"]')
             await open_item(page, 'med_097')
             await page.evaluate("document.querySelector('#world-card li[data-item=med_097] .world-open').dataset.old = '1'")
             await page.clock.fast_forward('00:10:00')

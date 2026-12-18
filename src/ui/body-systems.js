@@ -29,7 +29,7 @@ function hoursNote() {
     { class: 'card', id: 'body-systems-note', 'aria-labelledby': 'body-systems-note-h' },
     el('h3', { id: 'body-systems-note-h' }, t.systemsHeading),
     el('p', {}, t.systemsHoursNote),
-    el('p', {}, el('a', { href: '#/svet', id: 'body-systems-world-link' }, t.systemsHoursLink))
+    el('p', {}, el('a', { href: '#/dnes', id: 'body-systems-hours-link' }, t.systemsHoursLink))
   );
 }
 

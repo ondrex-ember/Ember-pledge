@@ -1,7 +1,7 @@
 """Pokrok > Tělo (MRD 12.35, build 28): the overview of the body systems moved from Svět. Checks: the content in each mode (no start,
 first 48 h, days), the disclaimer / safety invariant on every view that shows hour chapters or system cards, the sub-navigation,
-the links between Svět and Pokrok > Tělo, and the timers (no interval is left behind after 20 quick switches between Svět,
-Pokrok > Tělo and Dnes)."""
+the links between Svět, Dnes and Pokrok > Tělo (the hour chapter moved to Dnes in build 29), and the timers (no interval is left
+behind after 20 quick switches between Svět, Pokrok > Tělo and Dnes)."""
 import os
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LAUNCH = {'executable_path': os.environ['CHROME_PATH']} if os.environ.get('CHROME_PATH') else {}
@@ -22,7 +22,7 @@ TIMERS = """(() => {
   window.setInterval = (fn, ms, ...rest) => { const id = realSet(fn, ms, ...rest); window.__alive.add(id); return id; };
   window.clearInterval = (id) => { window.__alive.delete(id); realClear(id); };
 })()"""
-# Safety invariant: hour chapters or system cards are never on screen without the permanent disclaimer.
+# Safety invariant: hour chapters (on Dnes) or system cards (on Pokrok > Tělo) are never on screen without the permanent disclaimer.
 INVARIANT = "()=>{const shows=!!document.querySelector('#hours-card, .body-system'); return !shows || !!document.querySelector('#body-disclaimer')}"
 SAFETY_DUE = "()=>!!document.querySelector('#hours-safety')"
 
@@ -58,17 +58,19 @@ async def main():
             check('Svět (no start): flame home, start card, link to Pokrok > Tělo, no systems', await page.locator('#avatar-card svg.avatar').count() == 1 and await page.locator('#body-systems-link a[href="#/pokrok/telo"]').count() == 1 and await page.locator('.body-system').count() == 0)
             check('invariant on Svět (no start)', await page.evaluate(INVARIANT))
 
-            # ---- first 48 hours: the chapters stay on Svět, Pokrok > Tělo says so
-            await set_start(page, 30); await page.wait_for_selector('#hours-card')
-            check('Svět (30 h): hour card, disclaimer, safety strip, link', await page.locator('#hours-card').count() == 1 and await page.locator('#body-disclaimer').count() == 1 and await page.evaluate(SAFETY_DUE) and await page.locator('#body-systems-link a').count() == 1)
+            # ---- first 48 hours: the chapter is on Dnes (build 29), Svět keeps the home, Pokrok > Tělo says so
+            await set_start(page, 30); await page.wait_for_selector('#avatar-card[data-mode="hours"]')
+            check('Svět (30 h): the home card, no hour block, disclaimer, safety strip, link to Pokrok > Tělo and to Dnes', await page.locator('#hours-card').count() == 0 and await page.locator('#hours-today-link a[href="#/dnes"]').count() == 1 and await page.locator('#body-disclaimer').count() == 1 and await page.evaluate(SAFETY_DUE) and await page.locator('#body-systems-link a').count() == 1)
+            check('invariant on Svět (30 h)', await page.evaluate(INVARIANT))
             await page.goto(URL + '#/pokrok/telo'); await page.wait_for_selector('#body-systems-note')
-            check('Pokrok > Tělo (30 h): note and link to Svět instead of systems; disclaimer and strip stay', await page.locator('.body-system').count() == 0 and await page.locator('#body-systems').count() == 0 and await page.get_attribute('#body-systems-world-link', 'href') == '#/svet' and await page.locator('#body-disclaimer').count() == 1 and await page.evaluate(SAFETY_DUE))
+            check('Pokrok > Tělo (30 h): note and link to Dnes instead of systems; disclaimer and strip stay', await page.locator('.body-system').count() == 0 and await page.locator('#body-systems').count() == 0 and await page.get_attribute('#body-systems-hours-link', 'href') == '#/dnes' and await page.locator('#body-disclaimer').count() == 1 and await page.evaluate(SAFETY_DUE))
             check('the note does not show chapters or percentages', await page.locator('#hours-card').count() == 0 and '%' not in await text(page, '#body-systems-content'))
-            await page.click('#body-systems-world-link'); await page.wait_for_selector('#hours-card')
-            check('the link opens Svět with the hour card', await text(page, '.shell-nav a[aria-current=page]') == 'Svět')
+            await page.click('#body-systems-hours-link'); await page.wait_for_selector('#hours-card')
+            check('the link opens Dnes with the hour block, the disclaimer and the strip', await text(page, '.shell-nav a[aria-current=page]') == 'Dnes' and await page.locator('#body-disclaimer').count() == 1 and await page.evaluate(SAFETY_DUE) and await page.evaluate(INVARIANT))
 
             # ---- 60 h: days mode, the strip is still due; 80 h: the strip is gone
-            await set_start(page, 60); await page.wait_for_selector('#avatar-card')
+            await page.goto(URL + '#/svet'); await page.wait_for_selector('#avatar-card[data-mode="hours"]')
+            await set_start(page, 60); await page.wait_for_selector('#avatar-card[data-mode="days"]')
             await page.goto(URL + '#/pokrok/telo'); await page.wait_for_selector('#body-systems')
             check('Pokrok > Tělo (60 h): systems, day line, safety strip, disclaimer', await page.locator('.body-system').count() == 5 and '2 dny' in await text(page, '#body-streak') and await page.evaluate(SAFETY_DUE) and await page.evaluate(INVARIANT), await text(page, '#body-streak'))
             await page.goto(URL + '#/svet'); await page.wait_for_selector('#avatar-card')
@@ -86,7 +88,7 @@ async def main():
 
             # ---- timers: back to the first 48 h (the hour card and the flame loop are the most timer-heavy), then 20 quick switches
             await page.goto(URL + '#/svet'); await page.wait_for_selector('#avatar-card')
-            await set_start(page, 30); await page.wait_for_selector('#hours-card'); await page.wait_for_timeout(300)
+            await set_start(page, 30); await page.wait_for_selector('#avatar-card[data-mode="hours"]'); await page.wait_for_timeout(300)
             on_world = await alive(page); avatars = await page.locator('svg.avatar').count()
             check('Svět: one tick timer and at most one frame loop for each flame', 1 <= on_world <= 1 + avatars, [on_world, avatars])
             order = ['#/svet', '#/pokrok/telo', '#/dnes']
@@ -95,10 +97,11 @@ async def main():
                 await page.wait_for_timeout(35 if i % 2 else 5)
             await page.evaluate("location.hash = '#/dnes'")
             await page.wait_for_selector('#streak-days'); await page.wait_for_timeout(1500)
-            check('Dnes after 20 quick switches: no interval is alive', await alive(page) == 0, await alive(page))
+            # Dnes in the first 48 h: the tick of the view and the frame loop of the hero flame; the flame of the miniature of the world has none
+            check('Dnes after 20 quick switches: exactly the tick and the one frame loop of the hero (the miniature has none)', await alive(page) == 2 and await page.locator('svg.avatar').count() == 2, [await alive(page), await page.locator('svg.avatar').count()])
             await page.evaluate("location.hash = '#/pokrok/telo'"); await page.wait_for_selector('#body-systems-content > *'); await page.wait_for_timeout(300)
             check('Pokrok > Tělo: exactly one interval (the day check)', await alive(page) == 1, await alive(page))
-            await page.evaluate("location.hash = '#/svet'"); await page.wait_for_selector('#hours-card'); await page.wait_for_timeout(300)
+            await page.evaluate("location.hash = '#/svet'"); await page.wait_for_selector('#avatar-card[data-mode="hours"]'); await page.wait_for_timeout(300)
             check('Svět again: the same count as before the switches', await alive(page) == on_world, [await alive(page), on_world])
             for _ in range(10):
                 for h in ('#/pokrok/telo', '#/svet'):

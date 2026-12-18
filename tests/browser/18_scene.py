@@ -52,7 +52,7 @@ async def main():
 
             # ---- B: first hours: the straw bed and the base are there, the next object is announced in hours, other zones are locked
             ctx, page = await fresh(b); watch(page)
-            await open_tab(page, 5, '#hours-card')
+            await open_tab(page, 5, '#avatar-card[data-mode="hours"]')
             check('hourly mode: one object of 365 (the straw bed of day 1)', await text(page, '#world-count') == 'Ve světě je 1 z 365 předmětů.', await text(page, '#world-card'))
             check('hourly mode: the next object is announced in hours, no "newest" line yet', await text(page, '#world-next') == 'Po 24 hodinách přibude další předmět: Vlněná přikrývka.' and await page.locator('#world-latest').count() == 0, await text(page, '#world-card'))
             check('the house is open with the base, no extras yet', await page.evaluate("[...document.querySelectorAll('#world-base li')].map(l=>l.dataset.base)") == ['bench', 'fireplace', 'table', 'water_stand', 'cup', 'stool', 'door_mat'] and await page.locator('#world-extras').count() == 0 and await page.locator('#world-notes').count() == 0)
@@ -84,8 +84,8 @@ async def main():
             await open_tab(page, 20 * 24, '#avatar-card')
             check('20 days: 21 objects, all in the house', await text(page, '#world-count') == 'Ve světě je 21 z 365 předmětů.' and ' '.join((await text(page, '#world-card details[data-zone="house"] summary')).split()) == 'Dům 21 z 170', await text(page, '#world-card'))
             await page.evaluate(PUT, ['relapse_events', [{'id': 'r1', 'occurred_at': await page.evaluate(ISO, 1)}]])
-            await page.goto(URL + '#/dnes'); await page.goto(URL + '#/telo'); await page.wait_for_selector('#hours-card')
-            check('after a lapse the flame starts again (hourly mode)', await page.locator('#hours-card').count() == 1)
+            await page.goto(URL + '#/dnes'); await page.goto(URL + '#/telo'); await page.wait_for_selector('#avatar-card[data-mode="hours"]')
+            check('after a lapse the flame starts again (hourly mode: the hour block is on Dnes, the home on Svět)', await page.locator('#avatar-card[data-mode="hours"]').count() == 1 and await page.locator('#hours-card').count() == 0)
             check('after a lapse the world is as big as before', await text(page, '#world-count') == 'Ve světě je 21 z 365 předmětů.', await text(page, '#world-card'))
             check('after a lapse the list still has every object (21 and the 3 extras)', await page.locator('#world-card li.world-item').count() == 21 and await page.locator('#world-extras li').count() == 3, await page.locator('#world-card li.world-item').count())
             check('the remembered progress is 20 days', await page.evaluate(META, 'scene_best_days') == 20)
@@ -122,7 +122,7 @@ async def main():
             ctx, page = await fresh(b); watch(page)
             requests = []
             page.on('request', lambda r: requests.append(r.url))
-            await open_tab(page, 5, '#hours-card')
+            await open_tab(page, 5, '#avatar-card[data-mode="hours"]')
             await page.wait_for_selector('svg.scene-stage')
             layers = lambda: page.evaluate("[...document.querySelectorAll('svg.scene-stage [data-layer]')].map(n=>n.getAttribute('data-layer'))")
             check('day 1: the room, eight objects of the shelter, the keeper, and the flame on the hearth spot', sorted(await layers()) == sorted(['room', 'bed', 'bench', 'water_station', 'water_cup', 'dining_table', 'food_bread', 'food_bowl', 'dining_stool', 'keeper', 'fireplace', 'door_mat', 'fire']) and await page.locator('svg.scene-stage svg.avatar').count() == 1, await layers())
@@ -162,7 +162,7 @@ async def main():
 
             for hours, day, extra in [(30, 2, None), (12 * 24, 13, None)]:
                 ctx, page = await fresh(b); watch(page)
-                await open_tab(page, hours, '#hours-card' if hours < 48 else '#avatar-card')
+                await open_tab(page, hours, '#avatar-card[data-mode="hours"]' if hours < 48 else '#avatar-card[data-mode="days"]')
                 await page.wait_for_selector('#world-card')
                 await page.wait_for_selector('svg.scene-stage')
                 if day == 2:
@@ -224,7 +224,7 @@ async def main():
                 await axe('Tělo with the home card (daily mode, list open)')
             await ctx.close()
             ctx = await b.new_context(bypass_csp=True, viewport={'width': 320, 'height': 800}); page = await ctx.new_page(); watch(page)
-            await open_tab(page, 5, '#hours-card')
+            await open_tab(page, 5, '#avatar-card[data-mode="hours"]')
             await page.evaluate("document.documentElement.style.fontSize='200%'")
             sw = await page.evaluate("[document.documentElement.scrollWidth,document.documentElement.clientWidth]")
             check('reflow 320px/200% with the home card in hourly mode', sw[0] <= sw[1] + 1, sw)

@@ -48,7 +48,7 @@ async def main():
 
             # ---- A: the first hours: the card is there from the first moment, with the object of day 1
             ctx, page = await fresh(b); watch(page)
-            await open_tab(page, 5, '#hours-card')
+            await open_tab(page, 5, '#avatar-card[data-mode="hours"]')
             check('first hours: one world card, one object, the house open, three zones locked', await page.locator('#world-card').count() == 1 and await text(page, '#world-count') == 'Ve světě je 1 z 365 předmětů.' and await page.evaluate(OPEN_ZONES) == ['house'] and await page.locator('#world-card p.world-locked').count() == 3, await text(page, '#world-card'))
             check('the old cards are gone', await page.locator('#scene-card, #collection-card').count() == 0)
             await ctx.close()
@@ -56,7 +56,7 @@ async def main():
             # ---- B: the second object arrives at 24 h in hourly mode, without a reload
             ctx, page = await fresh(b); watch(page)
             await page.clock.install()
-            await open_tab(page, 23.9, '#hours-card')
+            await open_tab(page, 23.9, '#avatar-card[data-mode="hours"]')
             check('23.9 h: one object, no "newest" line', await text(page, '#world-count') == 'Ve světě je 1 z 365 předmětů.' and await page.locator('#world-latest').count() == 0)
             await page.clock.fast_forward('00:10:00')
             check('after 24 h the card has two objects and says what the blanket does in the home', await until(page, "document.querySelector('#world-count').textContent.includes('2 z 365')") and await text(page, '#world-latest') == 'Nově přibylo: Vlněná přikrývka. Teplejší lavice u ohně.', await text(page, '#world-card'))
@@ -104,8 +104,8 @@ async def main():
             await open_tab(page, 20 * 24, '#avatar-card')
             check('20 days: 21 objects', await text(page, '#world-count') == 'Ve světě je 21 z 365 předmětů.', await text(page, '#world-count'))
             await page.evaluate(PUT, ['relapse_events', [{'id': 'r1', 'occurred_at': await page.evaluate(ISO, 1)}]])
-            await page.goto(URL + '#/dnes'); await page.goto(URL + '#/telo'); await page.wait_for_selector('#hours-card')
-            check('after a lapse the flame starts again (hourly mode)', await page.locator('#hours-card').count() == 1)
+            await page.goto(URL + '#/dnes'); await page.goto(URL + '#/telo'); await page.wait_for_selector('#avatar-card[data-mode="hours"]')
+            check('after a lapse the flame starts again (hourly mode: the hour block is on Dnes, the home on Svět)', await page.locator('#avatar-card[data-mode="hours"]').count() == 1 and await page.locator('#hours-card').count() == 0)
             check('after a lapse the world is as big as before', await text(page, '#world-count') == 'Ve světě je 21 z 365 předmětů.' and await page.locator('#world-card li.world-item').count() == 21, await text(page, '#world-card'))
             await ctx.close()
 

@@ -1,180 +1,32 @@
-// Svět view (hash #/svet, formerly "Tělo a plamen"): the flame in its home, the hour chapters of the first 48 hours,
-// the keeper's needs, the world card and the forms. The overview of the body systems moved to Pokrok > Tělo in
-// build 28 (src/ui/body-systems.js, MRD 12.35). Reads storage only through src/data/db.js; all rules live in
-// src/domain/*; the shared reading of the run is src/ui/run-snapshot.js.
+// Svět view (hash #/svet, formerly "Tělo a plamen"): the flame in its home, the keeper's needs, the world card and the
+// forms. The overview of the body systems moved to Pokrok > Tělo in build 28 (src/ui/body-systems.js, MRD 12.35), the hour
+// chapter of the first 48 hours (chapter, time, strip, countdown) to Dnes in build 29 (src/ui/hours-block.js). Reads storage
+// only through src/data/db.js; all rules live in src/domain/*; the shared reading of the run is src/ui/run-snapshot.js.
 
 import { msg } from '../i18n/index.js';
 import { STORE, getAll, getProfile, putRecord, saveProfile } from '../data/db.js';
-import { REFERENCES, avatarTierFor, nextAvatarTier } from '../domain/body.js';
-import { buildMoment, currentMood, hourCells, hourlyState, sparkCount, splitDuration } from '../domain/body-hours.js';
+import { avatarTierFor, nextAvatarTier } from '../domain/body.js';
+import { buildMoment, currentMood, hourlyState } from '../domain/body-hours.js';
 import { minutesOf } from '../domain/craving.js';
 import { gameState, needWindow } from '../domain/game.js';
 import { SCENE_TOTAL, sceneDays } from '../domain/scene.js';
 import { profileWithAbstinenceStart } from '../domain/today.js';
-import { VIEW_TICK_MS, bodyDisclaimer, doiLink, safetyStrip } from './body-parts.js';
+import { VIEW_TICK_MS, bodyDisclaimer, safetyStrip } from './body-parts.js';
 import { toggleCareNeed } from './care.js';
 import { cravingCard, cravingEntry } from './craving.js';
-import { el, svg } from './dom.js';
-import { keeperGroup } from './keeper.js';
+import { el } from './dom.js';
+import { runFlame, stopFlameLoops } from './flame-avatar.js';
 import { needsCard, syncNeedsCard } from './needs.js';
 import { worldCard, syncWorldCard } from './world.js';
 import { warmCatalog } from './catalog-cache.js';
 import { loadRunSnapshot, rememberHome } from './run-snapshot.js';
 import { sceneStage, updateStage } from './scene-stage.js';
-import { ATLAS, BRAZIER_RECTS, EFFECT, EFFECT_RECTS, FLAME_FRAMES, GLOW_ART, SMOKE_ART, flameLayout, frameAt, hourSpriteScale } from '../domain/flame-art.js';
 
 const t = msg.body;
 
-// Painted "Living Flame" (assets/*.png). The geometry lives in src/domain/flame-art.js; the tier,
-// phase, scale, sparks and mood come from the domain layer, this file only draws them.
-const SPARKS = { spark: 0, ember: 1, flame: 2, steady: 3, bright: 4, beacon: 6 };
-// Spark offsets: [share of the brazier width from the centre, share of the flame height above its foot].
-const SPARK_SPOTS = [
-  [-0.42, 0.55], [0.45, 0.7], [-0.62, 0.25], [0.62, 0.35], [-0.2, 0.95], [0.25, 1.0],
-];
-const FRAME_MS = { dim: 190, flicker: 110, rekindle: 140, days: 120 };
-const BURST_MS = 1350;
 // A craving that passed is mentioned on Tělo for a while; the spark burst plays once per craving.
 const CRAVING_NOTE_MS = 15 * 60_000;
 let lastBurstSeenMs = 0;
-
-// Hourly mode: the flame grows and flickers by chapter (see HOUR_CHAPTERS.phase).
-const HOUR_TIER = { embers: 'spark', storm: 'ember', night: 'ember', peak: 'ember', turn: 'flame' };
-
-let gradientCounter = 0;
-
-/** A crop of an atlas, drawn at (x, y) with size (w, h): a nested <svg> whose viewBox is the cell. */
-function sprite(atlas, rect, x, y, w, h, attributes = {}) {
-  const [rx, ry, rw, rh] = rect;
-  return svg(
-    'svg',
-    { x: x.toFixed(2), y: y.toFixed(2), width: w.toFixed(2), height: h.toFixed(2), viewBox: `${rx} ${ry} ${rw} ${rh}`, ...attributes },
-    svg('image', { href: atlas.href, x: 0, y: 0, width: atlas.width, height: atlas.height })
-  );
-}
-
-function reducedMotion() {
-  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
-// The frame loops that are running. A loop stops by itself when its avatar has left the page, and the view that
-// made it stops all of them when it is left (stopFlameLoops), so switching tabs never leaves a timer behind.
-const flameTimers = new Set();
-/** An avatar that never got onto the page (its view was left first) stops after this many ticks. */
-const FLAME_DETACHED_TICKS = 5;
-
-export function stopFlameLoops() {
-  for (const timer of flameTimers) clearInterval(timer);
-  flameTimers.clear();
-}
-
-/** Plays the 8 flame frames on one avatar; stops by itself when the avatar leaves the page. */
-function startFlameLoop(root, intervalMs) {
-  const view = root.querySelector('.flame-sprite');
-  if (!view || reducedMotion()) return;
-  let step = 0;
-  let detachedTicks = 0;
-  const stop = () => {
-    clearInterval(timer);
-    flameTimers.delete(timer);
-  };
-  const timer = setInterval(() => {
-    if (!root.isConnected) {
-      // Not yet attached on the first ticks is fine; give up after it was attached once, or after a few ticks without it.
-      detachedTicks += 1;
-      if (root.dataset.attached === '1' || detachedTicks >= FLAME_DETACHED_TICKS) stop();
-      return;
-    }
-    root.dataset.attached = '1';
-    if (document.hidden) return;
-    step += 1;
-    view.setAttribute('viewBox', frameAt(step).join(' '));
-  }, intervalMs);
-  flameTimers.add(timer);
-}
-
-/**
- * `mode` 'hours' (first 48 h: `scale` from flameScale, `sparks` = one per 8 h, `mood` = light colour of the
- * newest logged mood) or 'days' (tier defaults). `fuel` lights that many of the six coals (done needs and a
- * logged feeling, game.js), `burst` plays the short spark burst on the newest one (only right after the person
- * ticked a need). `pose` ('sit' | 'refresh' | 'rest') adds the keeper of the fire at the left; null draws none.
- * `days` adds a caption under the flame (the constant part when the flame is smaller in daily mode).
- */
-export function avatarSvg(tierId, { mode = 'days', phase = null, label = null, scale: scaleOverride = null, sparks = null, mood = null, days = null, fuel = 0, burst = false, pose = null } = {}) {
-  const hourly = mode === 'hours';
-  const layout = flameLayout(tierId, { mode: hourly ? 'hours' : 'days', spriteScale: hourly && scaleOverride !== null ? hourSpriteScale(scaleOverride) : null });
-  const { view, brazier, flame, coals, glow } = layout;
-  const sparkTotal = sparks ?? SPARKS[tierId];
-  const base = label ?? t.avatar.alt(t.avatar.tiers[tierId].name);
-  const withDays = days === null ? base : `${base}. ${t.avatar.daysLabel(days)}`;
-  const text = pose === null ? withDays : `${withDays}. ${t.game.keeperAlt(pose)}`;
-  const bottom = days === null ? view.ground + 18 : view.height;
-  // Daily view: the frame starts just above the content (smoke included), so small tiers do not float in empty space.
-  const top = hourly ? 0 : Math.max(0, Math.round(Math.min(layout.tipY - (layout.index <= 1 ? 100 : 30), brazier.y - 10)));
-  const root = svg('svg', { class: 'avatar', viewBox: `0 ${top} ${view.width} ${bottom - top}`, role: 'img', 'aria-label': text, 'data-tier': tierId, 'data-phase': phase, 'data-mood': mood, 'data-days': days, 'data-mode': hourly ? 'hours' : 'days', 'data-pose': pose, 'data-brazier-w': brazier.w.toFixed(2), 'data-foot-x': (view.width / 2).toFixed(2), 'data-foot-y': view.ground + 2 });
-
-  gradientCounter += 1;
-  const gradientId = `coal-glow-${gradientCounter}`;
-  root.append(
-    svg('defs', {}, svg('radialGradient', { id: gradientId },
-      svg('stop', { offset: 0, 'stop-color': '#fff3bf' }),
-      svg('stop', { offset: 0.4, 'stop-color': '#ffa94d', 'stop-opacity': 0.9 }),
-      svg('stop', { offset: 1, 'stop-color': '#e8590c', 'stop-opacity': 0 })))
-  );
-
-  if (mood !== null) root.append(svg('circle', { class: 'avatar-glow', cx: glow.cx, cy: glow.cy - 40, r: Math.round(view.width * 0.3) }));
-
-  // Warm glow under the flame, smoke above the small tiers and while the flame is still dim.
-  const glowSize = 512 * glow.scale;
-  root.append(sprite(ATLAS.effects, EFFECT_RECTS[EFFECT.glow], glow.cx - GLOW_ART.cx * glow.scale, glow.cy - GLOW_ART.cy * glow.scale, glowSize, glowSize, { class: 'art-glow' }));
-  if (layout.index <= 1 || phase === 'dim') {
-    EFFECT.smoke.forEach((cell, i) => {
-      const art = SMOKE_ART[i];
-      const s = (layout.k * 0.45) * (layout.index === 0 ? 1 : 0.85);
-      const x = glow.cx + (i === 0 ? -14 : 12) * layout.k - art.cx * s;
-      root.append(svg('g', {}, svg('g', { class: `art-smoke art-smoke-${i + 1}` }, sprite(ATLAS.effects, EFFECT_RECTS[cell], x, layout.tipY - art.bottom * s, 512 * s, 512 * s))));
-    });
-  }
-
-  const [bx, by, bw, bh] = BRAZIER_RECTS[layout.index];
-  root.append(sprite(ATLAS.brazier, [bx, by, bw, bh], brazier.x, brazier.y, brazier.w, brazier.h, { class: 'art-brazier' }));
-  root.append(svg('ellipse', { class: 'avatar-bed', cx: view.width / 2, cy: view.ground + 2, rx: brazier.w * 0.5, ry: 4 }));
-  if (pose !== null) root.append(keeperGroup(pose, view));
-
-  if (flame) {
-    root.append(sprite(ATLAS.flame, FLAME_FRAMES[0], flame.x, flame.y, flame.w, flame.h, { class: 'flame-sprite', 'data-scale': flame.scale }));
-  }
-
-  // Fuel coals: lit ones glow, the rest stay as quiet dots. Each lit coal is one done need or the logged feeling.
-  const lit = Math.min(Math.max(fuel, 0), coals.length);
-  coals.forEach((coal, i) => {
-    if (i < lit) {
-      root.append(svg('circle', { class: 'coal coal-lit', cx: coal.x.toFixed(1), cy: coal.y.toFixed(1), r: (layout.coalRadius * 2.4).toFixed(1), fill: `url(#${gradientId})` }));
-    } else {
-      root.append(svg('circle', { class: 'coal coal-off', cx: coal.x.toFixed(1), cy: coal.y.toFixed(1), r: (layout.coalRadius * 0.55).toFixed(1) }));
-    }
-  });
-  if (burst && lit > 0) {
-    const coal = coals[lit - 1];
-    EFFECT.spark.forEach((cell, i) => {
-      const s = layout.k * 0.28;
-      root.append(svg('g', { transform: `translate(${(coal.x - 256 * s).toFixed(1)} ${(coal.y - 256 * s).toFixed(1)})` }, svg('g', { class: `coal-burst coal-burst-${i + 1}` }, sprite(ATLAS.effects, EFFECT_RECTS[cell], 0, 0, 512 * s, 512 * s))));
-    });
-  }
-
-  // Time sparks: exactly `sparkTotal`, procedural. The wrapper carries the position, only the inner group animates.
-  const footHeight = Math.max(layout.baseY - layout.tipY, 40 * layout.k);
-  for (const [dx, up] of SPARK_SPOTS.slice(0, sparkTotal)) {
-    const x = (glow.cx + dx * brazier.w * 0.8).toFixed(1);
-    const y = (layout.baseY - up * footHeight).toFixed(1);
-    const index = SPARK_SPOTS.findIndex((spot) => spot[0] === dx && spot[1] === up) + 1;
-    root.append(svg('g', { transform: `translate(${x} ${y})` }, svg('g', { class: `spark-fx spark-fx-${index}` }, svg('circle', { class: 'avatar-spark', cx: 0, cy: 0, r: 4 }))));
-  }
-  if (days !== null) root.append(svg('text', { class: 'avatar-days', x: view.width / 2, y: view.caption, 'text-anchor': 'middle' }, t.avatar.daysLabel(days)));
-
-  startFlameLoop(root, FRAME_MS[phase ?? 'days'] ?? FRAME_MS.days);
-  return root;
-}
 
 const h = msg.body.hours;
 
@@ -187,11 +39,6 @@ function localInputValue(ms) {
   const d = new Date(ms);
   const pad = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-function formatLeft(ms) {
-  const { hours, minutes } = splitDuration(ms);
-  return { hours, minutes };
 }
 
 /** "Kdy byla poslední sklenice?" Used as the entry card and, collapsed, as a correction. */
@@ -277,12 +124,6 @@ function momentForm({ nowMs, onSave }) {
   return el('details', { class: 'card', id: 'moment-card' }, el('summary', {}, h.moment.heading), form);
 }
 
-const STRIP_CELL = 10;
-const STRIP_HEIGHT = 18;
-const STRIP_GAP = 2;
-/** Extra space before the first cell of each chapter (6, 12, 24 and 36 h). */
-const STRIP_CHAPTER_GAP = 5;
-
 /** Daily phase: says that the hourly journey is over and what the next day-based upgrade is. */
 function dailyPhaseNotes(effectiveDays) {
   const next = nextAvatarTier(effectiveDays);
@@ -292,58 +133,22 @@ function dailyPhaseNotes(effectiveDays) {
   ];
 }
 
-/** 48 cells, one per hour: done, the current one, and the hours still ahead; wider gaps mark chapters. */
-function hourStrip(hours) {
-  const cells = hourCells(hours);
-  const done = cells.filter((cell) => cell.state === 'done').length;
-  const chapters = cells.filter((cell) => cell.chapterStart).length;
-  const width = cells.length * (STRIP_CELL + STRIP_GAP) - STRIP_GAP + chapters * STRIP_CHAPTER_GAP;
-  const root = svg('svg', { class: 'hour-strip', id: 'hour-strip', viewBox: `0 0 ${width} ${STRIP_HEIGHT}`, role: 'img', 'aria-label': h.stripLabel(done, cells.length), 'data-done': done });
-  let shift = 0;
-  for (const cell of cells) {
-    if (cell.chapterStart) shift += STRIP_CHAPTER_GAP;
-    root.append(svg('rect', { class: `hs-${cell.state}${cell.chapterStart ? ' hs-chapter' : ''}`, x: cell.index * (STRIP_CELL + STRIP_GAP) + shift, y: 0, width: STRIP_CELL, height: STRIP_HEIGHT, rx: 2 }));
-  }
-  return root;
-}
-
-/** Visible "37 / 48 h" under the strip; the strip itself carries the screen-reader text. */
-function stripCaption(hours) {
-  return el('p', { class: 'muted strip-caption', id: 'hour-strip-caption', 'aria-hidden': 'true' }, h.stripCaption(Math.floor(Math.min(Math.max(hours, 0), 48)), 48));
-}
-
-function hourCard(state, avatar, game, name, onToggle, extra) {
-  const chapter = state.chapter;
-  const text = h.chapters[chapter.id];
-  const left = formatLeft(state.msToNext);
-  const nextText = state.nextId === 'daily' ? h.dailyIn(left.hours, left.minutes) : h.nextIn(h.chapters[state.nextId].name, left.hours, left.minutes);
-  const whole = Math.floor(state.hours);
-  const minutes = Math.floor((state.hours - whole) * 60);
-
-  const card = el(
+/**
+ * Svět in the first 48 hours: the picture of the home with the name of the chapter and what the picture shows. The chapter,
+ * the time since the last drink, the strip and the countdown are on Dnes (src/ui/hours-block.js), reached by the link.
+ */
+function hoursSceneCard(state, scene) {
+  const chapter = h.chapters[state.chapter.id];
+  return el(
     'section',
-    { class: 'card avatar-card', id: 'hours-card', 'data-chapter': chapter.id, 'data-phase': chapter.phase, 'aria-labelledby': 'hours-h' },
-    el('h3', { id: 'hours-h' }, h.heading),
-    avatar,
-    el('p', { class: 'muted', id: 'hours-chapter-no' }, h.chapterOf(state.index + 1, state.total)),
-    el('p', { class: 'big', id: 'hours-chapter' }, text.name),
-    el('p', { id: 'hours-lead' }, text.lead),
-    el('p', { class: 'muted', id: 'hours-scene' }, `${h.sceneLabel}: ${text.scene}`),
-    el('p', { id: 'hours-elapsed' }, h.elapsed(whole, minutes)),
-    hourStrip(state.hours),
-    stripCaption(state.hours),
-    el('p', { class: 'muted', id: 'hours-next' }, nextText),
-    el('p', { class: 'body-text', id: 'hours-text' }, text.text),
+    { class: 'card avatar-card', id: 'avatar-card', 'data-mode': 'hours', 'data-chapter': state.chapter.id, 'aria-labelledby': 'avatar-h' },
+    el('h3', { id: 'avatar-h' }, t.avatar.heading),
+    scene,
+    el('p', { class: 'big', id: 'avatar-name' }, chapter.name),
+    el('p', { class: 'muted', id: 'hours-scene' }, `${h.sceneLabel}: ${chapter.scene}`),
+    el('p', { class: 'muted', id: 'hours-today-link' }, el('a', { href: '#/dnes' }, h.todayLink)),
     el('p', { class: 'muted' }, h.flameNote)
   );
-
-  const sources = el('details', {}, el('summary', {}, t.sourcesSummary));
-  const list = el('ul', { class: 'plain-list' });
-  for (const key of chapter.refs) list.append(el('li', {}, doiLink(REFERENCES[key]), REFERENCES[key].fullText ? '' : ` ${t.abstractOnly}`));
-  sources.append(list);
-  card.append(sources);
-
-  return [card, needsCard(game, { name, onToggle, extra })];
 }
 
 /** @returns {(() => void) | null} the function that stops the view's timers when the view is left */
@@ -361,31 +166,13 @@ export function renderBody(container, ctx) {
   const body = el('div', { id: 'body-content' });
   container.append(body);
 
-  let rendered = { mode: null, chapter: null, anchorMs: null, windowStart: null, fuel: 0, mood: null, milestoneDays: 0, tierId: 'spark', name: '', careActions: [], moments: [], cravings: [], confirmedDays: 0, sceneDays: 0 };
+  let rendered = { mode: null, chapter: null, anchorMs: null, windowStart: null, hoursDone: 0, fuel: 0, mood: null, milestoneDays: 0, tierId: 'spark', name: '', careActions: [], moments: [], cravings: [], confirmedDays: 0, sceneDays: 0 };
   let timer = null;
   let disposed = false;
 
   /** The animated flame for `state`; `game` supplies fuel and scale. The keeper is part of the home picture, not of the flame. */
   function flameFor(state, game, { burst = false } = {}) {
-    // While a craving lasts the flame flickers faster; it never shrinks and nothing is taken away.
-    const craving = game.craving.state === 'active';
-    if (state.mode === 'hours') {
-      const tierId = HOUR_TIER[state.chapter.id];
-      return {
-        tierId,
-        avatar: avatarSvg(tierId, {
-          mode: 'hours',
-          phase: craving ? 'flicker' : state.chapter.phase,
-          label: h.phases[state.chapter.phase],
-          scale: game.scale,
-          sparks: sparkCount(state.hours),
-          mood: rendered.mood,
-          fuel: game.fuel,
-          burst,
-        }),
-      };
-    }
-    return { tierId: rendered.tierId, avatar: avatarSvg(rendered.tierId, { fuel: game.fuel, burst, phase: craving ? 'flicker' : null }) };
+    return runFlame({ state, game, tierId: rendered.tierId, mood: rendered.mood, burst });
   }
 
   /** One description of the whole picture for assistive technology: flame, days, keeper and the home. */
@@ -474,6 +261,7 @@ export function renderBody(container, ctx) {
       chapter: state.chapter?.id ?? null,
       anchorMs: anchor?.ms ?? null,
       windowStart: game.window?.startMs ?? null,
+      hoursDone: state.mode === 'hours' ? Math.floor(state.hours) : 0,
       fuel: game.fuel,
       mood,
       tierId: tier.id,
@@ -492,7 +280,7 @@ export function renderBody(container, ctx) {
     if (running) parts.push(el('p', { id: 'craving-active-note', class: 'muted' }, t.game.cravingActiveNote));
 
     if (state.mode === 'hours') {
-      parts.push(...hourCard(state, drawScene(state, game, { burst }), game, rendered.name, onToggleNeed, craving));
+      parts.push(hoursSceneCard(state, drawScene(state, game, { burst })), needsCard(game, { name: rendered.name, onToggle: onToggleNeed, extra: craving }));
       if (state.safetyStrip) parts.push(safetyStrip());
       // The world (the home and the collection as one) is there from the first moment, also after a lapse (it never shrinks).
       parts.push(worldCard({ days: homeDays }));
@@ -500,7 +288,7 @@ export function renderBody(container, ctx) {
       parts.push(
         el(
           'section',
-          { class: 'card avatar-card', id: 'avatar-card', 'aria-labelledby': 'avatar-h' },
+          { class: 'card avatar-card', id: 'avatar-card', 'data-mode': state.mode, 'aria-labelledby': 'avatar-h' },
           el('h3', { id: 'avatar-h' }, t.avatar.heading),
           drawScene(state, game, { burst }),
           el('p', { class: 'big', id: 'avatar-name' }, tierText.name),
@@ -576,19 +364,10 @@ export function renderBody(container, ctx) {
       return;
     }
     if (state.mode !== 'hours') return;
-    const left = formatLeft(state.msToNext);
-    const nextEl = body.querySelector('#hours-next');
-    if (nextEl) {
-      nextEl.textContent =
-        state.nextId === 'daily' ? h.dailyIn(left.hours, left.minutes) : h.nextIn(h.chapters[state.nextId].name, left.hours, left.minutes);
-    }
-    const whole = Math.floor(state.hours);
-    const elapsedEl = body.querySelector('#hours-elapsed');
-    if (elapsedEl) elapsedEl.textContent = h.elapsed(whole, Math.floor((state.hours - whole) * 60));
-    const strip = body.querySelector('#hour-strip');
-    if (strip && Number(strip.getAttribute('data-done')) !== hourCells(state.hours).filter((cell) => cell.state === 'done').length) {
-      strip.replaceWith(hourStrip(state.hours));
-      body.querySelector('#hour-strip-caption')?.replaceWith(stripCaption(state.hours));
+    // A new hour filled in: the flame grows by the hour, so the picture is updated in place.
+    const done = Math.floor(state.hours);
+    if (done !== rendered.hoursDone) {
+      rendered.hoursDone = done;
       updateScene(state, game);
     }
   }

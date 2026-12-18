@@ -1,4 +1,4 @@
-"""Hourly Tělo mode, slip with a time, moment log, Historie hours and the v1/v2/v3 -> v4 migrations."""
+"""Hourly mode (the hour block on Dnes since build 29, the home on Svět), slip with a time, moment log, Historie hours and the v1/v2/v3 -> v4 migrations."""
 import os
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LAUNCH = {'executable_path': os.environ['CHROME_PATH']} if os.environ.get('CHROME_PATH') else {}
@@ -109,7 +109,9 @@ async def main():
             check('no anchor: day-based systems under Pokrok > Tělo, with the disclaimer', await page.locator('.body-system').count() == 5 and await page.locator('#body-disclaimer').count() == 1 and await page.locator('#hours-card').count() == 0)
             await page.goto(URL + '#/telo'); await page.wait_for_selector('#start-form')
             check('start card asks for the last drink', 'Kdy byla tvoje poslední sklenice?' in await text(page, '#start-card'))
-            await set_start(page, 8); await page.wait_for_selector('#hours-card')
+            await set_start(page, 8); await page.wait_for_selector('#avatar-card[data-mode="hours"]')
+            check('Svět (8 h): the home card names the chapter and links to Dnes; the hour block is not on Svět', await text(page, '#avatar-name') == 'Bouře' and await page.locator('#hours-card, #hour-strip, #hours-elapsed, #hours-next').count() == 0 and await page.get_attribute('#hours-today-link a', 'href') == '#/dnes')
+            await page.goto(URL + '#/dnes'); await page.wait_for_selector('#hours-card')
             check('8 h -> chapter Bouře (2/5)', await text(page, '#hours-chapter') == 'Bouře' and 'Kapitola 2 z 5' in await text(page, '#hours-chapter-no'))
             check('elapsed shows 8 h', 'Od poslední sklenice: 8 h' in await text(page, '#hours-elapsed'), await text(page, '#hours-elapsed'))
             check('countdown to next chapter', 'Dlouhá noc' in await text(page, '#hours-next'), await text(page, '#hours-next'))
@@ -118,23 +120,27 @@ async def main():
             xs = await page.evaluate("[...document.querySelectorAll('#hour-strip rect')].map(r=>+r.getAttribute('x'))")
             gaps = [round(xs[i+1]-xs[i], 1) for i in range(47)]
             check('wider gap before chapters at 6, 12, 24 and 36 h', [i+1 for i,g in enumerate(gaps) if g > 12.5] == [6, 12, 24, 36], gaps)
-            check('flame flickers in the storm', await page.get_attribute('svg.avatar', 'data-phase') == 'flicker')
+            check('flame flickers in the storm (the hero flame of Dnes)', await page.get_attribute('#today-flame svg.avatar', 'data-phase') == 'flicker')
             check('no body systems in hourly mode', await page.locator('.body-system').count() == 0)
             check('hour chapters carry the disclaimer (safety invariant)', await page.locator('#hours-card').count() == 1 and await page.locator('#body-disclaimer').count() == 1)
+            check('the hour block is the hero of Dnes: inside the hero card, after the date and the flame, no big confirmed-days number', await page.locator('#today-hero #hours-card').count() == 1 and await page.locator('#today-hero-count').count() == 0 and await page.evaluate("(()=>{const d=document.querySelector('#today-date'),f=document.querySelector('#today-flame'),b=document.querySelector('#hours-card');return !!(d.compareDocumentPosition(f)&4)&&!!(f.compareDocumentPosition(b)&4)})()"))
             safety = await text(page, '#hours-safety')
             check('safety strip with 155/112 and questionnaire link', '155' in safety and '112' in safety and await page.get_attribute('#hours-risk-link', 'href') == '#/dotaznik', safety)
+            check('the 155/112 strip comes before the illustration', await page.evaluate("(()=>{const s=document.querySelector('#hours-safety'),f=document.querySelector('#today-flame');return !!(s.compareDocumentPosition(f)&4)})()"))
             check('disclaimer still visible', await page.locator('#body-disclaimer').count() == 1)
+            check('hour strip: 48 cells, 8 done at 8 h, one current', await page.locator('#hour-strip rect').count() == 48 and await page.locator('#hour-strip .hs-done').count() == 8 and await page.locator('#hour-strip .hs-current').count() == 1)
+            check('hour strip has a text alternative', 'Uplynulo 8 z 48 hodin' in (await page.get_attribute('#hour-strip', 'aria-label')))
+            check('hero flame sparks follow hours (8 h -> 1 spark); the miniature of the world has its own still flame', await page.locator('#today-flame svg.avatar .avatar-spark').count() == 1 and await page.locator('#world-portal svg.avatar').count() == 1 and await page.get_attribute('#world-portal', 'href') == '#/svet')
+            check('quick actions: Mám chuť, Dal/a jsem si, Potřebuju pomoc', await page.locator('#craving-start').count() == 1 and await page.locator('#slip-open').count() == 1 and await page.get_attribute('#today-help', 'href') == '#/dotaznik')
             # Pokrok > Tělo during the first 48 h: no systems (the chapters replace them), the note, the disclaimer and the strip
             await page.goto(URL + '#/pokrok/telo'); await page.wait_for_selector('#body-systems-note')
-            check('hours: Pokrok > Tělo shows the note instead of the systems, with disclaimer and strip', await page.locator('.body-system').count() == 0 and await page.locator('#body-systems').count() == 0 and await page.locator('#body-disclaimer').count() == 1 and await page.locator('#hours-safety').count() == 1 and await page.get_attribute('#body-systems-world-link', 'href') == '#/svet')
-            await page.goto(URL + '#/telo'); await page.wait_for_selector('#hours-card')
+            check('hours: Pokrok > Tělo shows the note instead of the systems, with disclaimer and strip', await page.locator('.body-system').count() == 0 and await page.locator('#body-systems').count() == 0 and await page.locator('#body-disclaimer').count() == 1 and await page.locator('#hours-safety').count() == 1 and await page.get_attribute('#body-systems-hours-link', 'href') == '#/dnes')
+            await page.goto(URL + '#/telo'); await page.wait_for_selector('#avatar-card[data-mode="hours"]')
             # geometry guard: the flame must sit inside its own SVG box in every phase (regression: CSS transform-box pushed it out); the box is then placed on the hearth
             BOX = "()=>{const s=document.querySelector('svg.avatar');const vb=s.viewBox.baseVal;const f=s.querySelector('.flame-sprite');const x=+f.getAttribute('x'),y=+f.getAttribute('y'),w=+f.getAttribute('width'),h=+f.getAttribute('height');const L=x+w*105/444,R=x+w*344/444,T=y+h*34/444,B=y+h*392/444;return {inside:L>=vb.x-1&&R<=vb.x+vb.width+1&&T>=vb.y-1&&B<=vb.y+vb.height+1,h:B-T,w:R-L}}"
             box = await page.evaluate(BOX)
             check('flame inside its SVG box (flicker phase)', box['inside'] and box['h'] > 10, box)
-            check('hour strip: 48 cells, 8 done at 8 h, one current', await page.locator('#hour-strip rect').count() == 48 and await page.locator('#hour-strip .hs-done').count() == 8 and await page.locator('#hour-strip .hs-current').count() == 1)
-            check('hour strip has a text alternative', 'Uplynulo 8 z 48 hodin' in (await page.get_attribute('#hour-strip', 'aria-label')))
-            check('day count line under the home picture in hourly mode (0 days)', (await page.text_content('#hours-card #scene-days')).strip() == 'Uplynulo: 0 dní', (await page.text_content('#hours-card #scene-days')).strip())
+            check('day count line under the home picture in hourly mode (0 days)', (await page.text_content('#avatar-card #scene-days')).strip() == 'Uplynulo: 0 dní', (await page.text_content('#avatar-card #scene-days')).strip())
             check('flame sparks follow hours (8 h -> 1 spark)', await page.locator('svg.avatar .avatar-spark').count() == 1)
             scale8 = await page.evaluate("document.querySelector('.flame-sprite').getAttribute('data-scale')")
             vb0 = await page.evaluate("document.querySelector('.flame-sprite').getAttribute('viewBox')")
@@ -155,7 +161,7 @@ async def main():
             check('a done need lights one coal and bursts once', await page.locator('svg.avatar .coal-lit').count() == 1 and await page.locator('svg.avatar .coal-burst').count() == 3)
             check('a done need makes the flame slightly bigger', scale_fuel != scale8, [scale8, scale_fuel])
             check('flame still inside its SVG box after re-render', (await page.evaluate(BOX))['inside'])
-            await page.reload(); await page.wait_for_selector('#hours-card')
+            await page.reload(); await page.wait_for_selector('#avatar-card[data-mode="hours"]')
             check('after reload the coal stays lit, no burst, need still ticked', await page.locator('svg.avatar .coal-lit').count() == 1 and await page.locator('svg.avatar .coal-burst').count() == 0 and await page.is_checked('#need-water'))
             await page.uncheck('#need-water'); await page.wait_for_selector("#needs-count:has-text('Splněno 0 z 5')")
             check('un-checking the need extinguishes the coal and the keeper sits again', await page.locator('svg.avatar .coal-lit').count() == 0 and await page.locator('svg.avatar .coal-burst').count() == 0 and await page.get_attribute('svg.scene-stage', 'data-keeper') == 'sit_linen')
@@ -175,7 +181,7 @@ async def main():
             await page.click('#moment-save'); await page.wait_for_selector("#moment-message:has-text('Vyplň aspoň')")
             check('empty moment is refused with a message', 'Vyplň aspoň' in await text(page, '#moment-message'))
             check('a logged feeling lights a coal in place (need + feeling = 2) and the form keeps its message', await page.locator('svg.avatar .coal-lit').count() == 2 and 'hotovo' in await text(page, '#needs-feeling') and await page.locator('#moment-message').count() == 1, await text(page, '#needs-feeling'))
-            await page.goto(URL + '#/dnes'); await page.goto(URL + '#/telo'); await page.wait_for_selector('#hours-card')
+            await page.goto(URL + '#/dnes'); await page.goto(URL + '#/telo'); await page.wait_for_selector('#avatar-card[data-mode="hours"]')
             check('logged mood lights the flame (data-mood 2)', await page.get_attribute('svg.avatar', 'data-mood') == '2' and await page.locator('svg.avatar .avatar-glow').count() == 1)
 
             # slip: 3 hours ago, reported now
@@ -186,9 +192,11 @@ async def main():
             await page.click('#slip-save'); await page.wait_for_selector("#today-message:has-text('Plamen se znovu rozhořívá')")
             rel = (await page.evaluate(READ))['relapses']
             check('relapse event stored with the slip time and note', len(rel) == 1 and rel[0].get('notes') == 'noc' and 'T' in rel[0]['occurred_at'], rel)
-            await page.goto(URL + '#/telo'); await page.wait_for_selector('#hours-card')
-            check('anchor moved: back to Žhavé uhlíky, flame dim', await text(page, '#hours-chapter') == 'Žhavé uhlíky' and await page.get_attribute('svg.avatar', 'data-phase') == 'dim')
+            await page.goto(URL + '#/dnes'); await page.wait_for_selector('#hours-card')
+            check('anchor moved: back to Žhavé uhlíky, the hero flame dim', await text(page, '#hours-chapter') == 'Žhavé uhlíky' and await page.get_attribute('#today-flame svg.avatar', 'data-phase') == 'dim')
             check('elapsed ~3 h after the slip', 'Od poslední sklenice: 3 h' in await text(page, '#hours-elapsed'), await text(page, '#hours-elapsed'))
+            await page.goto(URL + '#/telo'); await page.wait_for_selector('#avatar-card[data-mode="hours"]')
+            check('Svět: the same chapter and a dim flame', await text(page, '#avatar-name') == 'Žhavé uhlíky' and await page.get_attribute('svg.avatar', 'data-phase') == 'dim')
             check('needs window restarts at the new anchor (a step done after it still counts)', await page.is_checked('#need-water') and 'Splněno 1 z 5' in await text(page, '#needs-count') and re.search(r'obnoví za [23] h', await text(page, '#needs-renewal')) is not None, await text(page, '#needs-renewal'))
 
             # slip earlier than the anchor warns first
@@ -200,14 +208,14 @@ async def main():
             await page.click('#slip-save'); await page.wait_for_selector("#today-message:has-text('Zapsáno')")
             rel = (await page.evaluate(READ))['relapses']
             check('confirmed earlier slip stored; anchor stays at the later one', len(rel) == 2)
-            await page.goto(URL + '#/telo'); await page.wait_for_selector('#hours-card')
+            await page.goto(URL + '#/dnes'); await page.wait_for_selector('#hours-card')
             check('anchor still the latest slip', 'Od poslední sklenice: 3 h' in await text(page, '#hours-elapsed'), await text(page, '#hours-elapsed'))
 
             # Historie: hours, chapters, moment, delete
             await page.goto(URL + '#/historie'); await page.wait_for_selector('#history-hours')
             check('history lists reached chapters', await page.locator('#history-chapters li').count() == 1)
             check('history lists earlier run', await page.locator('#history-earlier li').count() >= 1)
-            await page.goto(URL + '#/telo'); await page.wait_for_selector('#hours-card')
+            await page.goto(URL + '#/telo'); await page.wait_for_selector('#avatar-card[data-mode="hours"]')
 
             # Historie: delete a moment belonging to the current run
             # moment times are whole seconds and equal times keep storage (random id) order: wait so "first = newest" holds
@@ -222,7 +230,7 @@ async def main():
             check('moment deleted, the other kept', await page.locator('#history-moments li').count() == 1 and 'nálada 4/5' not in await text(page, '#history-moments'))
 
             # a slip is the anchor now, so there is no start-time correction card
-            await page.goto(URL + '#/telo'); await page.wait_for_selector('#hours-card')
+            await page.goto(URL + '#/telo'); await page.wait_for_selector('#avatar-card[data-mode="hours"]')
             check('no start correction while a slip is the anchor', await page.locator('#start-card').count() == 0)
             await ctx.close()
 
@@ -238,6 +246,9 @@ async def main():
             check('50 h: flame is visible in the daily phase (ember tier, sprite drawn)', await page.get_attribute('#avatar-card svg.avatar', 'data-tier') == 'ember' and await page.locator('#avatar-card .flame-sprite').count() == 1)
             check('50 h: safety strip still shown', await page.locator('#hours-safety').count() == 1)
             check('50 h: no systems on Svět', await page.locator('.body-system').count() == 0)
+            await page.goto(URL + '#/dnes'); await page.wait_for_selector('#today-hero[data-mode="days"]')
+            check('50 h: Dnes shows the confirmed days and the time since the start, no hour block', await page.locator('#hours-card').count() == 0 and await text(page, '#today-since') == '2 d 2 h od začátku' and await text(page, '#today-confirmed-number') == '0' and await text(page, '#today-confirmed-label') == 'potvrzených dní', [await text(page, '#today-since'), await text(page, '#today-confirmed-number')])
+            check('50 h: the 155/112 strip is still due and comes before the illustration', await page.evaluate("(()=>{const s=document.querySelector('#hours-safety'),f=document.querySelector('#today-flame');return !!s&&!!(s.compareDocumentPosition(f)&4)})()"))
             await page.goto(URL + '#/pokrok/telo'); await page.wait_for_selector('#body-systems')
             check('50 h: systems follow anchor days (day 2 = start stage), day line, strip and disclaimer under Pokrok > Tělo', await page.evaluate("[...document.querySelectorAll('.body-system')].every(s=>s.dataset.stage==='start')") and '2 dny' in await text(page, '#body-streak') and await page.locator('#hours-safety').count() == 1 and await page.locator('#body-disclaimer').count() == 1, await text(page, '#body-streak'))
             await page.goto(URL + '#/telo'); await page.wait_for_selector('#start-card')
@@ -263,17 +274,22 @@ async def main():
             # ---- axe + reflow in hourly mode
             AXE = open(AXE_PATH).read() if os.path.exists(AXE_PATH) else None
             ctx = await b.new_context(bypass_csp=True, viewport={'width': 320, 'height': 800}); page = await ctx.new_page()
-            await page.goto(URL + '#/telo'); await page.wait_for_selector('#start-form'); await set_start(page, 30); await page.wait_for_selector('#hours-card')
+            await page.goto(URL + '#/telo'); await page.wait_for_selector('#start-form'); await set_start(page, 30); await page.wait_for_selector('#avatar-card[data-mode="hours"]')
             await page.evaluate("document.documentElement.style.fontSize='200%'")
             sw = await page.evaluate("[document.documentElement.scrollWidth,document.documentElement.clientWidth]")
-            check('reflow 320px/200% hourly Tělo', sw[0] <= sw[1] + 1, sw)
+            check('reflow 320px/200% hourly Svět', sw[0] <= sw[1] + 1, sw)
+            await page.evaluate("document.documentElement.style.fontSize=''")
+            await page.goto(URL + '#/dnes'); await page.wait_for_selector('#hours-card')
+            await page.evaluate("document.documentElement.style.fontSize='200%'")
+            sw = await page.evaluate("[document.documentElement.scrollWidth,document.documentElement.clientWidth]")
+            check('reflow 320px/200% hourly Dnes', sw[0] <= sw[1] + 1, sw)
             await page.evaluate("document.documentElement.style.fontSize=''")
             await page.goto(URL + '#/pokrok/telo'); await page.wait_for_selector('#body-systems-note')
             await page.evaluate("document.documentElement.style.fontSize='200%'")
             sw = await page.evaluate("[document.documentElement.scrollWidth,document.documentElement.clientWidth]")
             check('reflow 320px/200% Pokrok > Tělo in the first 48 h', sw[0] <= sw[1] + 1, sw)
             await page.evaluate("document.documentElement.style.fontSize=''")
-            await page.goto(URL + '#/telo'); await page.wait_for_selector('#hours-card')
+            await page.goto(URL + '#/telo'); await page.wait_for_selector('#avatar-card[data-mode="hours"]')
             if AXE:
                 async def axe(label):
                     await page.add_script_tag(content=AXE)
@@ -282,7 +298,8 @@ async def main():
                     res = await page.evaluate("axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']}}).then(r=>r.violations.map(v=>v.id+': '+v.nodes.slice(0,2).map(n=>n.target.join(' ')).join(' ; ')))")
                     await page.evaluate("(()=>{const n=document.querySelector('.shell-nav'); if(n) n.style.position=''})()")
                     check('axe ' + label, not res, res)
-                await page.click('#moment-card summary'); await axe('Tělo hourly (moment form open)')
+                await page.click('#moment-card summary'); await axe('Svět hourly (moment form open)')
+                await page.goto(URL + '#/dnes'); await page.wait_for_selector('#hours-card'); await axe('Dnes hourly (hero, hour block, actions, miniature)')
                 await page.goto(URL + '#/pokrok/telo'); await page.wait_for_selector('#body-systems-note'); await axe('Pokrok > Tělo hourly (note)')
                 await page.goto(URL + '#/dnes'); await page.wait_for_selector('#slip-card'); await page.click('#slip-card summary'); await axe('Dnes slip form')
                 await page.check('input[name=when][value=exact]'); await axe('Dnes slip form, exact time')

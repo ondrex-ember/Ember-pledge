@@ -7,7 +7,7 @@
 // (tests/i18n-literals.test.mjs checks that). Another language is an overlay of this catalog
 // (src/i18n/en.js), complete when every key is translated (tests/i18n.test.mjs).
 
-import { plural } from './plural.js';
+import { plural, pluralForm } from './plural.js';
 
 const TAG = 'cs';
 
@@ -15,6 +15,7 @@ const DAY_FORMS = Object.freeze({ one: 'den', few: 'dny', other: 'dní' });
 const MONTH_FORMS = Object.freeze({ one: 'měsíc', few: 'měsíce', other: 'měsíců' });
 const YEAR_FORMS = Object.freeze({ one: 'rok', few: 'roky', other: 'let' });
 const CRAVING_FORMS = Object.freeze({ one: 'chuť', few: 'chutě', other: 'chutí' });
+const CONFIRMED_DAY_FORMS = Object.freeze({ one: 'potvrzený den', few: 'potvrzené dny', other: 'potvrzených dní' });
 
 /** Czech plural of "den" for a count: 1 den, 2–4 dny, 0 and 5+ dní. */
 export function pluralDays(n) {
@@ -115,6 +116,15 @@ export const cs = Object.freeze({
 
   today: Object.freeze({
     summaryHeading: 'Přehled',
+    // The hero of Dnes (build 29): the date, the flame and the number of confirmed days (only days the person confirmed; never the time since the last drink).
+    dateLine: (ms) => new Intl.DateTimeFormat('cs-CZ', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(ms),
+    confirmedLabel: (n) => pluralForm(TAG, n, CONFIRMED_DAY_FORMS),
+    since: (days, hours) => `${days} d ${hours} h od začátku`,
+    actionsLabel: 'Rychlé akce',
+    portal: Object.freeze({
+      title: 'Můj svět',
+      count: (n, total) => `${n} z ${total} předmětů`,
+    }),
     streak: (days) => `Série: ${pluralDays(days)}`,
     streakNone: 'Série začne prvním dnem bez alkoholu, který potvrdíš po jeho skončení (zítra ráno za včerejšek).',
     greeting: (name) => `Ahoj, ${name}.`,
@@ -460,6 +470,7 @@ export const cs = Object.freeze({
       stripLabel: (done, total) => `Uplynulo ${done} z ${total} hodin`,
       stripCaption: (done, total) => `${done} / ${total} h`,
       sceneLabel: 'Scéna',
+      todayLink: 'Kapitola, uplynulý čas a odpočet jsou na Dnes',
       flameNote: 'Plamen je jen hra: v prvních hodinách sotva žhne, mihotá se a pak se rozhoří. O tvém zdraví nic nevypovídá.',
       daysMode: (days) => `Od poslední sklenice: ${pluralDays(days)}. První dva dny máš za sebou, Tělo teď běží po dnech.`,
       phases: Object.freeze({
@@ -565,8 +576,8 @@ export const cs = Object.freeze({
     systemsHeading: 'Co studie popisují',
     // Build 28: the overview of the body systems moved from Svět to Pokrok > Tělo (MRD 12.35); the texts of the systems are unchanged.
     systemsLink: 'Systémy těla a zdroje: Pokrok → Tělo',
-    systemsHoursNote: 'Během prvních 48 hodin přehled systémů nahrazují kapitoly hodinové cesty. Najdeš je na obrazovce Svět; přehled se zobrazí, až hodinová cesta skončí.',
-    systemsHoursLink: 'Otevřít Svět',
+    systemsHoursNote: 'Během prvních 48 hodin přehled systémů nahrazují kapitoly hodinové cesty. Najdeš je na obrazovce Dnes; přehled se zobrazí, až hodinová cesta skončí.',
+    systemsHoursLink: 'Otevřít Dnes',
     stageLabel: 'Období',
     evidenceLabel: 'Podložení',
     evidence: Object.freeze({
