@@ -1,8 +1,25 @@
-// GENERATED from the owner's Medieval asset pack v0.1 (data/scene.json, data/assets.json); see docs/MRD.md 4.6f.
-// Coordinates are in master pixels of the 1448 x 1086 room image; `at` is the bottom centre of an object.
+// The painted home (docs/MRD.md 4.6f): the calibration of the room, hand-maintained since build 21.
+// The room picture is an isometric floor. Everything that stands on it is placed by its FOOTPRINT on that floor
+// (floor coordinates s, t), not by the bottom centre of its image, so it touches the floor and the walls.
+// The first version of this data came from the owner's asset pack v0.1 (data/scene.json); its positions were
+// approximate (several pieces stood partly inside the walls), the floor model replaces them.
+//
+// Floor coordinates (in master pixels of the 1448 x 1086 room image):
+//   screen = FLOOR.origin + ( s - t,  ku * s + kv * t )
+// s runs along the right wall (down to the right), t along the left wall (down to the left). The back corner of the
+// room is s = t = 0. The right wall is the plane t = 0, the left wall the plane s = 0. The doorway is on the edge
+// t = FLOOR.size[1], the open front of the room is at the large s and t.
 
 export const SCENE_CANVAS = Object.freeze({ width: 1448, height: 1086 });
 export const SCENE_ROOM = 'assets/medieval/room.webp';
+
+export const FLOOR = Object.freeze({ origin: Object.freeze([735, 283]), ku: 0.55, kv: 0.58, size: Object.freeze([680, 785]), gap: 2 });
+
+/**
+ * The two posts of the doorway in the front-left wall, as screen rectangles [x0, y0, x1, y1]. They are part of
+ * the room image and stand in front of everything behind them, so nothing that stands on the floor may overlap them.
+ */
+export const DOOR_POSTS = Object.freeze([Object.freeze([50, 560, 100, 800]), Object.freeze([183, 600, 236, 890])]);
 
 /** Pixel size of each image file: [width, height]. Files: assets/medieval/objects/<id>.webp and keeper/<id>.webp. */
 export const SCENE_ASSET_SIZES = Object.freeze({
@@ -53,52 +70,114 @@ export const KEEPER_ASSET_SIZES = Object.freeze({
   offer_mug: Object.freeze([186, 273]),
 });
 
-/** Slots in the order of the pack. `variants` replace asset, width and position from their `fromDay`; `care` slots are temporary markers of a done need. */
+/**
+ * Footprint of every floor asset in pixels of its own image: `c` = centre of the footprint on the floor plane,
+ * `ws` = its length along s, `dt` = its length along t (both scaled with the object's width on the stage).
+ * `rug` and `hearth_platform` lie flat on the floor.
+ */
+export const FOOTPRINTS = Object.freeze({
+  straw_bed: Object.freeze({ c: [165, 112], ws: 107, dt: 212 }),
+  bed: Object.freeze({ c: [142, 159], ws: 94, dt: 179 }),
+  bench_plain: Object.freeze({ c: [136, 145], ws: 60, dt: 185 }),
+  bench_blanket: Object.freeze({ c: [137, 130], ws: 57, dt: 186 }),
+  armchair: Object.freeze({ c: [105, 200], ws: 101, dt: 79 }),
+  table_plain: Object.freeze({ c: [154, 157], ws: 94, dt: 171 }),
+  table: Object.freeze({ c: [152, 161], ws: 91, dt: 166 }),
+  stool: Object.freeze({ c: [84, 139], ws: 75, dt: 82 }),
+  water_stand: Object.freeze({ c: [117, 129], ws: 93, dt: 102 }),
+  chest: Object.freeze({ c: [119, 126], ws: 147, dt: 80 }),
+  writing_desk: Object.freeze({ c: [124, 152], ws: 76, dt: 143 }),
+  firewood: Object.freeze({ c: [110, 147], ws: 136, dt: 73 }),
+  bookcase: Object.freeze({ c: [80, 188], ws: 109, dt: 40 }),
+  storage_shelf: Object.freeze({ c: [86, 208], ws: 108, dt: 40 }),
+  rug: Object.freeze({ c: [182, 95], ws: 140, dt: 213 }),
+  hearth_platform: Object.freeze({ c: [141, 90], ws: 143, dt: 128 }),
+});
+
+/**
+ * Where something sits on an object: the point of the seat (or the mattress) in pixels of the object's own image,
+ * as an offset from the centre `c` of its footprint. The keeper's pelvis goes there.
+ */
+export const SEATS = Object.freeze({
+  straw_bed: Object.freeze([0, -14]),
+  bed: Object.freeze([0, -58]),
+  bench_plain: Object.freeze([7, -52]),
+  bench_blanket: Object.freeze([6, -52]),
+  armchair: Object.freeze([0, -50]),
+  stool: Object.freeze([1, -79]),
+});
+
+/**
+ * Slots. `kind`: `floor` stands on the floor by the footprint centre `at` = [s, t] (`snap` pushes it against the
+ * left wall (s) and/or the right wall (t)); `flat` lies on the floor (drawn under everything that stands);
+ * `wall` hangs on a wall at the screen position `at` (bottom centre, as in the pack); `child` stands on or by
+ * a floor slot (`on`) at `rel`, the screen offset of its bottom centre from the parent's footprint centre
+ * (`relFor` replaces it for a variant of the parent; `onFloor` = it stands on the floor and gets a small shadow). `variants` replace asset and width from their `fromDay`.
+ */
 export const SCENE_SLOTS = Object.freeze([
-  Object.freeze({"id": "bed", "asset": "straw_bed", "at": [703, 421], "width": 320, "z": 20, "fromDay": 1, "semantic": "rest.surface", "variants": [{"fromDay": 7, "asset": "bed", "width": 330, "at": [700, 432]}]}),
-  Object.freeze({"id": "wall_shelf", "asset": "wall_shelf", "at": [422, 322], "width": 186, "z": 4, "fromDay": 4, "semantic": "storage.wall"}),
-  Object.freeze({"id": "lantern", "asset": "lantern", "at": [438, 318], "width": 53, "z": 5, "fromDay": 5, "semantic": "ambient.light"}),
-  Object.freeze({"id": "plant_1", "asset": "herb_pot", "at": [247, 398], "width": 78, "z": 6, "fromDay": 6, "semantic": "living.plant"}),
-  Object.freeze({"id": "chest", "asset": "chest", "at": [573, 482], "width": 158, "z": 24, "fromDay": 10, "semantic": "storage.personal"}),
-  Object.freeze({"id": "bookcase", "asset": "bookcase", "at": [1005, 448], "width": 163, "z": 26, "fromDay": 21, "semantic": "storage.books"}),
-  Object.freeze({"id": "dried_herbs", "asset": "dried_herbs", "at": [570, 251], "width": 62, "z": 7, "fromDay": 13, "semantic": "medieval.herbs"}),
-  Object.freeze({"id": "tapestry", "asset": "tapestry", "at": [1173, 400], "width": 128, "z": 8, "fromDay": 28, "semantic": "medieval.tapestry"}),
-  Object.freeze({"id": "shutters", "asset": "shutters_open", "at": [230, 401], "width": 138, "z": 3, "fromDay": 22, "semantic": "ambient.window"}),
-  Object.freeze({"id": "storage_shelf", "asset": "storage_shelf", "at": [1210, 578], "width": 142, "z": 31, "fromDay": 24, "semantic": "storage.kitchen"}),
-  Object.freeze({"id": "cloak_rack", "asset": "cloak_rack", "at": [508, 365], "width": 111, "z": 12, "fromDay": 20, "semantic": "wardrobe.hook"}),
-  Object.freeze({"id": "rug", "asset": "rug", "at": [805, 560], "width": 270, "z": 15, "fromDay": 14, "semantic": "comfort.rug"}),
-  Object.freeze({"id": "water_station", "asset": "water_stand", "at": [268, 850], "width": 147, "z": 80, "fromDay": 1, "semantic": "water.station"}),
-  Object.freeze({"id": "water_jug", "asset": "pitcher", "at": [335, 813], "width": 74, "z": 81, "fromDay": 9, "semantic": "water.vessel"}),
-  Object.freeze({"id": "water_cup", "asset": "mug", "at": [451, 489], "width": 38, "z": 44, "fromDay": 1, "semantic": "water.cup"}),
-  Object.freeze({"id": "dining_table", "asset": "table_plain", "at": [383, 606], "width": 240, "z": 40, "fromDay": 1, "semantic": "food.table", "variants": [{"fromDay": 12, "asset": "table", "width": 278, "at": [390, 607]}]}),
-  Object.freeze({"id": "food_bread", "asset": "bread", "at": [365, 484], "width": 64, "z": 42, "fromDay": 1, "semantic": "food.bread"}),
-  Object.freeze({"id": "food_bowl", "asset": "stew", "at": [417, 467], "width": 57, "z": 43, "fromDay": 1, "semantic": "food.meal"}),
-  Object.freeze({"id": "guest_cup", "asset": "mug", "at": [456, 451], "width": 40, "z": 44, "fromDay": 18, "semantic": "connection.cup"}),
-  Object.freeze({"id": "kettle", "asset": "kettle", "at": [312, 473], "width": 57, "z": 44, "fromDay": 17, "semantic": "water.kettle"}),
-  Object.freeze({"id": "dining_stool", "asset": "stool", "at": [422, 669], "width": 86, "z": 52, "fromDay": 1, "semantic": "food.seat"}),
-  Object.freeze({"id": "guest_stool", "asset": "stool", "at": [291, 645], "width": 83, "z": 50, "fromDay": 18, "semantic": "connection.seat"}),
-  Object.freeze({"id": "writing_desk", "asset": "writing_desk", "at": [1168, 659], "width": 221, "z": 47, "fromDay": 15, "semantic": "feeling.desk"}),
-  Object.freeze({"id": "desk_stool", "asset": "stool", "at": [1098, 704], "width": 88, "z": 54, "fromDay": 15, "semantic": "feeling.seat"}),
-  Object.freeze({"id": "journal", "asset": "journal_open", "at": [1161, 544], "width": 92, "z": 49, "fromDay": 16, "semantic": "feeling.journal"}),
-  Object.freeze({"id": "hourglass", "asset": "hourglass", "at": [1217, 520], "width": 40, "z": 49, "fromDay": 19, "semantic": "medieval.hourglass"}),
-  Object.freeze({"id": "mortar", "asset": "mortar", "at": [1248, 535], "width": 51, "z": 50, "fromDay": 23, "semantic": "medieval.mortar"}),
-  Object.freeze({"id": "wood_bird", "asset": "bird_figurine", "at": [1109, 540], "width": 41, "z": 50, "fromDay": 26, "semantic": "medieval.figurine"}),
-  Object.freeze({"id": "plant_2", "asset": "second_plant", "at": [1268, 499], "width": 80, "z": 36, "fromDay": 29, "semantic": "living.plant.secondary"}),
-  Object.freeze({"id": "firewood", "asset": "firewood", "at": [1295, 725], "width": 145, "z": 60, "fromDay": 8, "semantic": "fire.fuel"}),
-  Object.freeze({"id": "bench", "asset": "bench_plain", "at": [580, 792], "width": 255, "z": 66, "fromDay": 1, "semantic": "comfort.seat", "variants": [{"fromDay": 2, "asset": "bench_blanket", "width": 258, "at": [580, 792]}, {"fromDay": 27, "asset": "armchair", "width": 155, "at": [603, 783]}]}),
-  Object.freeze({"id": "cushion", "asset": "cushion", "at": [520, 726], "width": 84, "z": 67, "fromDay": 3, "semantic": "comfort.cushion", "untilDay": 27}),
-  Object.freeze({"id": "hearth_base", "asset": "hearth_platform", "at": [864, 815], "width": 257, "z": 64, "fromDay": 30, "semantic": "fire.platform"}),
+  Object.freeze({"id": "bed", "kind": "floor", "asset": "straw_bed", "width": 320, "at": [0, 0], "snap": ["left", "right"], "fromDay": 1, "semantic": "rest.surface", "variants": [{"fromDay": 7, "asset": "bed", "width": 330}]}),
+  Object.freeze({"id": "wall_shelf", "kind": "wall", "asset": "wall_shelf", "width": 186, "at": [422, 322], "z": 4, "fromDay": 4, "semantic": "storage.wall"}),
+  Object.freeze({"id": "lantern", "kind": "wall", "asset": "lantern", "width": 53, "at": [438, 318], "z": 5, "fromDay": 5, "semantic": "ambient.light"}),
+  Object.freeze({"id": "plant_1", "kind": "wall", "asset": "herb_pot", "width": 78, "at": [247, 398], "z": 6, "fromDay": 6, "semantic": "living.plant"}),
+  Object.freeze({"id": "chest", "kind": "floor", "asset": "chest", "width": 158, "at": [52, 238], "snap": ["left"], "fromDay": 10, "semantic": "storage.personal"}),
+  Object.freeze({"id": "bookcase", "kind": "floor", "asset": "bookcase", "width": 163, "at": [241, 0], "snap": ["right"], "fromDay": 21, "semantic": "storage.books"}),
+  Object.freeze({"id": "dried_herbs", "kind": "wall", "asset": "dried_herbs", "width": 62, "at": [570, 251], "z": 7, "fromDay": 13, "semantic": "medieval.herbs"}),
+  Object.freeze({"id": "tapestry", "kind": "wall", "asset": "tapestry", "width": 128, "at": [1173, 400], "z": 8, "fromDay": 28, "semantic": "medieval.tapestry"}),
+  Object.freeze({"id": "shutters", "kind": "wall", "asset": "shutters_open", "width": 138, "at": [230, 401], "z": 3, "fromDay": 22, "semantic": "ambient.window"}),
+  Object.freeze({"id": "storage_shelf", "kind": "floor", "asset": "storage_shelf", "width": 142, "at": [400, 0], "snap": ["right"], "fromDay": 24, "semantic": "storage.kitchen"}),
+  Object.freeze({"id": "cloak_rack", "kind": "wall", "asset": "cloak_rack", "width": 111, "at": [508, 365], "z": 12, "fromDay": 20, "semantic": "wardrobe.hook"}),
+  Object.freeze({"id": "rug", "kind": "flat", "asset": "rug", "width": 270, "at": [211, 143], "z": 52, "fromDay": 14, "semantic": "comfort.rug"}),
+  Object.freeze({"id": "water_station", "kind": "floor", "asset": "water_stand", "width": 147, "at": [230, 650], "fromDay": 1, "semantic": "water.station"}),
+  Object.freeze({"id": "water_jug", "kind": "child", "asset": "pitcher", "width": 74, "on": "water_station", "rel": [68.2, 0.8], "onFloor": true, "z": 81, "fromDay": 9, "semantic": "water.vessel"}),
+  Object.freeze({"id": "water_cup", "kind": "child", "asset": "mug", "width": 38, "on": "dining_table", "rel": [58.7, -44.4], "relFor": {"table_plain": [67.6, -53.4]}, "z": 44, "fromDay": 1, "semantic": "water.cup"}),
+  Object.freeze({"id": "dining_table", "kind": "floor", "asset": "table_plain", "width": 240, "at": [0, 395], "snap": ["left"], "fromDay": 1, "semantic": "food.table", "variants": [{"fromDay": 12, "asset": "table", "width": 278}]}),
+  Object.freeze({"id": "food_bread", "kind": "child", "asset": "bread", "width": 64, "on": "dining_table", "rel": [-27.3, -49.4], "relFor": {"table_plain": [-18.4, -58.4]}, "z": 42, "fromDay": 1, "semantic": "food.bread"}),
+  Object.freeze({"id": "food_bowl", "kind": "child", "asset": "stew", "width": 57, "on": "dining_table", "rel": [24.7, -66.4], "relFor": {"table_plain": [33.6, -75.4]}, "z": 43, "fromDay": 1, "semantic": "food.meal"}),
+  Object.freeze({"id": "guest_cup", "kind": "child", "asset": "mug", "width": 40, "on": "dining_table", "rel": [63.7, -82.4], "relFor": {"table_plain": [72.6, -91.4]}, "z": 44, "fromDay": 18, "semantic": "connection.cup"}),
+  Object.freeze({"id": "kettle", "kind": "child", "asset": "kettle", "width": 57, "on": "dining_table", "rel": [-80.3, -60.4], "relFor": {"table_plain": [-71.4, -69.4]}, "z": 44, "fromDay": 17, "semantic": "water.kettle"}),
+  Object.freeze({"id": "dining_stool", "kind": "floor", "asset": "stool", "width": 86, "at": [158, 471], "fromDay": 1, "semantic": "food.seat"}),
+  Object.freeze({"id": "guest_stool", "kind": "floor", "asset": "stool", "width": 83, "at": [70, 514], "fromDay": 18, "semantic": "connection.seat"}),
+  Object.freeze({"id": "writing_desk", "kind": "floor", "asset": "writing_desk", "width": 221, "at": [502, 0], "snap": ["right"], "fromDay": 15, "semantic": "feeling.desk"}),
+  Object.freeze({"id": "desk_stool", "kind": "floor", "asset": "stool", "width": 88, "at": [536, 173], "fromDay": 15, "semantic": "feeling.seat"}),
+  Object.freeze({"id": "journal", "kind": "child", "asset": "journal_open", "width": 92, "on": "writing_desk", "rel": [-8.3, -54.4], "z": 49, "fromDay": 16, "semantic": "feeling.journal"}),
+  Object.freeze({"id": "hourglass", "kind": "child", "asset": "hourglass", "width": 40, "on": "writing_desk", "rel": [47.7, -78.4], "z": 49, "fromDay": 19, "semantic": "medieval.hourglass"}),
+  Object.freeze({"id": "mortar", "kind": "child", "asset": "mortar", "width": 51, "on": "writing_desk", "rel": [78.7, -63.4], "z": 50, "fromDay": 23, "semantic": "medieval.mortar"}),
+  Object.freeze({"id": "wood_bird", "kind": "child", "asset": "bird_figurine", "width": 41, "on": "writing_desk", "rel": [-60.3, -58.4], "z": 50, "fromDay": 26, "semantic": "medieval.figurine"}),
+  Object.freeze({"id": "plant_2", "kind": "child", "asset": "second_plant", "width": 80, "on": "storage_shelf", "rel": [58.4, -38.8], "z": 36, "fromDay": 29, "semantic": "living.plant.secondary"}),
+  Object.freeze({"id": "firewood", "kind": "floor", "asset": "firewood", "width": 145, "at": [631, 0], "snap": ["right"], "fromDay": 8, "semantic": "fire.fuel"}),
+  Object.freeze({"id": "bench", "kind": "floor", "asset": "bench_plain", "width": 255, "at": [308, 464], "fromDay": 1, "semantic": "comfort.seat", "variants": [{"fromDay": 2, "asset": "bench_blanket", "width": 258}, {"fromDay": 27, "asset": "armchair", "width": 155}]}),
+  Object.freeze({"id": "cushion", "kind": "child", "asset": "cushion", "width": 84, "on": "bench", "rel": [-59.5, 4.9], "z": 67, "fromDay": 3, "untilDay": 27, "semantic": "comfort.cushion"}),
+  Object.freeze({"id": "hearth_base", "kind": "flat", "asset": "hearth_platform", "width": 257, "at": [471, 342], "z": 54, "fromDay": 30, "semantic": "fire.platform"}),
 ]);
 
-/** The keeper: idle poses by the day they start, and where he sits. */
-export const KEEPER_IDLE = Object.freeze({"1": "sit_linen", "11": "sit_vest", "20": "sit_cloak", "25": "sit_jacket"});
-export const KEEPER_AT = Object.freeze([640, 759]);
-export const KEEPER_WIDTH = 158;
-export const KEEPER_Z = 69;
-/** Where the keeper stands after a need (the newest done need decides): pose image, bottom centre, width and layer. */
-export const KEEPER_NEED = Object.freeze({"water": {"pose": "drink", "at": [640, 759], "width": 156, "z": 69}, "food": {"pose": "eat", "at": [425, 661], "width": 155, "z": 55}, "breath": {"pose": "breathe", "at": [640, 759], "width": 165, "z": 69}, "rest": {"pose": "sleep", "at": [704, 383], "width": 205, "z": 23}, "connection": {"pose": "offer_mug", "at": [320, 693], "width": 115, "z": 57}});
+/** The keeper's poses: `ref` = the point of the image that rests on the seat (sitting), the bed (lying) or the floor (standing). `scale` = image px to master px; `flip` mirrors the image and `rotate` turns it (degrees) around `ref`, so the sleeper lies along the bed. */
+export const KEEPER_SCALE = 0.8;
+export const KEEPER_POSES = Object.freeze({
+  sit_linen: Object.freeze({ ref: Object.freeze([45, 181]) }),
+  sit_vest: Object.freeze({ ref: Object.freeze([45, 181]) }),
+  sit_cloak: Object.freeze({ ref: Object.freeze([75, 193]) }),
+  sit_jacket: Object.freeze({ ref: Object.freeze([50, 180]) }),
+  drink: Object.freeze({ ref: Object.freeze([45, 188]) }),
+  eat: Object.freeze({ ref: Object.freeze([50, 187]) }),
+  breathe: Object.freeze({ ref: Object.freeze([50, 195]) }),
+  sleep: Object.freeze({ ref: Object.freeze([176, 132]), scale: 0.584, flip: true, rotate: -22 }),
+  offer_mug: Object.freeze({ ref: Object.freeze([122, 262]), scale: 0.735 }),
+});
 
-/** The fire: bottom centre, layer and width of the brazier per tier (the existing animated flame is drawn there). */
+/** Idle poses by the day they start (the clothes follow the days) and where the keeper sits meanwhile. */
+export const KEEPER_IDLE = Object.freeze({ 1: 'sit_linen', 11: 'sit_vest', 20: 'sit_cloak', 25: 'sit_jacket' });
+export const KEEPER_IDLE_STATION = Object.freeze({ on: 'bench' });
+/** Where the keeper is after a need (the newest done need decides): `on` = sits on that floor slot, `lie` = lies on it, `stand` = stands on the floor at [s, t]. */
+export const KEEPER_NEED = Object.freeze({
+  water: Object.freeze({ pose: 'drink', on: 'bench' }),
+  food: Object.freeze({ pose: 'eat', on: 'dining_stool' }),
+  breath: Object.freeze({ pose: 'breathe', on: 'bench' }),
+  rest: Object.freeze({ pose: 'sleep', on: 'bed', lie: true }),
+  connection: Object.freeze({ pose: 'offer_mug', stand: Object.freeze([166, 565]) }),
+});
+
+/** The fire: the foot of its brazier on the screen and the brazier width per tier (the existing animated flame is drawn there). */
 export const FIRE_AT = Object.freeze([862, 777]);
-export const FIRE_Z = 70;
-export const FIRE_WIDTH = Object.freeze({"spark": 143, "ember": 155, "flame": 180, "steady": 202, "bright": 212, "beacon": 220});
+export const FIRE_WIDTH = Object.freeze({ spark: 143, ember: 155, flame: 180, steady: 202, bright: 212, beacon: 220 });
+/** Half the side of the fire's square footprint on the floor, for the drawing order. */
+export const FIRE_RADIUS = 36;

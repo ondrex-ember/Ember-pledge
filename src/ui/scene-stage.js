@@ -3,12 +3,44 @@
 // It stores nothing and asks for nothing: the view hands in the day, the newest done need and the flame.
 
 import { el, svg } from './dom.js';
-import { SCENE_CANVAS, SCENE_ROOM, keeperLayer, objectLayers, fireSpot, sceneView, viewBoxOf } from '../domain/scene-art.js';
+import { FLOOR, SCENE_CANVAS, SCENE_ROOM, SHADOW_Z, keeperLayer, objectLayers, fireSpot, sceneView, shadowLayers, viewBoxOf } from '../domain/scene-art.js';
 
 const FIRE_Z = fireSpot('spark').z;
 
-function imageNode({ href, x, y, width, height, z, id }) {
-  return svg('image', { href, x: x.toFixed(1), y: y.toFixed(1), width: width.toFixed(1), height: height.toFixed(1), 'data-z': z, 'data-layer': id, 'aria-hidden': 'true' });
+function imageNode({ href, x, y, width, height, z, id, transform = null }) {
+  return svg('image', { href, x: x.toFixed(1), y: y.toFixed(1), width: width.toFixed(1), height: height.toFixed(1), transform, 'data-z': z, 'data-layer': id, 'aria-hidden': 'true' });
+}
+
+/** The soft gradient of a contact shadow (dark in the middle, clear at the edge); referenced by the shadow ellipses. */
+function shadowDefs() {
+  return svg(
+    'defs',
+    {},
+    svg(
+      'radialGradient',
+      { id: 'scene-shadow' },
+      svg('stop', { offset: '0', 'stop-color': '#120a05', 'stop-opacity': '0.62' }),
+      svg('stop', { offset: '0.6', 'stop-color': '#120a05', 'stop-opacity': '0.46' }),
+      svg('stop', { offset: '1', 'stop-color': '#120a05', 'stop-opacity': '0' })
+    )
+  );
+}
+
+/**
+ * The contact shadows: ellipses drawn in floor coordinates and laid on the floor by the floor's own projection,
+ * so each is as flat as the floor under the piece it belongs to. One group, below every piece that stands.
+ */
+function shadowGroup({ visualDay, lastNeed }) {
+  const group = svg('g', {
+    class: 'scene-shadows',
+    'data-z': SHADOW_Z,
+    'aria-hidden': 'true',
+    transform: `matrix(1 ${FLOOR.ku} -1 ${FLOOR.kv} ${FLOOR.origin[0]} ${FLOOR.origin[1]})`,
+  });
+  for (const shadow of shadowLayers({ visualDay, lastNeed })) {
+    group.append(svg('ellipse', { cx: shadow.s.toFixed(1), cy: shadow.t.toFixed(1), rx: shadow.rs.toFixed(1), ry: shadow.rt.toFixed(1), fill: 'url(#scene-shadow)', 'data-shadow': shadow.id }));
+  }
+  return group;
 }
 
 /**
@@ -61,7 +93,9 @@ export function sceneStage({ visualDay, tierId, avatar, lastNeed = null, label, 
     },
     svg('image', { class: 'scene-room', href: SCENE_ROOM, x: 0, y: 0, width: SCENE_CANVAS.width, height: SCENE_CANVAS.height, 'aria-hidden': 'true', 'data-z': 0, 'data-layer': 'room' })
   );
+  root.append(shadowDefs());
   for (const layer of objectLayers({ visualDay })) root.append(imageNode(layer));
+  insertByZ(root, shadowGroup({ visualDay, lastNeed }));
   const keeper = imageNode({ ...keeperLayer({ visualDay, lastNeed }), id: 'keeper' });
   keeper.setAttribute('class', 'scene-keeper');
   insertByZ(root, keeper);
@@ -82,6 +116,7 @@ export function updateStage(root, { visualDay, tierId, avatar, lastNeed = null, 
 
   const layer = keeperLayer({ visualDay, lastNeed });
   root.setAttribute('data-need', lastNeed ?? '');
+  root.querySelector(':scope > g.scene-shadows')?.replaceWith(shadowGroup({ visualDay, lastNeed }));
   for (const pending of root.querySelectorAll(':scope > .scene-keeper[visibility="hidden"]')) pending.remove();
   const current = root.querySelector(':scope > .scene-keeper');
   if (current && current.getAttribute('href') === layer.href) return;

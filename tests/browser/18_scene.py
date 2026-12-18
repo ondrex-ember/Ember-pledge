@@ -121,6 +121,11 @@ async def main():
             check('the flame is on the hearth: its brazier is as wide as the owner\'s fire for this tier (143 px in room pixels)', await page.evaluate("(()=>{const a=document.querySelector('svg.scene-stage svg.avatar');const k=+a.getAttribute('width')/a.viewBox.baseVal.width;return Math.abs(k*+a.getAttribute('data-brazier-w')-143)<1&&Math.abs((+a.getAttribute('x')+k*+a.getAttribute('data-foot-x'))-862)<1})()"))
             await page.wait_for_timeout(300)
             check('only same-origin requests and no failed image request', all(u.startswith(URL) or u.startswith('data:') or 'accounts.google' in u for u in requests), [u for u in requests if not u.startswith(URL)][:3])
+            # build 21: everything stands on the floor: contact shadows, the keeper sits on the bench
+            check('day 1: a contact shadow under each of the five pieces that stand (bed, bench, table, stool, wash stand)', await page.locator('svg.scene-stage > g.scene-shadows > ellipse').count() == 5, await page.locator('svg.scene-stage > g.scene-shadows > ellipse').count())
+            check('the shadows lie on the floor by its own projection and are drawn below what stands', await page.evaluate("(()=>{const s=document.querySelector('svg.scene-stage');const g=s.querySelector(':scope > g.scene-shadows');const z=n=>+n.getAttribute('data-z');return g.getAttribute('transform')==='matrix(1 0.55 -1 0.58 735 283)'&&[...s.querySelectorAll(':scope > image[data-layer]')].filter(i=>['bed','bench','dining_table','dining_stool','water_station'].includes(i.dataset.layer)).every(i=>z(i)>z(g))})()"))
+            check('the keeper is drawn just over the bench he sits on', await page.evaluate("(()=>{const s=document.querySelector('svg.scene-stage');const z=n=>+n.getAttribute('data-z');return Math.abs(z(s.querySelector('.scene-keeper'))-z(s.querySelector('[data-layer=\"bench\"]'))-1)<1e-9})()"))
+            check('no inline styles and the shadow gradient is defined in the picture', await page.locator('svg.scene-stage [style]').count() == 0 and await page.locator('svg.scene-stage defs radialGradient#scene-shadow').count() == 1)
             # a need moves the keeper to its place, once; a reload does not replay it
             await page.check('#need-food')
             assert await until(page, "document.querySelectorAll('svg.scene-stage .scene-keeper').length===1 && document.querySelector('svg.scene-stage .scene-keeper').getAttribute('href').endsWith('/eat.webp')"), 'keeper image swap'
@@ -130,6 +135,17 @@ async def main():
             await page.uncheck('#need-food')
             assert await until(page, "document.querySelector('svg.scene-stage').getAttribute('data-keeper')==='sit_linen'", 8), 'keeper back'
             check('un-ticking sends him back to the fire', await page.locator('svg.scene-stage .scene-keeper').count() == 1)
+            await page.check('#need-connection')
+            assert await until(page, "document.querySelectorAll('svg.scene-stage .scene-keeper').length===1 && document.querySelector('svg.scene-stage .scene-keeper').getAttribute('href').endsWith('/offer_mug.webp')"), 'keeper image swap (connection)'
+            check('connection: he stands on the floor and has a shadow of his own (six shadows)', await page.locator('svg.scene-stage > g.scene-shadows > ellipse').count() == 6 and await page.locator('svg.scene-stage > g.scene-shadows > ellipse[data-shadow="keeper"]').count() == 1)
+            await page.uncheck('#need-connection')
+            assert await until(page, "document.querySelector('svg.scene-stage').getAttribute('data-keeper')==='sit_linen'", 8), 'keeper back (connection)'
+            check('back at the bench the standing shadow is gone', await page.locator('svg.scene-stage > g.scene-shadows > ellipse').count() == 5)
+            await page.check('#need-rest')
+            assert await until(page, "document.querySelectorAll('svg.scene-stage .scene-keeper').length===1 && document.querySelector('svg.scene-stage .scene-keeper').getAttribute('href').endsWith('/sleep.webp')"), 'keeper image swap (rest)'
+            check('rest: he lies along the bed (mirrored and turned), just over it', await page.evaluate("(()=>{const s=document.querySelector('svg.scene-stage');const k=s.querySelector('.scene-keeper');const z=n=>+n.getAttribute('data-z');return /rotate\\(-22 /.test(k.getAttribute('transform'))&&/scale\\(-1 1\\)/.test(k.getAttribute('transform'))&&Math.abs(z(k)-z(s.querySelector('[data-layer=\"bed\"]'))-1)<1e-9})()"))
+            await page.uncheck('#need-rest')
+            assert await until(page, "document.querySelector('svg.scene-stage').getAttribute('data-keeper')==='sit_linen'", 8), 'keeper back (rest)'
             await ctx.close()
 
             for hours, day, extra in [(30, 2, None), (12 * 24, 13, None)]:
