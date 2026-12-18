@@ -38,7 +38,7 @@ src/domain/hour-history.js  hourly history for Historie (chapters reached, momen
 src/domain/flame-art.js  layout of the painted flame (atlas rectangles, tier sizes, coal spots; mirrors assets/atlas.json), pure geometry only
 src/domain/game.js       game layer: the five needs, 6 h / daily windows, fuel (the sixth slot is a feeling or a craving that passed), keeper pose, craving counters (`gameState`), pure
 src/domain/scene.js       the home of the first month (MRD 4.6e): catalogue of 30 objects for days 2-31, unlock rule, progress that never shrinks, mode ids, pure
-src/domain/scene-art.js, scene-art-data.js  the painted home (MRD 4.6f): floor model (footprints, walls, depth order, shadows), layers by day, keeper seats and poses, the widening view; calibration data first taken from the owner's asset pack, pure
+src/domain/scene-art.js, scene-art-data.js  the painted home (MRD 4.6f): floor model (footprints, walls, depth order, shadows), per-sprite edge calibration (owner's Isometry v0.2 pack), tabletop surfaces for dishes and desk items, fireplace and flame housing, layers by day, keeper seats and poses, the widening view; calibration data first taken from the owner's asset pack, pure
 assets/medieval/         room, objects and keeper poses of the home (WebP, from the owner's pack)
 src/domain/craving.js    cravings (MRD 4.6d): build/close records, derived duration, 12 h "unknown", retro entries, own-numbers statistics with minimum counts, pure
 src/domain/keeper-art.js abstract keeper silhouette (three poses) and its placement, pure data

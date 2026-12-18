@@ -88,6 +88,12 @@ async def main():
 
             # ---- E: the first month complete
             ctx, page = await fresh(b); watch(page)
+            await open_tab(page, 13 * 24, '#avatar-card')
+            await page.wait_for_selector('svg.scene-stage')
+            check('visual day 14: the grand fireplace replaces the small hearth', await page.locator('svg.scene-stage [data-layer="fireplace"]').get_attribute('href') == 'assets/medieval/objects/fireplace_grand.webp')
+            await ctx.close()
+
+            ctx, page = await fresh(b); watch(page)
             await open_tab(page, 32 * 24, '#avatar-card')
             check('after 32 days all 30 objects are there', await text(page, '#scene-count') == 'V domě je 30 z 30 předmětů.' and await text(page, '#scene-complete') == 'Dům má všech 30 předmětů prvního měsíce.', await text(page, '#scene-card'))
             check('no "next object" when complete', await page.locator('#scene-next').count() == 0)
@@ -113,16 +119,16 @@ async def main():
             await open_tab(page, 5, '#hours-card')
             await page.wait_for_selector('svg.scene-stage')
             layers = lambda: page.evaluate("[...document.querySelectorAll('svg.scene-stage [data-layer]')].map(n=>n.getAttribute('data-layer'))")
-            check('day 1: the room, eight objects of the shelter, the keeper, and the flame on the hearth spot', sorted(await layers()) == sorted(['room', 'bed', 'bench', 'water_station', 'water_cup', 'dining_table', 'food_bread', 'food_bowl', 'dining_stool', 'keeper']) and await page.locator('svg.scene-stage svg.avatar').count() == 1, await layers())
-            check('day 1: the picture is a close-up, 4:3', await page.evaluate("(()=>{const v=document.querySelector('svg.scene-stage').viewBox.baseVal;return v.width<1448*0.75&&Math.abs(v.width/v.height-4/3)<0.01})()"))
+            check('day 1: the room, eight objects of the shelter, the keeper, and the flame on the hearth spot', sorted(await layers()) == sorted(['room', 'bed', 'bench', 'water_station', 'water_cup', 'dining_table', 'food_bread', 'food_bowl', 'dining_stool', 'keeper', 'fireplace', 'door_mat', 'fire']) and await page.locator('svg.scene-stage svg.avatar').count() == 1, await layers())
+            check('day 1: the picture is a close-up, 4:3', await page.evaluate("(()=>{const v=document.querySelector('svg.scene-stage').viewBox.baseVal;return v.width<1448&&Math.abs(v.width/v.height-4/3)<0.01})()"))
             check('day 1: keeper in linen', await page.get_attribute('svg.scene-stage', 'data-keeper') == 'sit_linen')
             check('the picture has one description and the decorative layers are hidden from assistive technology', 'Domov: zatím jen základní přístřešek' in await page.get_attribute('svg.scene-stage', 'aria-label') and await page.locator('svg.scene-stage > image:not([aria-hidden="true"])').count() == 0)
             check('every image of the picture loads (200, image/webp)', await page.evaluate("Promise.all([...document.querySelectorAll('svg.scene-stage > image')].map(i=>fetch(i.getAttribute('href')).then(r=>r.ok&&r.headers.get('content-type')==='image/webp'))).then(a=>a.length>9&&a.every(Boolean))"))
-            check('the flame is on the hearth: its brazier is as wide as the owner\'s fire for this tier (143 px in room pixels)', await page.evaluate("(()=>{const a=document.querySelector('svg.scene-stage svg.avatar');const k=+a.getAttribute('width')/a.viewBox.baseVal.width;return Math.abs(k*+a.getAttribute('data-brazier-w')-143)<1&&Math.abs((+a.getAttribute('x')+k*+a.getAttribute('data-foot-x'))-862)<1})()"))
+            check('the flame fits the aperture and is anchored to the calibrated small fireplace', await page.evaluate("(async()=>{const {fireSpot}=await import('/src/domain/scene-art.js');const a=document.querySelector('svg.scene-stage svg.avatar');const f=fireSpot(a.dataset.tier,1,a.dataset.mode);const k=+a.getAttribute('width')/a.viewBox.baseVal.width;return Math.abs(k*+a.getAttribute('data-brazier-w')-f.width)<1&&Math.abs((+a.getAttribute('x')+k*+a.getAttribute('data-foot-x'))-f.at[0])<1&&a.closest('.scene-fire').querySelector('clipPath polygon')!==null})()"))
             await page.wait_for_timeout(300)
             check('only same-origin requests and no failed image request', all(u.startswith(URL) or u.startswith('data:') or 'accounts.google' in u for u in requests), [u for u in requests if not u.startswith(URL)][:3])
             # build 21: everything stands on the floor: contact shadows, the keeper sits on the bench
-            check('day 1: a contact shadow under each of the five pieces that stand (bed, bench, table, stool, wash stand)', await page.locator('svg.scene-stage > g.scene-shadows > ellipse').count() == 5, await page.locator('svg.scene-stage > g.scene-shadows > ellipse').count())
+            check('day 1: a contact shadow under each of the six pieces that stand (bed, bench, table, stool, wash stand, fireplace)', await page.locator('svg.scene-stage > g.scene-shadows > ellipse').count() == 6, await page.locator('svg.scene-stage > g.scene-shadows > ellipse').count())
             check('the shadows lie on the floor by its own projection and are drawn below what stands', await page.evaluate("(()=>{const s=document.querySelector('svg.scene-stage');const g=s.querySelector(':scope > g.scene-shadows');const z=n=>+n.getAttribute('data-z');return g.getAttribute('transform')==='matrix(1 0.55 -1 0.58 735 283)'&&[...s.querySelectorAll(':scope > image[data-layer]')].filter(i=>['bed','bench','dining_table','dining_stool','water_station'].includes(i.dataset.layer)).every(i=>z(i)>z(g))})()"))
             check('the keeper is drawn just over the bench he sits on', await page.evaluate("(()=>{const s=document.querySelector('svg.scene-stage');const z=n=>+n.getAttribute('data-z');return Math.abs(z(s.querySelector('.scene-keeper'))-z(s.querySelector('[data-layer=\"bench\"]'))-1)<1e-9})()"))
             check('no inline styles and the shadow gradient is defined in the picture', await page.locator('svg.scene-stage [style]').count() == 0 and await page.locator('svg.scene-stage defs radialGradient#scene-shadow').count() == 1)
@@ -137,13 +143,13 @@ async def main():
             check('un-ticking sends him back to the fire', await page.locator('svg.scene-stage .scene-keeper').count() == 1)
             await page.check('#need-connection')
             assert await until(page, "document.querySelectorAll('svg.scene-stage .scene-keeper').length===1 && document.querySelector('svg.scene-stage .scene-keeper').getAttribute('href').endsWith('/offer_mug.webp')"), 'keeper image swap (connection)'
-            check('connection: he stands on the floor and has a shadow of his own (six shadows)', await page.locator('svg.scene-stage > g.scene-shadows > ellipse').count() == 6 and await page.locator('svg.scene-stage > g.scene-shadows > ellipse[data-shadow="keeper"]').count() == 1)
+            check('connection: he stands on the floor and has a shadow of his own (seven shadows)', await page.locator('svg.scene-stage > g.scene-shadows > ellipse').count() == 7 and await page.locator('svg.scene-stage > g.scene-shadows > ellipse[data-shadow="keeper"]').count() == 1)
             await page.uncheck('#need-connection')
             assert await until(page, "document.querySelector('svg.scene-stage').getAttribute('data-keeper')==='sit_linen'", 8), 'keeper back (connection)'
-            check('back at the bench the standing shadow is gone', await page.locator('svg.scene-stage > g.scene-shadows > ellipse').count() == 5)
+            check('back at the bench the standing shadow is gone', await page.locator('svg.scene-stage > g.scene-shadows > ellipse').count() == 6)
             await page.check('#need-rest')
             assert await until(page, "document.querySelectorAll('svg.scene-stage .scene-keeper').length===1 && document.querySelector('svg.scene-stage .scene-keeper').getAttribute('href').endsWith('/sleep.webp')"), 'keeper image swap (rest)'
-            check('rest: he lies along the bed (mirrored and turned), just over it', await page.evaluate("(()=>{const s=document.querySelector('svg.scene-stage');const k=s.querySelector('.scene-keeper');const z=n=>+n.getAttribute('data-z');return /rotate\\(-22 /.test(k.getAttribute('transform'))&&/scale\\(-1 1\\)/.test(k.getAttribute('transform'))&&Math.abs(z(k)-z(s.querySelector('[data-layer=\"bed\"]'))-1)<1e-9})()"))
+            check('rest: he lies along the right-wall bed (turned), just over it', await page.evaluate("(()=>{const s=document.querySelector('svg.scene-stage');const k=s.querySelector('.scene-keeper');const z=n=>+n.getAttribute('data-z');return /rotate\\(18 /.test(k.getAttribute('transform'))&&!k.getAttribute('transform').includes('scale(-1 1)')&&Math.abs(z(k)-z(s.querySelector('[data-layer=\"bed\"]'))-1)<1e-9})()"))
             await page.uncheck('#need-rest')
             assert await until(page, "document.querySelector('svg.scene-stage').getAttribute('data-keeper')==='sit_linen'", 8), 'keeper back (rest)'
             await ctx.close()
@@ -154,7 +160,7 @@ async def main():
                 await page.wait_for_selector('#scene-card')
                 await page.wait_for_selector('svg.scene-stage')
                 if day == 2:
-                    check('day 2: the woollen blanket lies on the bench (a variant of the bench, same place)', await page.evaluate("document.querySelector('svg.scene-stage [data-layer=\"bench\"]').getAttribute('href').endsWith('bench_blanket.webp')") and await page.locator('svg.scene-stage [data-layer]').count() == 10)
+                    check('day 2: the woollen blanket lies on the bench (a variant of the bench, same place)', await page.evaluate("document.querySelector('svg.scene-stage [data-layer=\"bench\"]').getAttribute('href').endsWith('bench_blanket.webp')") and await page.locator('svg.scene-stage [data-layer]').count() == 13)
                     check('day 2: card and picture agree (1 object)', await text(page, '#scene-count') == 'V domě je 1 z 30 předmětů.', await text(page, '#scene-card'))
                 else:
                     check('day 13 (12 days): wooden bed, dining table, vest on the keeper, firewood', await page.evaluate("(()=>{const h=n=>document.querySelector('svg.scene-stage [data-layer=\"'+n+'\"]').getAttribute('href');return h('bed').endsWith('/bed.webp')&&h('dining_table').endsWith('/table.webp')&&h('firewood').endsWith('firewood.webp')})()") and await page.get_attribute('svg.scene-stage', 'data-keeper') == 'sit_vest')
@@ -162,9 +168,15 @@ async def main():
                 await ctx.close()
 
             ctx, page = await fresh(b); watch(page)
+            await open_tab(page, 13 * 24, '#avatar-card')
+            await page.wait_for_selector('svg.scene-stage')
+            check('visual day 14: the grand fireplace replaces the small hearth', await page.locator('svg.scene-stage [data-layer="fireplace"]').get_attribute('href') == 'assets/medieval/objects/fireplace_grand.webp')
+            await ctx.close()
+
+            ctx, page = await fresh(b); watch(page)
             await open_tab(page, 32 * 24, '#avatar-card')
             await page.wait_for_selector('#scene-complete')
-            check('day 31+: the whole room, armchair instead of bench and cushion, stone hearth, keeper in the jacket', await page.evaluate("(()=>{const s=document.querySelector('svg.scene-stage');const v=s.viewBox.baseVal;const h=n=>s.querySelector('[data-layer=\"'+n+'\"]');return v.x===0&&v.y===0&&v.width===1448&&v.height===1086&&h('bench').getAttribute('href').endsWith('armchair.webp')&&!h('cushion')&&!!h('hearth_base')})()") and await page.get_attribute('svg.scene-stage', 'data-keeper') == 'sit_jacket')
+            check('day 31+: the whole room, armchair instead of bench and cushion, stone hearth, keeper in the jacket', await page.evaluate("(()=>{const s=document.querySelector('svg.scene-stage');const v=s.viewBox.baseVal;const h=n=>s.querySelector('[data-layer=\"'+n+'\"]');return v.x===0&&v.y===0&&v.width===1448&&v.height===1086&&h('bench').getAttribute('href').endsWith('armchair.webp')&&!h('cushion')&&!!h('hearth_base')&&h('fireplace').getAttribute('href').endsWith('fireplace_grand.webp')&&!!h('shutter_right')})()") and await page.get_attribute('svg.scene-stage', 'data-keeper') == 'sit_jacket')
             check('the flame stands in front of the hearth platform and behind nothing of the room', await page.evaluate("(()=>{const s=document.querySelector('svg.scene-stage');const z=n=>+n.getAttribute('data-z');const hearth=s.querySelector('[data-layer=\"hearth_base\"]');return z(s.querySelector('svg.avatar'))>z(hearth)})()"))
             check('the day line says 32 days', await text(page, '#scene-days') == 'Uplynulo: 32 dní', await text(page, '#scene-days'))
             # offline: the pictures come from the cache

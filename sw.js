@@ -6,7 +6,7 @@
 
 // Bump whenever the content of any precached file changes. A new value makes the
 // browser install a new worker; the old cache is deleted on activation.
-const SHELL_VERSION = 'shell-21';
+const SHELL_VERSION = 'shell-22';
 const CACHE_PREFIX = 'pledge-shell-';
 const CACHE_NAME = CACHE_PREFIX + SHELL_VERSION;
 
@@ -116,7 +116,8 @@ const PRECACHE_URLS = [
   './assets/medieval/objects/pitcher.webp',
   './assets/medieval/objects/rug.webp',
   './assets/medieval/objects/second_plant.webp',
-  './assets/medieval/objects/shutters_open.webp',
+  './assets/medieval/objects/shutter_leaf.webp',
+  './assets/medieval/objects/fireplace_grand.webp',
   './assets/medieval/objects/stew.webp',
   './assets/medieval/objects/stool.webp',
   './assets/medieval/objects/storage_shelf.webp',
@@ -127,6 +128,16 @@ const PRECACHE_URLS = [
   './assets/medieval/objects/wall_shelf.webp',
   './assets/medieval/objects/water_stand.webp',
   './assets/medieval/objects/writing_desk.webp',
+  './assets/medieval/objects/fireplace_masonry.webp',
+  './assets/medieval/objects/water_stand_wide.webp',
+  './assets/medieval/objects/wall_shelf_aligned.webp',
+  './assets/medieval/objects/hearth_apron.webp',
+  './assets/medieval/objects/bed_runner.webp',
+  './assets/medieval/objects/door_mat.webp',
+  './assets/medieval/objects/table_runner.webp',
+  './assets/medieval/objects/book_stack.webp',
+  './assets/medieval/objects/wall_pouch.webp',
+  './assets/medieval/objects/flower_pot.webp',
   './assets/medieval/room.webp',
 ];
 

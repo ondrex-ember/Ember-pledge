@@ -3,9 +3,10 @@
 // It stores nothing and asks for nothing: the view hands in the day, the newest done need and the flame.
 
 import { el, svg } from './dom.js';
+import { FLAME_LEAN } from '../domain/scene-art-data.js';
 import { FLOOR, SCENE_CANVAS, SCENE_ROOM, SHADOW_Z, keeperLayer, objectLayers, fireSpot, sceneView, shadowLayers, viewBoxOf } from '../domain/scene-art.js';
 
-const FIRE_Z = fireSpot('spark').z;
+let hearthClipCounter = 0;
 
 function imageNode({ href, x, y, width, height, z, id, transform = null }) {
   return svg('image', { href, x: x.toFixed(1), y: y.toFixed(1), width: width.toFixed(1), height: height.toFixed(1), transform, 'data-z': z, 'data-layer': id, 'aria-hidden': 'true' });
@@ -43,12 +44,25 @@ function shadowGroup({ visualDay, lastNeed }) {
   return group;
 }
 
+/** Presentation-only reflected light on the floor, underneath all standing objects. */
+function hearthLight(tierId) {
+  const id = `hearth-light-${++hearthClipCounter}`;
+  const strength = { spark: 0.06, ember: 0.10, flame: 0.16, steady: 0.22, bright: 0.25, beacon: 0.28 }[tierId] ?? 0.06;
+  const gradient = svg('radialGradient', { id },
+    svg('stop', { offset: 0, 'stop-color': '#f5ae59', 'stop-opacity': strength }),
+    svg('stop', { offset: .5, 'stop-color': '#c6773c', 'stop-opacity': strength * .55 }),
+    svg('stop', { offset: 1, 'stop-color': '#ad5427', 'stop-opacity': 0 }));
+  const group = svg('g', { class: 'scene-hearth-light', 'data-z': SHADOW_Z - 1, 'aria-hidden': 'true', transform: `matrix(1 ${FLOOR.ku} -1 ${FLOOR.kv} ${FLOOR.origin[0]} ${FLOOR.origin[1]})` }, svg('defs', {}, gradient));
+  group.append(svg('ellipse', { cx: 487, cy: 166, rx: 120, ry: 105, fill: `url(#${id})` }));
+  return group;
+}
+
 /**
  * Puts the flame (an `svg.avatar` made by avatarSvg without keeper and caption) on the hearth: the nested
  * <svg> is scaled so its brazier is as wide as the owner's fire for this tier, and its foot stands on the spot.
  */
-function placeFlame(avatar, tierId) {
-  const { at, width } = fireSpot(tierId);
+function placeFlame(avatar, tierId, visualDay) {
+  const { at, width, z, aperture } = fireSpot(tierId,visualDay,avatar.getAttribute('data-mode') || 'days');
   const [, top, viewWidth, viewHeight] = avatar.getAttribute('viewBox').split(/\s+/).map(Number);
   const footX = Number(avatar.getAttribute('data-foot-x'));
   const footY = Number(avatar.getAttribute('data-foot-y'));
@@ -59,8 +73,11 @@ function placeFlame(avatar, tierId) {
   avatar.setAttribute('height', (viewHeight * scale).toFixed(1));
   avatar.classList.add('avatar-in-scene');
   avatar.setAttribute('aria-hidden', 'true');
-  avatar.setAttribute('data-z', FIRE_Z);
-  return avatar;
+  avatar.setAttribute('data-z', z);
+  // User-space aperture: particles and glow can never paint on the opaque masonry above the fire.
+  const clipId = `hearth-aperture-${++hearthClipCounter}`;
+  const clip = svg('clipPath', { id: clipId, clipPathUnits: 'userSpaceOnUse' }, svg('polygon', { points: aperture.map(p => p.join(',')).join(' ') }));
+  return svg('g', { class: 'scene-fire', 'data-z': z, 'data-layer': 'fire', 'aria-hidden': 'true' }, svg('defs', {}, clip), svg('g', { 'clip-path': `url(#${clipId})` }, svg('g', { class: 'scene-fire-lean', transform: `matrix(1 0 ${-FLAME_LEAN} 1 ${(FLAME_LEAN * at[1]).toFixed(2)} 0)` }, avatar)));
 }
 
 /** Inserts `node` before the first layer that lies in front of it (higher `data-z`), keeping the back-to-front order. */
@@ -95,11 +112,12 @@ export function sceneStage({ visualDay, tierId, avatar, lastNeed = null, label, 
   );
   root.append(shadowDefs());
   for (const layer of objectLayers({ visualDay })) root.append(imageNode(layer));
+  insertByZ(root, hearthLight(tierId));
   insertByZ(root, shadowGroup({ visualDay, lastNeed }));
   const keeper = imageNode({ ...keeperLayer({ visualDay, lastNeed }), id: 'keeper' });
   keeper.setAttribute('class', 'scene-keeper');
   insertByZ(root, keeper);
-  insertByZ(root, placeFlame(avatar, tierId));
+  insertByZ(root, placeFlame(avatar, tierId, visualDay));
   return root;
 }
 
@@ -109,10 +127,13 @@ export function sceneStage({ visualDay, tierId, avatar, lastNeed = null, label, 
  */
 export function updateStage(root, { visualDay, tierId, avatar, lastNeed = null, label }) {
   root.setAttribute('aria-label', label);
-  const oldFlame = root.querySelector(':scope > svg.avatar');
-  const flame = placeFlame(avatar, tierId);
+  const oldFlame = root.querySelector(':scope > .scene-fire');
+  const flame = placeFlame(avatar, tierId, visualDay);
   if (oldFlame) oldFlame.replaceWith(flame);
   else insertByZ(root, flame);
+  const oldLight = root.querySelector(':scope > .scene-hearth-light');
+  if (oldLight) oldLight.replaceWith(hearthLight(tierId));
+  else insertByZ(root, hearthLight(tierId));
 
   const layer = keeperLayer({ visualDay, lastNeed });
   root.setAttribute('data-need', lastNeed ?? '');

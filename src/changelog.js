@@ -21,7 +21,7 @@ export const CHANGELOG = Object.freeze([
     version: '0.5.0',
     status: 'working',
     date: null,
-    builds: Object.freeze([18, 21]),
+    builds: Object.freeze([18, 22]),
     title: 'Verzování, O aplikaci a Dům',
     features: Object.freeze([
       'Verze a číslo buildu v hlavičce s odkazem na tuto stránku',
@@ -31,6 +31,9 @@ export const CHANGELOG = Object.freeze([
       'Středověký domov na Těle: malovaná místnost, ve které přibývá předmět každý den; výřez se s dny zvětšuje od detailu ohně a Strážce k celé místnosti',
       'Oheň hoří uvnitř domu a zůstává stejně živý (uhlíky, jiskry, plápolání); Strážce sedí u ohně v oblečení podle dne a při potřebě přejde na její místo',
       'Dům stojí na podlaze: předměty, umyvadlo i Strážce dosedají na podlahu a ke zdem, mají měkké stíny a správné pořadí; Strážce sedí na lavici, křesle a stoličce a spí v posteli',
+      'Krb s komínem u stěny, původní živý oheň uvnitř; umyvadlo s keramickým džbánem na desce a sladěné rozložení domova',
+      'Izometrická kalibrace podle hran spritů; větší krb od 14. vizuálního dne, celý Maják uvnitř, okenice na původním rámu',
+      'Nádobí a předměty na stole, pultu a umyvadle leží celé na desce (souřadnice na horní ploše, test okraje); plamen mírně nakloněn ke komínu',
     ]),
     mrd: Object.freeze(['4.6e', '4.6f', '6.3', '12.28', '12.29', 'Příloha A']),
   }),

@@ -275,6 +275,7 @@ button { max-width: 100%; white-space: normal; }
 .scene-figure { margin: .25rem 0 .5rem; }
 .scene-stage { display: block; width: 100%; height: auto; border-radius: .5rem; background: #2d2420; }
 .avatar-in-scene { overflow: visible; }
+.avatar-in-scene .avatar-bed { display: none; } /* the room has its own contact shadow; the bed of the stand-alone flame shows as a stray line on the hearth */
 .scene-days { margin: .35rem 0 0; font-weight: 600; text-align: center; }
 .avatar[data-mood="1"] .avatar-glow, .avatar[data-mood="2"] .avatar-glow { fill: #9db4c0; }
 .avatar[data-mood="4"] .avatar-glow, .avatar[data-mood="5"] .avatar-glow { fill: #ffa94d; opacity: .3; }

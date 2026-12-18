@@ -10,7 +10,7 @@
 //   same version then has status 'working' and no date.
 
 export const APP_VERSION = '0.5.0';
-export const BUILD = 21;
+export const BUILD = 22;
 /** Local date of the delivery of this build (YYYY-MM-DD). */
 export const BUILD_DATE = '2026-12-18';
 export const RELEASED = false;

@@ -8,10 +8,10 @@ import { cs } from '../src/i18n/cs.js';
 import { NEEDS } from '../src/domain/game.js';
 import { SCENE_ITEMS } from '../src/domain/scene.js';
 import {
-  DOOR_POSTS, FIRE_AT, FIRE_RADIUS, FIRE_WIDTH, FLOOR, FOOTPRINTS, KEEPER_ASSET_SIZES, KEEPER_NEED, KEEPER_POSES, KEEPER_SCALE, SCENE_ASSET_SIZES, SEATS,
+  CONTACTS, DOOR_POSTS, FIRE_HOUSING, FIRE_HOUSINGS, EDGE_CONTACTS, WALL_AXES, FIRE_WIDTH, FIRE_WIDTH_ORIGINAL, FLOOR, FOOTPRINTS, KEEPER_ASSET_SIZES, KEEPER_NEED, KEEPER_POSES, KEEPER_SCALE, SCENE_ASSET_SIZES, SEATS, SURFACES,
 } from '../src/domain/scene-art-data.js';
 import {
-  FULL_DAY, SCENE_CANVAS, SCENE_SLOTS, allArtFiles, depthOf, drawingOrder, fireSpot, footprintOf, idlePose, keeperLayer, objectLayers, project, sceneView,
+  FULL_DAY, SCENE_CANVAS, SCENE_SLOTS, allArtFiles, contactOutline, insetOf, surfaceQuad, sourcePoint, fireCoreVectors, depthOf, drawingOrder, fireSpot, footprintOf, idlePose, keeperLayer, objectLayers, project, sceneView,
   shadowLayers, slotLook, unproject, viewBoxOf,
 } from '../src/domain/scene-art.js';
 
@@ -38,7 +38,7 @@ function webpSize(path) {
 }
 
 test('day 1 is the plain shelter with everything basic care needs', () => {
-  assert.deepEqual(ids(1).sort(), ['bed', 'bench', 'dining_stool', 'dining_table', 'food_bowl', 'food_bread', 'water_cup', 'water_station']);
+  assert.deepEqual(ids(1).sort(), ['bed', 'bench', 'dining_stool', 'dining_table', 'door_mat', 'fireplace', 'food_bowl', 'food_bread', 'water_cup', 'water_station']);
   assert.equal(signature(1).includes('bench:bench_plain'), true);
 });
 
@@ -124,10 +124,11 @@ test('what is set against a wall touches it (the small gap), whatever its look',
       const fp = footprintOf(slot, look);
       if (slot.snap.includes('left')) assert.ok(Math.abs(fp.s0 - FLOOR.gap) < 1e-9, `${slot.id} touches the left wall`);
       if (slot.snap.includes('right')) assert.ok(Math.abs(fp.t0 - FLOOR.gap) < 1e-9, `${slot.id} touches the right wall`);
+      if (slot.snap.includes('front')) assert.ok(Math.abs(fp.t1-(FLOOR.size[1]-slot.frontInset))<1e-9, 'along the south cutaway edge, inside its floor');
     }
   }
   const touching = floorSlots.filter((entry) => entry.snap).map((entry) => entry.id).sort();
-  assert.deepEqual(touching, ['bed', 'bookcase', 'chest', 'dining_table', 'firewood', 'storage_shelf', 'writing_desk']);
+  assert.deepEqual(touching, ['bed', 'bookcase', 'chest', 'dining_table', 'fireplace', 'firewood', 'storage_shelf', 'water_station', 'writing_desk']);
 });
 
 test('no two things on the floor overlap (in any look), nor the fire or the place where the keeper stands', () => {
@@ -139,9 +140,12 @@ test('no two things on the floor overlap (in any look), nor the fire or the plac
       assert.ok(overlapArea(pieces[i], pieces[j]) < 1, `${pieces[i].id} and ${pieces[j].id} do not overlap`);
     }
   }
-  const [fs, ft] = unproject(FIRE_AT[0], FIRE_AT[1]);
-  const fire = { s0: fs - FIRE_RADIUS, s1: fs + FIRE_RADIUS, t0: ft - FIRE_RADIUS, t1: ft + FIRE_RADIUS };
-  for (const piece of pieces) assert.ok(overlapArea(piece, fire) < 1, `${piece.id} is not in the fire`);
+  // The brazier is intentionally inside its fireplace. It may overlap only this housing.
+  const [fs, ft] = unproject(...fireSpot('beacon').at);
+  const fire = { s0: fs - 12, s1: fs + 12, t0: ft - 12, t1: ft + 12 };
+  for (const piece of pieces.filter(p=>p.slot!=='fireplace')) assert.ok(overlapArea(piece, fire) < 1, `${piece.id} is not in the fire`);
+  const housing = pieces.find(p=>p.slot==='fireplace');
+  assert.ok(fs>=housing.s0 && fs<=housing.s1 && ft>=housing.t0 && ft<=housing.t1, 'fire foot inside masonry footprint');
   for (const place of Object.values(KEEPER_NEED).filter((entry) => entry.stand)) {
     const [s, t] = place.stand;
     const spot = { s0: s - 14, s1: s + 14, t0: t - 14, t1: t + 14 };
@@ -166,14 +170,14 @@ test('the drawing order follows the floor: what lies further back (smaller s or 
   const pieces = floorSlots.map((slot) => {
     const parts = looksOf(slot).map((look) => {
       const fp = footprintOf(slot, look);
-      const [x, y] = project(fp.sc, fp.tc);
+      const [x,y] = project(fp.sc,fp.tc);
       const foot = FOOTPRINTS[look.asset];
       const size = SCENE_ASSET_SIZES[look.asset];
-      const left = x - foot.c[0] * fp.scale;
-      const top = y - foot.c[1] * fp.scale;
-      return { fp, rect: { x0: left, y0: top, x1: left + look.width, y1: top + (look.width * size[1]) / size[0] } };
+      const left = x - (slot.flip ? size[0]-foot.c[0]:foot.c[0])*fp.scale;
+      const top = y-foot.c[1]*fp.scale;
+      return {fp, rect:{x0:left,y0:top,x1:left+look.width,y1:top+look.width*size[1]/size[0]}};
     });
-    return { id: slot.id, parts };
+    return {id:slot.id,parts};
   });
   let checked = 0;
   for (const a of pieces) {
@@ -251,7 +255,7 @@ test('the keeper sits ON something: on the bench (the armchair from day 27), the
       const seat = SEATS[look.asset];
       const pose = KEEPER_POSES[keeper.pose];
       const scale = pose.scale ?? KEEPER_SCALE;
-      assert.ok(Math.abs(keeper.x + pose.ref[0] * scale - (cx + seat[0] * fp.scale)) < 1e-6, `day ${day}, ${need}: pelvis over the seat (x)`);
+      assert.ok(Math.abs(keeper.x + pose.ref[0] * scale - (cx + (slot.flip ? -seat[0] : seat[0]) * fp.scale)) < 1e-6, `day ${day}, ${need}: pelvis over the seat (x)`);
       assert.ok(Math.abs(keeper.y + pose.ref[1] * scale - (cy + seat[1] * fp.scale)) < 1e-6, `day ${day}, ${need}: pelvis on the seat (y)`);
     }
   }
@@ -267,8 +271,8 @@ test('the keeper has the same size in every sitting pose (the clothes change, no
   }
   for (const day of [1, 11, 20, 25]) assert.ok(Math.abs(keeperLayer({ visualDay: day }).width / KEEPER_ASSET_SIZES[idlePose(day)][0] - KEEPER_SCALE) < 1e-9, `day ${day}`);
   const sleep = keeperLayer({ visualDay: 1, lastNeed: 'rest' });
-  assert.match(sleep.transform, /rotate\(-22 /, 'turned to lie along the bed');
-  assert.match(sleep.transform, /scale\(-1 1\)/, 'mirrored, so his head lies at the pillow');
+  assert.match(sleep.transform, /rotate\(18 /, 'turned to lie along the right-wall bed');
+  assert.ok(!sleep.transform.includes('scale(-1 1)'), 'head at the pillow on the mirrored bed');
   assert.equal(keeperLayer({ visualDay: 1 }).transform, null, 'sitting poses are drawn as they are');
 });
 
@@ -292,28 +296,31 @@ test('every piece that stands has a soft shadow on the floor, and so has a stand
     assert.ok(shadows.every((shadow) => shadow.rs > 0 && shadow.rt > 0));
     assert.equal(shadows.some((shadow) => shadow.id === 'keeper'), false, 'a seated keeper has no shadow of his own (the seat has)');
   }
-  assert.equal(shadowLayers({ visualDay: 9 }).some((shadow) => shadow.id === 'water_jug'), true, 'the pitcher on the floor has one');
+  assert.equal(shadowLayers({ visualDay: 9 }).some((shadow) => shadow.id === 'water_jug'), false, 'pitcher sits on the washstand, not the floor');
   const standing = shadowLayers({ visualDay: 12, lastNeed: 'connection' }).find((shadow) => shadow.id === 'keeper');
   assert.deepEqual([standing.s, standing.t], [...KEEPER_NEED.connection.stand]);
 });
 
-test('the fire stands on one spot and its brazier grows with the tier', () => {
-  const tiers = ['spark', 'ember', 'flame', 'steady', 'bright', 'beacon'];
-  const widths = tiers.map((tier) => fireSpot(tier).width);
-  assert.deepEqual(widths, [...widths].sort((a, b) => a - b));
-  assert.equal(new Set(tiers.map((tier) => fireSpot(tier).at.join())).size, 1);
-  assert.deepEqual(Object.keys(FIRE_WIDTH), tiers);
-  assert.equal(fireSpot('unknown').width, FIRE_WIDTH.spark);
-  assert.equal(fireSpot('spark').z, depthOf('fire'));
+test('all six tiers grow in grand fireplace; small hearth fits every tier even in impossible debug combinations',()=>{
+  const tiers=Object.keys(FIRE_WIDTH_ORIGINAL);
+  const widths=tiers.map(t=>fireSpot(t,14).width);
+  assert.deepEqual(widths,[...widths].sort((a,b)=>a-b));
+  assert.equal(new Set(tiers.map(t=>fireSpot(t,14).at.join())).size,1);
+  assert.equal(fireSpot('unknown').width,fireSpot('spark').width);
+  assert.equal(fireSpot('spark').z,depthOf('fire'));
+  assert.equal(fireSpot('beacon',13).housing,'fireplace_masonry');
+  assert.equal(fireSpot('beacon',14).housing,'fireplace_grand');
+  assert.ok(fireSpot('beacon',14).width>fireSpot('beacon',13).width*1.5);
+  const early=tiers.slice(0,4).map(t=>fireSpot(t,1).width);
+  assert.deepEqual(early,[...early].sort((a,b)=>a-b));
 });
-
 test('the view: always 4:3 and inside the room, a close-up on day 1, the whole room on day 31', () => {
   for (let day = 1; day <= FULL_DAY + 3; day += 1) {
     const view = sceneView({ visualDay: day });
     assert.ok(Math.abs(view.width / view.height - SCENE_CANVAS.width / SCENE_CANVAS.height) < 0.01, `day ${day} is 4:3`);
     assert.ok(view.x >= 0 && view.y >= 0 && view.x + view.width <= SCENE_CANVAS.width && view.y + view.height <= SCENE_CANVAS.height, `day ${day} inside`);
   }
-  assert.ok(SCENE_CANVAS.width / sceneView({ visualDay: 1 }).width >= 1.4, 'day 1 is a close-up');
+  assert.ok(sceneView({ visualDay: 1 }).width < SCENE_CANVAS.width, 'day 1 is a close-up that also fits the chimney');
   assert.deepEqual(sceneView({ visualDay: FULL_DAY }), { x: 0, y: 0, width: SCENE_CANVAS.width, height: SCENE_CANVAS.height });
   assert.deepEqual(sceneView({ visualDay: 99 }), sceneView({ visualDay: FULL_DAY }));
   assert.equal(viewBoxOf(sceneView({ visualDay: FULL_DAY })), `0 0 ${SCENE_CANVAS.width} ${SCENE_CANVAS.height}`);
@@ -342,7 +349,7 @@ test('the widening is gradual: the view grows on most days, never by a huge step
     if (step > 0) grew += 1;
     biggest = Math.max(biggest, step);
   }
-  assert.ok(grew >= 25, `grew on ${grew} of 30 days`);
+  assert.ok(grew >= 20, `grew on ${grew} of 30 days (wider initial frame fits chimney)`);
   assert.ok(biggest < 0.3 * SCENE_CANVAS.width, `biggest step ${biggest}px`);
 });
 
@@ -365,4 +372,100 @@ test('every image of the picture exists, has the size the data says and is cache
 test('the picture says nothing about the body and has a Czech description', () => {
   assert.equal(cs.scene.stageAlt(0, 30), 'Domov: zatím jen základní přístřešek');
   assert.equal(cs.scene.stageAlt(12, 30), 'Domov: v domě je 12 z 30 předmětů');
+});
+
+// Additional geometry regression cases for the fireplace upgrade.
+test('entire alpha core of all eight flame frames and brazier fits inside aperture, across all days and modes',()=>{
+  let checked=0;
+  for(let day=1;day<=31;day++)for(const tier of Object.keys(FIRE_WIDTH_ORIGINAL))for(const mode of ['days','hours']){
+    const spot=fireSpot(tier,day,mode);assert.ok(spot.width>0);assert.equal(spot.z,depthOf('fireplace')+1);
+    const poly=spot.aperture;
+    for(const v of fireCoreVectors(tier,mode)){
+      const p=[spot.at[0]+spot.width*v[0],spot.at[1]+spot.width*v[1]];
+      for(let i=0;i<poly.length;i++){
+        const a=poly[i],b=poly[(i+1)%poly.length];
+        const d=((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]))/Math.hypot(b[0]-a[0],b[1]-a[1]);
+        assert.ok(d>=0.99999,`${day} ${tier} ${mode} edge ${i} clearance ${d}`);
+        checked++;
+      }
+    }
+  }
+  assert.ok(checked>100000);
+});
+test('true measured raster contact points map to the projected footprint corners, including both masonry variants',()=>{
+  for(const slot of SCENE_SLOTS.filter(s=>s.kind==='floor')){
+    for(const day of [1,14,31]){
+      const look=slotLook(slot,day),e=EDGE_CONTACTS[look.asset];
+      if(!e)continue;
+      const layer=objectLayers({visualDay:day}).find(l=>l.id===slot.id);
+      if(!layer)continue;
+      const fp=footprintOf(slot,look);
+      const points=[[e.front,project(fp.s1,fp.t1)],[e.minusS,slot.flip?project(fp.s1,fp.t0):project(fp.s0,fp.t1)],[e.minusT,slot.flip?project(fp.s0,fp.t1):project(fp.s1,fp.t0)]];
+      for(const [src,expected] of points){const p=sourcePoint(layer,src);assert.ok(Math.hypot(p[0]-expected[0],p[1]-expected[1])<1e-6,`${slot.id} ${look.asset} measured corner`)}
+    }
+  }
+});
+test('wall rod and shutter edges follow the same measured wall slope, not a second frame',()=>{
+  for(const slot of SCENE_SLOTS.filter(s=>s.mount)){
+    const layer=objectLayers({visualDay:31}).find(l=>l.id===slot.id);
+    const [a,b]=slot.mount.edge.map(p=>sourcePoint(layer,p));
+    assert.ok(Math.abs((b[1]-a[1])/(b[0]-a[0])-WALL_AXES[slot.mount.wall])<1e-9,slot.id);
+    const [refX,refY]=sourcePoint(layer,slot.mount.ref);
+    const [x,y]=slot.mount.wall==='left'?project(0,slot.mount.along):project(slot.mount.along,0);
+    assert.ok(Math.hypot(refX-x,refY-y+slot.mount.height)<1e-6,slot.id);
+  }
+  const slots=SCENE_SLOTS.filter(s=>s.semantic==='ambient.window');assert.equal(slots.length,2);
+  assert.equal(slots[0].mount.height,slots[1].mount.height);
+  assert.ok(slots.every(s=>s.asset==='shutter_leaf'&&s.fromDay===22));
+});
+test('jug base is attached to the measured tabletop after mirroring',()=>{
+  const layers=objectLayers({visualDay:31}),j=layers.find(l=>l.id==='water_jug'),table=layers.find(l=>l.id==='water_station');
+  const target=sourcePoint(table,SCENE_SLOTS.find(s=>s.id==='water_jug').atSource);
+  assert.ok(Math.hypot(j.x+j.width/2-target[0],j.y+j.height-target[1])<1e-6);
+});
+test('new artwork is architecture and visual decoration only, not additional unlocks', () => {
+  assert.equal(SCENE_SLOTS.find(s=>s.id==='fireplace').fromDay,1);
+  const jug=SCENE_SLOTS.find(s=>s.id==='water_jug'); assert.equal(jug.on,'water_station');assert.ok(!jug.onFloor);assert.equal(jug.fromDay,9);
+  for(let day=1;day<=FULL_DAY;day++){const view=sceneView({visualDay:day});for(const l of objectLayers({visualDay:day})){const b=l.bounds;assert.ok(b.x0>=view.x-1&&b.y0>=view.y-1&&b.x1<=view.x+view.width+1&&b.y1<=view.y+view.height+1,l.id)}}
+});
+
+test('everything that stands on a table or desk lies wholly on its top, on every day and in every look of the table', () => {
+  const byId = new Map(SCENE_SLOTS.map((slot) => [slot.id, slot]));
+  let checked = 0;
+  for (const day of [1, 2, 5, 11, 12, 14, 17, 18, 21, 23, 26, 29, 31, 60, 366]) {
+    for (const layer of objectLayers({ visualDay: day }).filter((l) => l.kind === 'child')) {
+      const slot = byId.get(layer.id);
+      const parent = byId.get(slot.on);
+      const look = slotLook(parent, day);
+      if (!SURFACES[look.asset]) continue;
+      const quad = surfaceQuad(parent, look);
+      for (const point of contactOutline(layer.asset, layer.x, layer.y, layer.width)) {
+        assert.ok(insetOf(quad, point) >= 1, `${layer.id} stays on the ${look.asset} on day ${day} (${insetOf(quad, point).toFixed(1)} px inside)`);
+      }
+      checked += 1;
+    }
+  }
+  assert.ok(checked > 100, 'the table, the desk and the wash stand all carry something');
+});
+test('the tabletops are data of the pictures: every carrier look has its top face, every small thing its contact', () => {
+  for (const slot of SCENE_SLOTS.filter((s) => s.kind === 'floor')) {
+    const carries = SCENE_SLOTS.some((s) => s.kind === 'child' && s.on === slot.id && (s.surface || slot.id === 'water_station'));
+    if (!carries) continue;
+    for (const look of looksOf(slot)) {
+      assert.ok(SURFACES[look.asset], `${slot.id}: ${look.asset} has a top face`);
+      assert.equal(SURFACES[look.asset].length, 4);
+    }
+  }
+  for (const slot of SCENE_SLOTS.filter((s) => s.kind === 'child' && SURFACES[SCENE_SLOTS.find((p) => p.id === s.on).asset])) {
+    assert.ok(CONTACTS[slot.asset], `${slot.id}: ${slot.asset} has a contact`);
+    if (slot.surface) assert.ok(slot.surface.every((value) => value > 0 && value < 1), `${slot.id}: surface inside the top`);
+  }
+  // the check itself bites: a mug moved past the front edge is reported as outside
+  const table = SCENE_SLOTS.find((s) => s.id === 'dining_table');
+  const quad = surfaceQuad(table, slotLook(table, 12));
+  const mug = SCENE_SLOTS.find((s) => s.id === 'water_cup');
+  const here = objectLayers({ visualDay: 12 }).find((l) => l.id === 'water_cup');
+  const worst = (dy) => Math.min(...contactOutline('mug', here.x, here.y + dy, mug.width).map((p) => insetOf(quad, p)));
+  assert.ok(worst(0) >= 1);
+  assert.ok(worst(40) < 0, 'a mug 40 px further forward hangs over the edge');
 });
