@@ -1,6 +1,6 @@
 // Detail of one object of Můj svět (MRD 4.6g, build 25): a modal dialog with the name, the place, the day it arrived,
 // the picture (the large detail where the package ships one), a short description and, for the objects the home
-// draws, what they do there. Shows what the domain says (world.js itemInfo) and the working texts of cs.js; stores
+// draws, what they do there. Shows what the domain says (world.js itemInfo) and the working texts of msg.js; stores
 // and sends nothing. A locked object has no detail (itemInfo gives null), so nothing is shown or fetched early.
 //
 // The dialog is the native <dialog> opened with showModal(): the page behind it is inert, Esc and the close button
@@ -8,11 +8,11 @@
 // object in a redrawn card). The large detail loads only now: the small picture is shown at once and swapped for the
 // detail when that has loaded, so an offline start or a failed fetch simply keeps the small one. No inline styles (CSP).
 
-import { cs } from '../i18n/cs.js';
+import { itemName, msg } from '../i18n/index.js';
 import { itemInfo } from '../domain/world.js';
 import { el } from './dom.js';
 
-const t = cs.world;
+const t = msg.world;
 
 let dialog = null;
 let current = null; // { id, opener } while the dialog is open
@@ -49,7 +49,7 @@ export function openItemModal(id, { days, opener = null }) {
   const { entry } = info;
   const dlg = ensureDialog();
   const description = t.descriptions[entry.id] ?? '';
-  const effect = info.home ? cs.scene.items[info.home.id].effect : '';
+  const effect = info.home ? msg.scene.items[info.home.id].effect : '';
 
   const picture = el('img', { id: 'item-modal-img', src: entry.sprite, width: entry.width, height: entry.height, alt: '', decoding: 'async' });
   const closeButton = el('button', { type: 'button', class: 'secondary item-modal-close', id: 'item-modal-close' }, t.modal.close);
@@ -58,7 +58,7 @@ export function openItemModal(id, { days, opener = null }) {
   const box = el(
     'div',
     { class: 'item-modal-box' },
-    el('div', { class: 'item-modal-head' }, el('h2', { id: 'item-modal-h' }, entry.name), closeButton),
+    el('div', { class: 'item-modal-head' }, el('h2', { id: 'item-modal-h' }, itemName(entry)), closeButton),
     el('p', { class: 'muted', id: 'item-modal-place' }, t.modal.place(t.zones[info.zone], t.groups[info.group])),
     el('div', { class: 'item-picture' }, picture),
     el('p', { id: 'item-modal-day' }, t.modal.day(entry.day)),

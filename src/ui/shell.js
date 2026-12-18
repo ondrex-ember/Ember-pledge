@@ -1,6 +1,6 @@
 // App shell: header, navigation, hash router, update banner, footer disclaimer.
 
-import { cs } from '../i18n/cs.js';
+import { msg } from '../i18n/index.js';
 import { mountDisclaimer } from './disclaimer.js';
 import { el } from './dom.js';
 import { VIEWS } from './views.js';
@@ -24,22 +24,24 @@ export const ROUTES = Object.freeze([
  */
 export function mountShell(root, ctx) {
   const banner = el('div', { class: 'banner', role: 'status', hidden: true });
-  const header = el('header', { class: 'shell-header' }, el('h1', {}, cs.appName), el('span', { class: 'badge', id: 'test-badge' }, cs.testBadge), el('a', { class: 'version-link', id: 'version-link', href: '#/o-aplikaci', 'aria-label': cs.about.headerLinkLabel(APP_VERSION, BUILD) }, cs.about.headerLink(APP_VERSION, BUILD)));
+  const header = el('header', { class: 'shell-header' }, el('h1', {}, msg.appName), el('span', { class: 'badge', id: 'test-badge' }, msg.testBadge), el('a', { class: 'version-link', id: 'version-link', href: '#/o-aplikaci', 'aria-label': msg.about.headerLinkLabel(APP_VERSION, BUILD) }, msg.about.headerLink(APP_VERSION, BUILD)));
 
   const navList = el('ul');
   const links = new Map();
   for (const route of ROUTES.filter((r) => r.nav !== false)) {
-    const link = el('a', { href: route.hash }, cs.nav[route.id]);
+    const link = el('a', { href: route.hash }, msg.nav[route.id]);
     links.set(route.id, link);
     navList.append(el('li', {}, link));
   }
-  const nav = el('nav', { class: 'shell-nav', 'aria-label': cs.nav.label }, navList);
+  const nav = el('nav', { class: 'shell-nav', 'aria-label': msg.nav.label }, navList);
 
   const notice = el('div', { id: 'disclaimer-slot' });
   const main = el('main', { id: 'view', class: 'shell-main', tabindex: '-1' });
-  const footer = el('footer', { class: 'shell-footer' }, cs.footer);
+  const footer = el('footer', { class: 'shell-footer' }, msg.footer);
 
   root.replaceChildren(el('div', { class: 'shell' }, banner, header, nav, notice, main, footer));
+  const skipLink = document.querySelector('.skip-link');
+  if (skipLink) skipLink.textContent = msg.skipLink;
   mountDisclaimer(notice, ctx);
 
   function currentRoute() {
@@ -55,7 +57,7 @@ export function mountShell(root, ctx) {
     }
     main.replaceChildren();
     VIEWS[route.id](main, ctx);
-    document.title = `${cs.views[route.id].title} – ${cs.appName}`;
+    document.title = `${msg.views[route.id].title} – ${msg.appName}`;
     if (!firstRender) main.focus();
     firstRender = false;
   }
@@ -72,9 +74,9 @@ export function mountShell(root, ctx) {
     },
     /** Offer a new app version; `accept` is called only when the user agrees. */
     showUpdateBanner(accept) {
-      const button = el('button', { type: 'button' }, cs.update.action);
+      const button = el('button', { type: 'button' }, msg.update.action);
       button.addEventListener('click', accept, { once: true });
-      banner.replaceChildren(el('span', {}, cs.update.message), button);
+      banner.replaceChildren(el('span', {}, msg.update.message), button);
       banner.removeAttribute('hidden');
     },
   };

@@ -2,7 +2,7 @@
 // Every destructive step needs an explicit in-page confirmation (no window.confirm: blocking
 // dialogs are unreliable in installed PWAs). Messages never echo file contents (MRD 6.2).
 
-import { cs } from '../i18n/cs.js';
+import { msg } from '../i18n/index.js';
 import { clearAllData, requestPersistentStorage } from '../data/db.js';
 import { buildExport, importExport, serializeExport } from '../data/export.js';
 import { localDate } from '../domain/streak.js';
@@ -11,7 +11,7 @@ import { el } from './dom.js';
 import { mountProfile, mountUnits, mountWarnings } from './profile.js';
 import { APP_VERSION, BUILD } from '../version.js';
 
-const t = cs.settings;
+const t = msg.settings;
 const MAX_IMPORT_BYTES = 20 * 1024 * 1024;
 
 function download(filename, text) {
@@ -25,9 +25,9 @@ function download(filename, text) {
 
 export function renderSettings(container, ctx) {
   const { db } = ctx;
-  container.append(el('h2', {}, cs.views.settings.title));
+  container.append(el('h2', {}, msg.views.settings.title));
   if (!db) {
-    container.append(el('p', { role: 'alert' }, cs.errors.storage));
+    container.append(el('p', { role: 'alert' }, msg.errors.storage));
     return;
   }
 

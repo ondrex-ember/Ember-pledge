@@ -1,19 +1,19 @@
 // "Úspěchy" view: unlocked milestones, the next ones and the visible rules (MRD FR-12, FR-13).
 
-import { cs, formatDate } from '../i18n/cs.js';
+import { msg, formatDate } from '../i18n/index.js';
 import { STORE, getAll } from '../data/db.js';
 import { evaluate } from '../domain/achievements.js';
 import { localDate, localDateFromTimestamp } from '../domain/streak.js';
 import { syncQuietly } from './achievements-sync.js';
 import { el } from './dom.js';
 
-const t = cs.achievements;
+const t = msg.achievements;
 
 export function renderAchievements(container, ctx) {
   const { db } = ctx;
-  container.append(el('h2', {}, cs.views.achievements.title));
+  container.append(el('h2', {}, msg.views.achievements.title));
   if (!db) {
-    container.append(el('p', { role: 'alert' }, cs.errors.storage));
+    container.append(el('p', { role: 'alert' }, msg.errors.storage));
     return;
   }
   const body = el('div', { id: 'achievements-body' });
@@ -92,6 +92,6 @@ export function renderAchievements(container, ctx) {
   }
 
   load().catch(() => {
-    if (body.isConnected) body.textContent = cs.today.loadFailed;
+    if (body.isConnected) body.textContent = msg.today.loadFailed;
   });
 }

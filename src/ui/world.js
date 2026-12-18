@@ -4,18 +4,18 @@
 // The picture of the home (scene-stage.js) is a separate element of the view; "V obrázku" marks what it already draws.
 // Since build 25 an object that is there is a button that opens its detail (item-modal.js).
 
-import { cs } from '../i18n/cs.js';
+import { itemName, msg } from '../i18n/index.js';
 import { homeObjectOf, isDrawn, worldState } from '../domain/world.js';
 import { daysNeeded } from '../domain/scene.js';
 import { el } from './dom.js';
 import { openItemModal } from './item-modal.js';
 
-const t = cs.world;
+const t = msg.world;
 
 /** The line that says what a drawn object does in the home (scene.js), or ''. */
 const effectOf = (entry) => {
   const home = homeObjectOf(entry);
-  return home ? cs.scene.items[home.id].effect : '';
+  return home ? msg.scene.items[home.id].effect : '';
 };
 
 function itemCell(entry) {
@@ -28,7 +28,7 @@ function itemCell(entry) {
       { type: 'button', class: 'world-open', 'aria-haspopup': 'dialog' },
       // The name is the text next to the picture, so the picture itself is decoration (alt="").
       el('img', { src: entry.sprite, width: entry.width, height: entry.height, alt: '', loading: 'lazy', decoding: 'async' }),
-      el('span', { class: 'world-name' }, entry.name),
+      el('span', { class: 'world-name' }, itemName(entry)),
       ...(drawn ? [el('span', { class: 'world-tag' }, t.inPicture)] : [])
     )
   );
@@ -46,13 +46,13 @@ function sceneParts(state) {
       el(
         'ul',
         { class: 'world-flat', id: 'world-extras' },
-        ...state.extras.map((entry) => el('li', { 'data-extra': entry.id, 'data-day': String(entry.day) }, t.extra(cs.scene.items[entry.id].name, entry.day)))
+        ...state.extras.map((entry) => el('li', { 'data-extra': entry.id, 'data-day': String(entry.day) }, t.extra(msg.scene.items[entry.id].name, entry.day)))
       )
     );
   }
   const notes = [
-    ...state.unlocked.filter((entry) => homeObjectOf(entry)).map((entry) => ({ id: entry.id, day: entry.day, name: entry.name, effect: effectOf(entry) })),
-    ...state.extras.map((entry) => ({ id: entry.id, day: entry.day, name: cs.scene.items[entry.id].name, effect: cs.scene.items[entry.id].effect })),
+    ...state.unlocked.filter((entry) => homeObjectOf(entry)).map((entry) => ({ id: entry.id, day: entry.day, name: itemName(entry), effect: effectOf(entry) })),
+    ...state.extras.map((entry) => ({ id: entry.id, day: entry.day, name: msg.scene.items[entry.id].name, effect: msg.scene.items[entry.id].effect })),
   ].sort((a, b) => a.day - b.day);
   if (notes.length > 0) {
     parts.push(
@@ -73,7 +73,7 @@ function zoneBlock(zone, state, open) {
   const parts = [el('ul', { class: 'world-grid' }, ...zone.items.map(itemCell))];
   parts.push(
     zone.next
-      ? el('p', { class: 'world-zone-next', 'data-zone': zone.id }, t.zoneNext(zone.next.name, zone.inDays))
+      ? el('p', { class: 'world-zone-next', 'data-zone': zone.id }, t.zoneNext(itemName(zone.next), zone.inDays))
       : el('p', { class: 'world-zone-next', 'data-zone': zone.id }, t.zoneComplete(zone.total))
   );
   if (zone.scene) parts.push(...sceneParts(state));
@@ -96,9 +96,9 @@ export function worldCard({ days, openZones = null }) {
 
   const parts = [el('h3', { id: 'world-h' }, t.heading), el('p', { class: 'muted', id: 'world-lead' }, t.lead), el('p', { class: 'big', id: 'world-count' }, t.count(state.count, state.total))];
   // The object of day 1 stands from the first moment and is no news: the line about the newest one starts with the second.
-  if (latest.day > 1) parts.push(el('p', { id: 'world-latest', 'data-arrived': state.arrived ? 'true' : 'false' }, t.latest(latest.name, effectOf(latest), state.arrived)));
+  if (latest.day > 1) parts.push(el('p', { id: 'world-latest', 'data-arrived': state.arrived ? 'true' : 'false' }, t.latest(itemName(latest), effectOf(latest), state.arrived)));
   if (state.next) {
-    parts.push(el('p', { id: 'world-next' }, state.days === 0 ? t.nextHours(state.next.name, daysNeeded(state.next.day) * 24) : t.next(state.next.name, state.inDays)));
+    parts.push(el('p', { id: 'world-next' }, state.days === 0 ? t.nextHours(itemName(state.next), daysNeeded(state.next.day) * 24) : t.next(itemName(state.next), state.inDays)));
   } else {
     parts.push(el('p', { id: 'world-complete' }, t.complete(state.total)));
   }

@@ -5,12 +5,12 @@
 // A yesterday that is already confirmed or already a lapse (logged in the evening or at
 // night) is only shown; nothing is asked again. Mood, symptoms and a note stay optional.
 
-import { cs, formatDate } from '../i18n/cs.js';
+import { msg, formatDate } from '../i18n/index.js';
 import { checkinForm } from './checkin-form.js';
 import { slipForm } from './slip.js';
 import { el } from './dom.js';
 
-const t = cs.today.morning;
+const t = msg.today.morning;
 
 /**
  * @param {{review: object, anchorMs: number|null, catalog: object[], system: string,
@@ -63,8 +63,8 @@ export function morningCard({ review, anchorMs, catalog, system, now, onConfirm,
       existing: review.checkin,
       date: review.date,
       heading: t.detailsSummary,
-      legend: cs.today.morning.heading(formatDate(review.date)),
-      note: review.hasRelapse && review.status === 'lapse' ? cs.history.relapseNote : '',
+      legend: msg.today.morning.heading(formatDate(review.date)),
+      note: review.hasRelapse && review.status === 'lapse' ? msg.history.relapseNote : '',
       onSubmit: (values) => onDetails(values),
     })
   );

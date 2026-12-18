@@ -1,7 +1,6 @@
 // View registry. Each view is `(container, ctx) => void`, where
 // ctx = { db, core }. Views talk to storage only through src/data/db.js (MRD 7.3).
 
-import { cs } from '../i18n/cs.js';
 import { renderAbout } from './about.js';
 import { renderAchievements } from './achievements.js';
 import { renderBar } from './bar.js';

@@ -5,7 +5,7 @@
 // nothing is a task, and a drink goes through the normal "Dal/a jsem si" form (the relapse event
 // stays the single source of truth).
 
-import { cs, formatDateTime } from '../i18n/cs.js';
+import { msg, formatDateTime } from '../i18n/index.js';
 import { STORE, getAll, getProfile, putRecord } from '../data/db.js';
 import { anchorOf, hoursAgo } from '../domain/anchor.js';
 import { hourlyState } from '../domain/body-hours.js';
@@ -38,9 +38,9 @@ import { toggleCareNeed } from './care.js';
 import { el } from './dom.js';
 import { slipForm } from './slip.js';
 
-const c = cs.craving;
-const g = cs.body.game;
-const h = cs.body.hours;
+const c = msg.craving;
+const g = msg.body.game;
+const h = msg.body.hours;
 const EXTRAS = Object.freeze(COPING.filter((id) => !NEED_COPING.includes(id) && id !== 'other'));
 
 function newId() {
@@ -352,9 +352,9 @@ function resultCard(result) {
 
 export function renderCraving(container, ctx) {
   const { db } = ctx;
-  container.append(el('h2', {}, cs.views.craving.title, ' ', el('span', { class: 'badge' }, c.badge)));
+  container.append(el('h2', {}, msg.views.craving.title, ' ', el('span', { class: 'badge' }, c.badge)));
   if (!db) {
-    container.append(el('p', { role: 'alert' }, cs.errors.storage));
+    container.append(el('p', { role: 'alert' }, msg.errors.storage));
     return;
   }
 
@@ -573,7 +573,7 @@ export function renderCraving(container, ctx) {
             await syncQuietly(db);
             result = { drank: true };
             await load();
-          }, cs.today.slip.failed);
+          }, msg.today.slip.failed);
         },
       })
     );

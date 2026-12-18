@@ -1,7 +1,7 @@
 // Profile form (MRD FR-01, FR-02, 4.1). Every field is optional; empty = not provided.
 // Values are never echoed in messages. Rows for goals and drinking history are dynamic.
 
-import { cs } from '../i18n/cs.js';
+import { msg } from '../i18n/index.js';
 import { getProfile, saveProfile } from '../data/db.js';
 import {
   DRINK_KINDS, PERIODS, SEX_VALUES, UNITS, buildProfile, formValues, withoutPersonalData,
@@ -13,7 +13,7 @@ import {
 import { anchorFor, readCanonical, systemOf, unitLabel } from '../domain/units.js';
 import { el } from './dom.js';
 
-const t = cs.profile;
+const t = msg.profile;
 let uid = 0;
 const nextId = (prefix) => `${prefix}-${(uid += 1)}`;
 
@@ -190,7 +190,7 @@ export function mountProfile(slot, { db }, say) {
     const start = el('button', { type: 'button', id: 'profile-clear-start', class: 'secondary' }, t.clearStart);
     start.addEventListener('click', () => {
       const confirm = el('button', { type: 'button', id: 'profile-clear-confirm' }, t.clearAction);
-      const cancel = el('button', { type: 'button', class: 'secondary' }, cs.settings.cancel);
+      const cancel = el('button', { type: 'button', class: 'secondary' }, msg.settings.cancel);
       cancel.addEventListener('click', () => panel.replaceChildren());
       confirm.addEventListener('click', async () => {
         confirm.disabled = true;
@@ -254,7 +254,7 @@ export function mountUnits(slot, { db }, say, onChange) {
 /** Two informational switches for the risk-day prompt (FR-07). Both default to off. */
 export function mountWarnings(slot, { db }, say) {
   if (!db) return;
-  const w = cs.risk.warnings;
+  const w = msg.risk.warnings;
   async function render() {
     const profile = await getProfile(db);
     if (!slot.isConnected) return;
@@ -298,7 +298,7 @@ export function mountWarnings(slot, { db }, say) {
         el('p', {}, el('label', { class: 'choice' }, riskDay, ` ${w.riskDay}`)),
         el('p', {}, el('label', { class: 'choice' }, streak, ` ${w.streak}`)),
         el('p', {}, el('label', { for: 'warn-thresholds' }, w.thresholds), el('br'), thresholds, ' ', saveThresholds),
-        el('p', {}, el('a', { href: '#/dotaznik' }, cs.risk.card.link)))
+        el('p', {}, el('a', { href: '#/dotaznik' }, msg.risk.card.link)))
     );
   }
   render().catch(() => {});

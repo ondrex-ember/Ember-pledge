@@ -1,10 +1,10 @@
 // Shared check-in form (Dnes and Historie). Pure DOM: it only reads and writes form fields;
 // saving is done by the caller through src/data/db.js.
 
-import { cs } from '../i18n/cs.js';
+import { msg } from '../i18n/index.js';
 import { el } from './dom.js';
 
-const t = cs.today;
+const t = msg.today;
 
 function newId() {
   return globalThis.crypto.randomUUID();

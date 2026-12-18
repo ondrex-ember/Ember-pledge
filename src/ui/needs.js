@@ -2,12 +2,12 @@
 // feeling log status, when the needs renew, and the always visible "I need help" link.
 // Draws what gameState() says; stores nothing itself (the view passes `onToggle`).
 
-import { cs } from '../i18n/cs.js';
+import { msg } from '../i18n/index.js';
 import { splitDuration } from '../domain/body-hours.js';
 import { NEEDS } from '../domain/game.js';
 import { el } from './dom.js';
 
-const g = cs.body.game;
+const g = msg.body.game;
 
 function renewalText(game) {
   if (game.window?.kind === 'day') return g.renewDay;

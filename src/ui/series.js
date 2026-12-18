@@ -2,10 +2,10 @@
 // sérii" (MRD 4.2a). The button only moves the hour anchor to now; it confirms no day.
 // With a series already running it asks first, because the hours start again.
 
-import { cs, formatDateTime } from '../i18n/cs.js';
+import { msg, formatDateTime } from '../i18n/index.js';
 import { el } from './dom.js';
 
-const t = cs.today.series;
+const t = msg.today.series;
 
 /**
  * @param {{anchorMs:number|null, nowMs:number, onStart:()=>Promise<void>}} options
@@ -17,11 +17,11 @@ export function seriesCard({ anchorMs, nowMs, onStart }) {
     el(
       'p',
       { id: 'series-state' },
-      anchorMs === null ? t.none : `${t.running(formatDateTime(anchorMs))} ${cs.body.hours.elapsedShort(hours)}`
+      anchorMs === null ? t.none : `${t.running(formatDateTime(anchorMs))} ${msg.body.hours.elapsedShort(hours)}`
     ),
     el('p', { class: 'muted' }, t.note)
   );
-  if (anchorMs !== null) card.append(el('p', {}, el('a', { href: '#/telo', id: 'series-body-link' }, cs.nav.body)));
+  if (anchorMs !== null) card.append(el('p', {}, el('a', { href: '#/telo', id: 'series-body-link' }, msg.nav.body)));
 
   const message = el('p', { id: 'series-error', role: 'alert' });
   const start = el('button', { type: 'button', id: 'series-start' }, t.start);

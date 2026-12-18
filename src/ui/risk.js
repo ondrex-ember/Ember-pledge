@@ -1,12 +1,12 @@
 // Risk-day questionnaire view (TEST WORDING, MRD 12.3). Every question needs an answer;
 // "Nevím" is a valid answer and is never read as "no". The result is an orientation only.
 
-import { cs } from '../i18n/cs.js';
+import { intlDateTime, msg } from '../i18n/index.js';
 import { STORE, deleteById, getAll, putRecord } from '../data/db.js';
 import { ANSWERS, GROUPS, QUESTIONS, assess, buildRecord } from '../domain/risk.js';
 import { el } from './dom.js';
 
-const t = cs.risk;
+const t = msg.risk;
 
 function newId() {
   return globalThis.crypto.randomUUID();
@@ -14,7 +14,7 @@ function newId() {
 
 function formatWhen(iso) {
   try {
-    return new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
+    return intlDateTime({ dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
   } catch {
     return iso;
   }
@@ -33,13 +33,13 @@ function resultCard(record, level) {
 export function renderRisk(container, ctx) {
   const { db } = ctx;
   container.append(
-    el('h2', {}, cs.views.risk.title, ' ', el('span', { class: 'badge' }, t.badge)),
+    el('h2', {}, msg.views.risk.title, ' ', el('span', { class: 'badge' }, t.badge)),
     el('p', { id: 'risk-emergency', class: 'notice-inline' }, t.emergency),
     el('p', {}, t.intro),
     el('p', { class: 'muted' }, t.testNote)
   );
   if (!db) {
-    container.append(el('p', { role: 'alert' }, cs.errors.storage));
+    container.append(el('p', { role: 'alert' }, msg.errors.storage));
     return;
   }
 

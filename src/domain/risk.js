@@ -3,7 +3,7 @@
 // Pure and deterministic: no DOM, no storage, no clock. The output is an orientation only; it
 // never says that something is safe, and "no" answers never rule out the need for care.
 
-import { cs } from '../i18n/cs.js';
+import { msg } from '../i18n/index.js';
 import { localTimestamp } from './bar.js';
 import { addDays, daysBetween, statusByDay } from './streak.js';
 
@@ -74,7 +74,7 @@ export function assess(answers) {
 }
 
 /** Informational text shown with (and stored in) the record. */
-export function recommendationText(assessment, texts = cs.risk) {
+export function recommendationText(assessment, texts = msg.risk) {
   const parts = [texts.result[assessment.level]];
   if (assessment.selfHarm) parts.push(texts.selfHarm);
   if (assessment.noSupport && assessment.level !== 'none') parts.push(texts.noSupport);
@@ -92,7 +92,7 @@ export function buildRecord(answers, { now, newId }) {
     responses: QUESTIONS.map((q) => ({ question_id: q.id, answer: answers[q.id] })),
     doctor_recommendation: assessment.doctorRecommendation,
     recommendation_text: recommendationText(assessment),
-    disclaimer: cs.risk.disclaimer,
+    disclaimer: msg.risk.disclaimer,
   };
 }
 

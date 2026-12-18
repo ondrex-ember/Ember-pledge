@@ -1,33 +1,39 @@
 // All user-facing Czech strings live here (MRD NFR-14, FR-20).
 // Stored field names and identifiers stay English and never depend on these texts.
 // Wording of disclaimer/safety texts is a placeholder until clinical and legal review (MRD 12.3, 12.6).
+//
+// This is the source catalog of the default language. Other modules never import it directly: they
+// import `msg` and the formatting helpers from src/i18n/index.js, which gives the active language
+// (tests/i18n-literals.test.mjs checks that). Another language is an overlay of this catalog
+// (src/i18n/en.js), complete when every key is translated (tests/i18n.test.mjs).
+
+import { plural } from './plural.js';
+
+const TAG = 'cs';
+
+const DAY_FORMS = Object.freeze({ one: 'den', few: 'dny', other: 'dní' });
+const MONTH_FORMS = Object.freeze({ one: 'měsíc', few: 'měsíce', other: 'měsíců' });
+const YEAR_FORMS = Object.freeze({ one: 'rok', few: 'roky', other: 'let' });
+const CRAVING_FORMS = Object.freeze({ one: 'chuť', few: 'chutě', other: 'chutí' });
 
 /** Czech plural of "den" for a count: 1 den, 2–4 dny, 0 and 5+ dní. */
 export function pluralDays(n) {
-  if (n === 1) return '1 den';
-  if (n >= 2 && n <= 4) return `${n} dny`;
-  return `${n} dní`;
+  return plural(TAG, n, DAY_FORMS);
 }
 
 /** Czech plurals: 1 měsíc, 2–4 měsíce, 0 and 5+ měsíců. */
 export function pluralMonths(n) {
-  if (n === 1) return '1 měsíc';
-  if (n >= 2 && n <= 4) return `${n} měsíce`;
-  return `${n} měsíců`;
+  return plural(TAG, n, MONTH_FORMS);
 }
 
 /** 1 rok, 2–4 roky, 0 and 5+ let. */
 export function pluralYears(n) {
-  if (n === 1) return '1 rok';
-  if (n >= 2 && n <= 4) return `${n} roky`;
-  return `${n} let`;
+  return plural(TAG, n, YEAR_FORMS);
 }
 
 /** Whole chutě: 1 chuť, 2–4 chutě, 0 and 5+ chutí. */
 export function pluralCravings(n) {
-  if (n === 1) return '1 chuť';
-  if (n >= 2 && n <= 4) return `${n} chutě`;
-  return `${n} chutí`;
+  return plural(TAG, n, CRAVING_FORMS);
 }
 
 /** YYYY-MM-DD -> "8. 12. 2026". */
@@ -50,6 +56,7 @@ export const MONTH_NAMES = Object.freeze([
 
 export const cs = Object.freeze({
   appName: 'Ember Pledge',
+  skipLink: 'Přeskočit na obsah',
 
   nav: Object.freeze({
     label: 'Hlavní navigace',

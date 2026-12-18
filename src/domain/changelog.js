@@ -1,5 +1,6 @@
 // Pure model for the About view and for the version tests: ordering, date text, problems list.
-// No DOM, no storage, no Czech strings (those live in src/i18n/cs.js).
+// No DOM, no storage, no Czech strings (those live in src/i18n/cs.js). Titles, feature lists and notes of an entry
+// are language maps ({ cs, en, ... }); the default language `cs` is required, the others are optional.
 
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)$/;
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -21,6 +22,11 @@ export function sortedEntries(entries) {
   return [...entries].sort((a, b) => compareVersions(b.version, a.version));
 }
 
+/** True for a 'YYYY-MM-DD' text. */
+export function isIsoDate(iso) {
+  return typeof iso === 'string' && ISO_DATE.test(iso);
+}
+
 /** '2026-12-16' -> '16. 12. 2026'; null for anything else (the view then shows "neuvedeno"). */
 export function formatDate(iso) {
   const match = typeof iso === 'string' ? ISO_DATE.exec(iso) : null;
@@ -28,16 +34,41 @@ export function formatDate(iso) {
   return `${Number(match[3])}. ${Number(match[2])}. ${match[1]}`;
 }
 
-/** Display model of one entry: whether it is released, its date text and its build range. */
-export function describeEntry(entry) {
+/**
+ * Display model of one entry: whether it is released, its date text and its build range.
+ * `render` writes a valid ISO date in the active language (default: the Czech form above).
+ */
+export function describeEntry(entry, render = formatDate) {
   const [first, last] = entry.builds;
   return {
     released: entry.status === 'released',
-    dateText: formatDate(entry.date),
+    dateText: isIsoDate(entry.date) ? render(entry.date) : null,
     first,
     last,
     isRange: first !== last,
   };
+}
+
+function isText(value) {
+  return typeof value === 'string' && value !== '';
+}
+
+/** Shape problems of the optional translations: every language present must be complete in itself. */
+function languageProblems(entry, tag) {
+  const problems = [];
+  for (const [code, value] of Object.entries(entry.title ?? {})) {
+    if (!isText(value)) problems.push(`${tag}: empty title (${code})`);
+  }
+  for (const [code, list] of Object.entries(entry.features ?? {})) {
+    if (!Array.isArray(list) || list.length === 0 || !list.every(isText)) problems.push(`${tag}: invalid features (${code})`);
+  }
+  if (entry.buildNote !== undefined) {
+    if (!isText(entry.buildNote?.cs)) problems.push(`${tag}: buildNote needs a cs text`);
+    for (const [code, value] of Object.entries(entry.buildNote ?? {})) {
+      if (!isText(value)) problems.push(`${tag}: empty buildNote (${code})`);
+    }
+  }
+  return problems;
 }
 
 /**
@@ -62,8 +93,9 @@ export function changelogProblems(entries, { appVersion, build, released }) {
       !Array.isArray(entry.builds) || entry.builds.length !== 2 ||
       !entry.builds.every((n) => Number.isInteger(n) && n > 0) || entry.builds[0] > entry.builds[1]
     ) problems.push(`${tag}: invalid builds`);
-    if (typeof entry.title !== 'string' || entry.title === '') problems.push(`${tag}: missing title`);
-    if (!Array.isArray(entry.features) || entry.features.length === 0) problems.push(`${tag}: no features`);
+    if (!isText(entry.title?.cs)) problems.push(`${tag}: missing title`);
+    if (!Array.isArray(entry.features?.cs) || entry.features.cs.length === 0) problems.push(`${tag}: no features`);
+    problems.push(...languageProblems(entry, tag));
   }
   if (problems.length > 0) return problems;
 

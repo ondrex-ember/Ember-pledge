@@ -2,7 +2,7 @@
 // current streak, series and hours, drinks, and the relapse-mode switch.
 // Talks to storage only through src/data/db.js (MRD 7.3); all rules live in src/domain.
 
-import { cs, formatDate, formatDateTime } from '../i18n/cs.js';
+import { msg, formatDate, formatDateTime } from '../i18n/index.js';
 import { STORE, getAll, getProfile, putRecord, saveCheckin, saveProfile } from '../data/db.js';
 import { anchorOf, instantOf } from '../domain/anchor.js';
 import { localDate, summarize } from '../domain/streak.js';
@@ -25,7 +25,7 @@ import { slipSection } from './slip.js';
 import { syncQuietly } from './achievements-sync.js';
 import { el } from './dom.js';
 
-const t = cs.today;
+const t = msg.today;
 
 function newId() {
   return globalThis.crypto.randomUUID();
@@ -53,7 +53,7 @@ function summarySection(summary) {
 }
 
 function riskSection({ prompt }) {
-  const rc = cs.risk.card;
+  const rc = msg.risk.card;
   return el(
     'section',
     { class: prompt ? 'card notice' : 'card', id: 'risk-card', 'aria-labelledby': 'risk-card-h' },
@@ -77,9 +77,9 @@ function modeSection({ mode, onChange }) {
 
 export function renderToday(container, ctx) {
   const { db } = ctx;
-  container.append(el('h2', {}, cs.views.today.title));
+  container.append(el('h2', {}, msg.views.today.title));
   if (!db) {
-    container.append(el('p', { role: 'alert' }, cs.errors.storage));
+    container.append(el('p', { role: 'alert' }, msg.errors.storage));
     return;
   }
 
@@ -178,7 +178,7 @@ export function renderToday(container, ctx) {
   /** Stores new milestones and returns a sentence about them (or ''). */
   async function unlockedNote() {
     const fresh = await syncQuietly(db);
-    return fresh.length > 0 ? ` ${cs.achievements.newlyUnlocked(fresh.map(cs.achievements.name))}` : '';
+    return fresh.length > 0 ? ` ${msg.achievements.newlyUnlocked(fresh.map(msg.achievements.name))}` : '';
   }
 
   async function run(action, failure = t.saveFailed) {

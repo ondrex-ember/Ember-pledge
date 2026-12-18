@@ -1,7 +1,7 @@
 // "Tělo" view: qualitative, unverified body-system stages and the flame avatar (MRD 12.16).
 // Reads storage only through src/data/db.js; all rules live in src/domain/body.js.
 
-import { cs } from '../i18n/cs.js';
+import { msg } from '../i18n/index.js';
 import { STORE, getAll, getMeta, getProfile, putRecord, saveProfile, setMeta } from '../data/db.js';
 import { anchorOf } from '../domain/anchor.js';
 import { REFERENCES, avatarTierFor, bodyOverview, nextAvatarTier } from '../domain/body.js';
@@ -22,7 +22,7 @@ import { warmCatalog } from './catalog-cache.js';
 import { sceneStage, updateStage } from './scene-stage.js';
 import { ATLAS, BRAZIER_RECTS, EFFECT, EFFECT_RECTS, FLAME_FRAMES, GLOW_ART, SMOKE_ART, flameLayout, frameAt, hourSpriteScale } from '../domain/flame-art.js';
 
-const t = cs.body;
+const t = msg.body;
 
 // Painted "Living Flame" (assets/*.png). The geometry lives in src/domain/flame-art.js; the tier,
 // phase, scale, sparks and mood come from the domain layer, this file only draws them.
@@ -190,7 +190,7 @@ function systemCard({ id, stage }) {
   return card;
 }
 
-const h = cs.body.hours;
+const h = msg.body.hours;
 const TICK_MS = 30_000;
 
 function newId() {
@@ -259,7 +259,7 @@ function startForm({ nowMs, prefillMs, collapsed, onSave }) {
 
 function momentForm({ nowMs, onSave }) {
   const mood = el('select', { id: 'moment-mood', name: 'mood' }, el('option', { value: '' }, h.moment.moodNone));
-  for (let n = 1; n <= 5; n += 1) mood.append(el('option', { value: String(n) }, cs.today.moodOption(n)));
+  for (let n = 1; n <= 5; n += 1) mood.append(el('option', { value: String(n) }, msg.today.moodOption(n)));
   const severity = el('select', { id: 'moment-severity', name: 'severity' });
   for (let n = 1; n <= 5; n += 1) severity.append(el('option', { value: String(n) }, String(n)));
   const at = el('input', { id: 'moment-at', name: 'at', type: 'datetime-local', max: localInputValue(nowMs) });
@@ -373,7 +373,7 @@ function hourCard(state, avatar, game, name, onToggle, extra) {
 
 export function renderBody(container, ctx) {
   const { db } = ctx;
-  container.append(el('h2', {}, cs.views.body.title));
+  container.append(el('h2', {}, msg.views.body.title));
 
   // The disclaimer is part of the view, always visible, not dismissable and not collapsed.
   const disclaimer = el('section', { class: 'card notice', id: 'body-disclaimer', 'aria-labelledby': 'body-disclaimer-h' }, el('h3', { id: 'body-disclaimer-h' }, t.disclaimerHeading));
@@ -381,7 +381,7 @@ export function renderBody(container, ctx) {
   container.append(disclaimer);
 
   if (!db) {
-    container.append(el('p', { role: 'alert' }, cs.errors.storage));
+    container.append(el('p', { role: 'alert' }, msg.errors.storage));
     return;
   }
   const body = el('div', { id: 'body-content' });
@@ -418,7 +418,7 @@ export function renderBody(container, ctx) {
     const days = state.mode === 'hours' || state.mode === 'days' ? t.avatar.daysLabel(state.days) : null;
     const keeper = game.mode === 'none' ? null : t.game.keeperAlt(game.pose);
     const count = Math.max(0, rendered.sceneDays);
-    return [avatar.getAttribute('aria-label'), days, keeper, cs.scene.stageAlt(count, SCENE_TOTAL)].filter(Boolean).join('. ');
+    return [avatar.getAttribute('aria-label'), days, keeper, msg.scene.stageAlt(count, SCENE_TOTAL)].filter(Boolean).join('. ');
   }
 
   const daysText = (state) => (state.mode === 'hours' || state.mode === 'days' ? t.avatar.daysLabel(state.days) : '');
@@ -670,6 +670,6 @@ export function renderBody(container, ctx) {
       timer = setInterval(tick, TICK_MS);
     })
     .catch(() => {
-      if (body.isConnected) body.textContent = cs.today.loadFailed;
+      if (body.isConnected) body.textContent = msg.today.loadFailed;
     });
 }

@@ -6,7 +6,7 @@ import { openDb } from './data/db.js';
 import { createValidator } from './data/schema-validator.js';
 import { loadSchemas } from './data/schemas.js';
 import { configureValidator } from './data/validate.js';
-import { cs } from './i18n/cs.js';
+import { msg } from './i18n/index.js';
 import { mountShell } from './ui/shell.js';
 
 async function registerServiceWorker(offerUpdate) {
@@ -58,7 +58,7 @@ async function boot() {
   }
 
   const shell = mountShell(root, { db, core });
-  if (storageFailed) shell.showFatal(cs.errors.storage);
+  if (storageFailed) shell.showFatal(msg.errors.storage);
 
   try {
     await registerServiceWorker(shell.showUpdateBanner);

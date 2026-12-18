@@ -49,7 +49,7 @@ src/ui/scene-stage.js    draws the painted home with the flame inside (MRD 4.6f)
 src/ui/world.js          the "Můj svět" card on Tělo (MRD 4.6g): one count, four zones, a locked zone is one line, base and extras of the house; each object that is there is a button that opens its detail (src/ui/item-modal.js, a native dialog: name, "zone • group", day of arrival, picture, working description, what it does in the home; the large detail picture loads only on opening, MRD 12.32); src/ui/catalog-cache.js asks the service worker to keep the unlocked pictures (own cache, not precached)
 src/ui/craving.js, src/ui/care.js  "Mám chuť" entry, the craving screen (hidden route #/chut), close/retro forms, statistics card; shared tick of a need
 src/ui/                shell (6 tabs), body view + painted flame avatar, hourly and daily phase (src/ui/body.js), "Dal/a jsem si" with a time and drinks (src/ui/slip.js, drink-rows.js), morning card for yesterday (morning.js), series card (series.js), hourly history (src/ui/history-hours.js), hash router, views: today, history, achievements, settings (backup/restore/delete), profile form + disclaimer (test wording), risk-day questionnaire (hidden route #/dotaznik, test wording), bar (virtual portions, stats, chart, drink editor, BAC-pending card), achievements; shared checkin-form.js, dom.js
-src/i18n/cs.js         all Czech user-facing strings
+src/i18n/              the language layer (MRD 8.4, 12.33): cs.js = all Czech user-facing strings (the source catalog); en.js = English overlay (mechanics only, not translated yet); plural.js = plural forms by CLDR category (Intl.PluralRules); create.js = pure factory of the active bundle; index.js = the one import for texts and formats (`msg`, dates, numbers, sorting, `itemName`, `localized`), the language read once from localStorage `ember.lang` (default Czech, browser language not consulted)
 scripts/serve.mjs      dev static server
 scripts/catalog-data.mjs  generates src/domain/catalog-data.js from the art package's catalog365.json (node scripts/catalog-data.mjs <path>)
 assets/icons/          placeholder icons
@@ -62,7 +62,7 @@ docs/                  MRD.md, DATA_README.md, timeline_review.md (+ .json overl
 ```
 npm run serve        # http://localhost:8080/   (open it over http://localhost, not file://)
 npm test             # unit tests: core, validator, export, streak, today, history, achievements, bar, profile, risk, units, body, anchor, body-hours, hour-history, drinks, morning, flame-art, game, craving, scene, catalog, world, item-info
-npm run test:browser # 20 browser tests (Python Playwright); see tests/browser/run_all.py for setup
+npm run test:browser # 21 browser tests (Python Playwright); see tests/browser/run_all.py for setup
                      #   pip install playwright && python3 -m playwright install chromium
                      #   npm i --no-save axe-core     (enables the automated accessibility checks 09/10)
 ```

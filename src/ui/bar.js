@@ -2,7 +2,7 @@
 // not to order. Nothing here records real consumption and nothing touches daily check-ins.
 // Concept: the owner's original counter (drink tiles, one big button, period grids, 7-day chart).
 
-import { cs } from '../i18n/cs.js';
+import { compareText, intlDateTime, intlNumber, msg } from '../i18n/index.js';
 import {
   STORE, deleteById, getAll, getMeta, getProfile, putRecord, saveProfile, setMeta,
 } from '../data/db.js';
@@ -15,7 +15,7 @@ import { anchorFor, readCanonical, systemOf, toDisplay, unitLabel } from '../dom
 import { profileWithCurrency } from '../domain/today.js';
 import { el, svg } from './dom.js';
 
-const t = cs.bar;
+const t = msg.bar;
 const SELECTED_KEY = 'bar_selected_drink';
 const CURRENCIES = Object.freeze(['CZK', 'EUR', 'USD', 'PLN', 'GBP']);
 
@@ -23,11 +23,11 @@ function newId() {
   return globalThis.crypto.randomUUID();
 }
 
-const numberFormat = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 1 });
+const numberFormat = intlNumber({ maximumFractionDigits: 1 });
 
 function formatMoney(value, currency) {
   try {
-    return new Intl.NumberFormat('cs-CZ', {
+    return intlNumber({
       style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: 2,
     }).format(value);
   } catch {
@@ -37,7 +37,7 @@ function formatMoney(value, currency) {
 
 function weekdayShort(date) {
   const [year, month, day] = date.split('-').map(Number);
-  return new Intl.DateTimeFormat('cs-CZ', { weekday: 'short', timeZone: 'UTC' }).format(
+  return intlDateTime({ weekday: 'short', timeZone: 'UTC' }).format(
     new Date(Date.UTC(year, month - 1, day))
   );
 }
@@ -73,9 +73,9 @@ function chart(series) {
 
 export function renderBar(container, ctx) {
   const { db } = ctx;
-  container.append(el('h2', {}, cs.views.bar.title), el('p', {}, t.intro));
+  container.append(el('h2', {}, msg.views.bar.title), el('p', {}, t.intro));
   if (!db) {
-    container.append(el('p', { role: 'alert' }, cs.errors.storage));
+    container.append(el('p', { role: 'alert' }, msg.errors.storage));
     return;
   }
 
@@ -99,7 +99,7 @@ export function renderBar(container, ctx) {
     status.textContent = message;
     const currency = currencyOf(profile);
     state.system = systemOf(profile);
-    drinks.sort((a, b) => a.name.localeCompare(b.name, 'cs'));
+    drinks.sort((a, b) => compareText(a.name, b.name));
     const selected = drinks.find((drink) => drink.id === selectedStored) ?? drinks[0] ?? null;
     const byId = new Map(drinks.map((drink) => [drink.id, drink]));
     const sections = [];
@@ -266,7 +266,7 @@ export function renderBar(container, ctx) {
       field('volume_ml', t.fieldVolume(unitLabel('volume', state.system)), volumeAnchor.text, 'decimal'),
       field('price', t.fieldPrice, existing?.price, 'decimal')
     );
-    const cancel = el('button', { type: 'button', class: 'secondary' }, cs.today.cancel);
+    const cancel = el('button', { type: 'button', class: 'secondary' }, msg.today.cancel);
     cancel.addEventListener('click', () => {
       state.editing = null;
       refresh().catch(fail);
@@ -300,7 +300,7 @@ export function renderBar(container, ctx) {
   }
 
   function fail() {
-    if (body.isConnected) status.textContent = cs.today.loadFailed;
+    if (body.isConnected) status.textContent = msg.today.loadFailed;
   }
 
   refresh().catch(fail);

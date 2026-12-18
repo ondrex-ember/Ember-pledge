@@ -2,11 +2,11 @@
 // Everything is derived from the anchor, so it fits retroactively; only the feeling log is
 // stored (store body_moments).
 
-import { cs, formatDateTime } from '../i18n/cs.js';
+import { msg, formatDateTime } from '../i18n/index.js';
 import { instantOf } from '../domain/anchor.js';
 import { el } from './dom.js';
 
-const t = cs.history.hours;
+const t = msg.history.hours;
 
 function momentItem(moment, onRemove) {
   const parts = [formatDateTime(instantOf(moment.occurred_at))];
@@ -37,7 +37,7 @@ export function hoursSection(history, { onRemove }) {
     if (current.chapters.length > 0) {
       const list = el('ul', { class: 'plain-list', id: 'history-chapters' });
       for (const chapter of current.chapters) {
-        list.append(el('li', { 'data-chapter': chapter.id }, t.chapterAt(cs.body.hours.chapters[chapter.id].name, formatDateTime(chapter.atMs))));
+        list.append(el('li', { 'data-chapter': chapter.id }, t.chapterAt(msg.body.hours.chapters[chapter.id].name, formatDateTime(chapter.atMs))));
       }
       section.append(el('h4', {}, t.reached), list);
     }

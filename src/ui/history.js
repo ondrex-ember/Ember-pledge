@@ -1,7 +1,7 @@
 // "Historie" view: month list with filter, edit and back-fill of past days (MRD FR-17, 4.2).
 // Back-filling never assumes an answer: the form starts empty for an unrecorded day.
 
-import { cs, formatDate, MONTH_NAMES } from '../i18n/cs.js';
+import { msg, formatDate, intlDateTime, MONTH_NAMES } from '../i18n/index.js';
 import { STORE, deleteById, getAll, getProfile, saveCheckin } from '../data/db.js';
 import { hourHistory } from '../domain/hour-history.js';
 import { buildCheckin } from '../domain/today.js';
@@ -12,7 +12,7 @@ import { syncQuietly } from './achievements-sync.js';
 import { hoursSection } from './history-hours.js';
 import { el } from './dom.js';
 
-const t = cs.history;
+const t = msg.history;
 
 function newId() {
   return globalThis.crypto.randomUUID();
@@ -25,7 +25,7 @@ function monthLabel(month) {
 
 function weekday(date) {
   const [year, month, day] = date.split('-').map(Number);
-  return new Intl.DateTimeFormat('cs-CZ', { weekday: 'short', timeZone: 'UTC' }).format(
+  return intlDateTime({ weekday: 'short', timeZone: 'UTC' }).format(
     new Date(Date.UTC(year, month - 1, day))
   );
 }
@@ -61,9 +61,9 @@ function rowItem(row, onOpen) {
 
 export function renderHistory(container, ctx) {
   const { db } = ctx;
-  container.append(el('h2', {}, cs.views.history.title));
+  container.append(el('h2', {}, msg.views.history.title));
   if (!db) {
-    container.append(el('p', { role: 'alert' }, cs.errors.storage));
+    container.append(el('p', { role: 'alert' }, msg.errors.storage));
     return;
   }
 
@@ -154,10 +154,10 @@ export function renderHistory(container, ctx) {
               await saveCheckin(db, buildCheckin(values, { existing, newId, today }));
               state.open = null;
               const fresh = await syncQuietly(db);
-              const note = fresh.length > 0 ? ` ${cs.achievements.newlyUnlocked(fresh.map(cs.achievements.name))}` : '';
-              await refresh(cs.today.saved + note);
+              const note = fresh.length > 0 ? ` ${msg.achievements.newlyUnlocked(fresh.map(msg.achievements.name))}` : '';
+              await refresh(msg.today.saved + note);
             } catch (error) {
-              if (body.isConnected) status.textContent = error?.code === 'not_closed' ? t.notClosed : cs.today.saveFailed;
+              if (body.isConnected) status.textContent = error?.code === 'not_closed' ? t.notClosed : msg.today.saveFailed;
             }
           },
         })
@@ -179,7 +179,7 @@ export function renderHistory(container, ctx) {
   }
 
   function fail() {
-    if (body.isConnected) status.textContent = cs.today.loadFailed;
+    if (body.isConnected) status.textContent = msg.today.loadFailed;
   }
 
   refresh().catch(fail);

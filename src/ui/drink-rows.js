@@ -3,11 +3,11 @@
 // A catalogue drink is chosen from the virtual bar's list (its values are copied by the
 // domain); "Jiný nápoj" lets the user type a name and, optionally, volume and strength.
 
-import { cs } from '../i18n/cs.js';
+import { msg } from '../i18n/index.js';
 import { toCanonical, unitLabel } from '../domain/units.js';
 import { el } from './dom.js';
 
-const t = cs.today.drinks;
+const t = msg.today.drinks;
 const CUSTOM = '__custom';
 let counter = 0;
 

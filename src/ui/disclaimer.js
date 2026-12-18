@@ -2,18 +2,18 @@
 // and a permanent copy in Profil a nastavení. Acknowledging only records a time stamp; nothing
 // in the app is locked behind it (MRD NFR-08).
 
-import { cs } from '../i18n/cs.js';
+import { intlDateTime, msg } from '../i18n/index.js';
 import { getProfile, saveProfile } from '../data/db.js';
 import { localTimestamp } from '../domain/bar.js';
 import { disclaimerAcceptedAt, profileWithDisclaimerAccepted } from '../domain/profile.js';
 import { el } from './dom.js';
 
-const t = cs.disclaimer;
+const t = msg.disclaimer;
 const CHANGED = 'pledge:disclaimer-changed';
 
 function formatWhen(iso) {
   try {
-    return new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
+    return intlDateTime({ dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
   } catch {
     return iso;
   }

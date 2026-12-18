@@ -5,14 +5,14 @@
 //   day  – "Pil/a jsem" in the morning card for yesterday: a time on that day.
 // Pure DOM; saving is done by the caller.
 
-import { cs } from '../i18n/cs.js';
+import { msg } from '../i18n/index.js';
 import { hoursAgo, lastClockTime } from '../domain/anchor.js';
 import { buildDrinks } from '../domain/drinks.js';
 import { buildDayRelapseEvent, buildRelapseEvent } from '../domain/today.js';
 import { drinkRows } from './drink-rows.js';
 import { el } from './dom.js';
 
-const t = cs.today.slip;
+const t = msg.today.slip;
 const CHOICES = ['h1', 'h3', 'h6', 'night', 'exact'];
 const NIGHT_HOUR = 2;
 
@@ -54,7 +54,7 @@ export function slipForm({ day = null, anchorMs, catalog = [], system = 'metric'
   if (day) {
     const time = el('input', { id: 'day-slip-time', type: 'time', name: 'time', required: true });
     time.addEventListener('input', resetWarning);
-    whenFields = el('p', {}, el('label', { for: 'day-slip-time' }, `${cs.today.morning.timeLabel} `), time);
+    whenFields = el('p', {}, el('label', { for: 'day-slip-time' }, `${msg.today.morning.timeLabel} `), time);
     atMsOf = () => time.value;
   } else {
     const exact = el('input', { id: 'slip-exact', type: 'datetime-local', name: 'exact', max: localInputValue(now()) });
@@ -85,7 +85,7 @@ export function slipForm({ day = null, anchorMs, catalog = [], system = 'metric'
   const drinks = drinkRows({ catalog, system, id: `${prefix}-drinks` });
   const note = el('textarea', { id: `${prefix}-note`, name: 'note', rows: '2', maxlength: '500' });
 
-  if (day) form.append(el('p', { id: 'day-slip-legend', class: 'muted' }, cs.today.morning.drinkHeading));
+  if (day) form.append(el('p', { id: 'day-slip-legend', class: 'muted' }, msg.today.morning.drinkHeading));
   form.append(
     ...[whenFields].flat(),
     drinks.element,
@@ -121,7 +121,7 @@ export function slipForm({ day = null, anchorMs, catalog = [], system = 'metric'
         ? buildDayRelapseEvent({ date: day, time: when, ...common }, { newId })
         : buildRelapseEvent({ atMs: when, ...common }, { newId });
     } catch (error) {
-      message.textContent = t.errors[error.code] ?? cs.today.drinks.errors[error.code] ?? t.errors.invalid;
+      message.textContent = t.errors[error.code] ?? msg.today.drinks.errors[error.code] ?? t.errors.invalid;
       return;
     }
     if (built.warning) {

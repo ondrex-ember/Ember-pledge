@@ -1,0 +1,56 @@
+// English overlay (build 26: the mechanics only). The texts are translated in a later build; until then
+// every key missing here falls back to the Czech catalog (src/i18n/create.js), and the language is not
+// offered anywhere in the UI. Dates, month names and plurals are real so the layer can be tested.
+// Wording of disclaimer/safety texts stays a placeholder until clinical and legal review (MRD 12.3, 12.6).
+
+import { plural } from './plural.js';
+
+const TAG = 'en';
+
+const DAY_FORMS = Object.freeze({ one: 'day', other: 'days' });
+const MONTH_FORMS = Object.freeze({ one: 'month', other: 'months' });
+const YEAR_FORMS = Object.freeze({ one: 'year', other: 'years' });
+const CRAVING_FORMS = Object.freeze({ one: 'craving', other: 'cravings' });
+
+/** 1 day, 2 days, 0 days. */
+export function pluralDays(n) {
+  return plural(TAG, n, DAY_FORMS);
+}
+
+/** 1 month, 2 months. */
+export function pluralMonths(n) {
+  return plural(TAG, n, MONTH_FORMS);
+}
+
+/** 1 year, 2 years. */
+export function pluralYears(n) {
+  return plural(TAG, n, YEAR_FORMS);
+}
+
+/** 1 craving, 2 cravings. */
+export function pluralCravings(n) {
+  return plural(TAG, n, CRAVING_FORMS);
+}
+
+const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+/** YYYY-MM-DD -> "8 Dec 2026". */
+export function formatDate(iso) {
+  const [year, month, day] = iso.split('-').map(Number);
+  return DATE.format(new Date(Date.UTC(year, month - 1, day)));
+}
+
+/** Instant (ms) -> "9 Dec 2026 02:10" in the device time zone (24 hours). */
+export function formatDateTime(ms) {
+  const date = new Date(ms);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${DATE.format(new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())))} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+export const MONTH_NAMES = Object.freeze([
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+]);
+
+/** Overlay of src/i18n/cs.js `cs`; filled in when English is translated. */
+export const en = Object.freeze({});
