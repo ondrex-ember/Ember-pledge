@@ -56,7 +56,7 @@ async def main():
               c.close();})()""")
 
             # ---------------- Historie
-            await page.click('nav a[href="#/historie"]'); await page.wait_for_selector('#history-month')
+            await page.click('.shell-nav a[href="#/zaznamy"]'); await page.wait_for_selector('#history-month')
             rows = await page.locator('.day-row').count()
             check('lists every day of the month up to today', rows == day, (rows, day))
             check('month counts', f'1 bez alkoholu, 2 neabstinentních, {day-4} bez záznamu' in await text(page, '#history-counts'), await text(page, '#history-counts'))
@@ -104,7 +104,7 @@ async def main():
             check('Dnes uses back-filled data', 'Potvrzené dny celkem: 2' == await text(page, '#confirmed-days'), await text(page, '#confirmed-days'))
 
             # ---------------- Nastavení
-            await page.click('nav a[href="#/nastaveni"]'); await page.wait_for_selector('#export-button')
+            await page.click('.shell-nav a[href="#/profil"]'); await page.wait_for_selector('#export-button')
             check('storage status is shown', len(await text(page, '#storage-status')) > 5)
             async with page.expect_download() as info:
                 await page.click('#export-button')

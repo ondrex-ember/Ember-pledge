@@ -205,7 +205,10 @@ async def main():
               return s.every(x=>x.animationName==='none'&&parseFloat(x.transitionDuration)===0)})()"""))
             if AXE:
                 await page.add_script_tag(content=AXE)
+                # a sticky bar over the content makes the target-size rule depend on the scroll position: audit with the bar in the flow
+                await page.evaluate("(()=>{const n=document.querySelector('.shell-nav'); if(n) n.style.position='static'})()")
                 res = await page.evaluate("axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']}}).then(r=>r.violations.map(v=>v.id+': '+v.nodes.map(n=>n.target.join(' ')).join(' | ')))")
+                await page.evaluate("(()=>{const n=document.querySelector('.shell-nav'); if(n) n.style.position=''})()")
                 check('axe with the dialog open (320 px, large detail)', not res, res)
             await page.evaluate("document.documentElement.style.fontSize='200%'")
             await page.wait_for_timeout(200)

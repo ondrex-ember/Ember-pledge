@@ -25,7 +25,7 @@ async def main():
         page.on('request', lambda r: requests_out.append(r.url))
         await page.goto(URL)
         await page.wait_for_selector('nav a[aria-current="page"]')
-        check('shell renders, default route = Dnes', await page.inner_text('nav a[aria-current="page"]') == 'Dnes')
+        check('shell renders, default route = Dnes', await page.inner_text('.shell-nav a[aria-current="page"]') == 'Dnes')
         check('title set', (await page.title()).startswith('Dnes'))
         # service worker
         await page.wait_for_function("navigator.serviceWorker.ready.then(()=>true)")
@@ -133,13 +133,13 @@ async def main():
         check('adapter bar totals', abs(ad['t']['gramsAlcoholVirtual']-expected_g)<1e-9 and ad['t']['moneySaved']==90, ad)
         check('adapter hides BAC functions', ad['keys']==['BAC_UI_ENABLED','barEntryTotals'] and ad['bac'] is False and ad['err']=='RangeError', ad['keys'])
         # navigation
-        await page.click('nav a[href="#/bar"]')
+        await page.click('.shell-nav a[href="#/pokrok/milniky"]'); await page.click('.shell-subnav a[href="#/pokrok/uspora"]')
         await page.wait_for_selector("#view h2:has-text('Virtuální bar')")
         check('router: bar view', 'Virtuální bar' in await page.inner_text('#view'))
         # offline reload
         await ctx.set_offline(True)
         await page.goto(URL)
-        await page.wait_for_selector('nav a[aria-current="page"]')
+        await page.wait_for_selector('.shell-nav a[aria-current="page"]')
         check('offline reload works (SW cache)', await page.inner_text('header h1')=='Ember Pledge')
         await ctx.set_offline(False)
         # privacy: only own origin

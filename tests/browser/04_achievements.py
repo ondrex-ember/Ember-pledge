@@ -32,7 +32,7 @@ async def main():
             await page.click('#morning-yes')
             await page.wait_for_selector("#today-message:has-text('Nový milník: 1. potvrzený den.')")
             check('confirming yesterday reports the new milestone', True)
-            await page.click('nav a[href="#/uspechy"]'); await page.wait_for_selector('#unlocked-list')
+            await page.click('.shell-nav a[href="#/pokrok/milniky"]'); await page.wait_for_selector('#unlocked-list')
             check('milestone is listed', await page.locator('#unlocked-list li[data-id="days-1"]').count()==1)
 
             # seed 13 more confirmed days in the past + the first one a month+ ago -> several unlock at once
@@ -52,12 +52,12 @@ async def main():
             await page.click('#morning-details summary')
             await page.check('#morning-details input[name=abstinent][value=no]'); await page.click('#morning-details button[type=submit]')
             await page.wait_for_selector("#today-message:has-text('Uloženo.')")
-            await page.click('nav a[href="#/uspechy"]'); await page.wait_for_selector('#unlocked-list')
+            await page.click('.shell-nav a[href="#/pokrok/milniky"]'); await page.wait_for_selector('#unlocked-list')
             after=await page.evaluate("document.querySelectorAll('#unlocked-list li').length")
             check('lapse does not remove milestones', after==before, (before,after))
 
             # Bar: pending notice, no numbers
-            await page.click('nav a[href="#/bar"]'); await page.wait_for_selector('#bac-pending')
+            await page.click('.shell-nav a[href="#/pokrok/milniky"]'); await page.click('.shell-subnav a[href="#/pokrok/uspora"]'); await page.wait_for_selector('#bac-pending')
             t=await text(page,'#bac-pending')
             check('bar shows the clinical-review notice', 'Čeká se na klinickou revizi' in t and not any(ch.isdigit() for ch in t), t)
             check('no console errors', not errors, errors)

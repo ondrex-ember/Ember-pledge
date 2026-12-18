@@ -83,7 +83,9 @@ test('English: its own tag, helpers and plurals, and Czech texts for what is not
   assert.equal(bundle.tag, 'en-GB');
   assert.equal(bundle.pluralDays(2), '2 days');
   assert.equal(bundle.MONTH_NAMES.length, 12);
-  assert.equal(bundle.msg.nav.today, cs.nav.today, 'falls back to the Czech catalog');
+  assert.equal(bundle.msg.nav.today, 'Today', 'the navigation is translated since build 27 (new texts come in both languages)');
+  assert.equal(bundle.msg.appearance.heading, 'Appearance');
+  assert.equal(bundle.msg.today.summaryHeading, cs.today.summaryHeading, 'falls back to the Czech catalog');
   assert.equal(typeof bundle.msg.today.streak, 'function');
 });
 

@@ -60,13 +60,23 @@ export const cs = Object.freeze({
 
   nav: Object.freeze({
     label: 'Hlavní navigace',
+    subLabel: (tab) => `${tab}: oddíly`,
     today: 'Dnes',
-    history: 'Historie',
-    bar: 'Bar',
-    achievements: 'Úspěchy',
+    world: 'Svět',
+    records: 'Záznamy',
+    progress: 'Pokrok',
+    profile: 'Profil',
+    milestones: 'Milníky',
+    savings: 'Úspora',
     body: 'Tělo',
-    settings: 'Profil a nastavení',
-    risk: 'Dotazník',
+  }),
+
+  appearance: Object.freeze({
+    heading: 'Vzhled',
+    intro: 'Barevné téma aplikace. Volba se uloží jen v tomto zařízení a použije se hned.',
+    legend: 'Barevné téma',
+    dark: 'Tmavé',
+    light: 'Světlé',
   }),
 
   views: Object.freeze({

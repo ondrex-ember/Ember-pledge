@@ -24,7 +24,7 @@ async def main():
             page.on('console',lambda m: errors.append(m.text) if m.type=='error' else None); page.on('pageerror',lambda e: errors.append(str(e)))
             await page.goto(URL+'#/telo'); await page.wait_for_selector('#body-systems')
 
-            check('tab present and current', await text(page,'nav a[aria-current=page]')=='Tělo')
+            check('tab present and current', await text(page,'.shell-nav a[aria-current=page]')=='Svět')
             check('disclaimer always visible', 'Orientační a neověřený obsah' in await text(page,'#body-disclaimer') and '155' in await text(page,'#body-disclaimer') and 'není lékařská rada' in (await text(page,'#body-disclaimer')).lower().replace('není to lékařská rada','není lékařská rada'))
             check('five systems', await page.locator('.body-system').count()==5)
             names=await page.evaluate("[...document.querySelectorAll('.body-system h3')].map(h=>h.textContent)")
@@ -54,7 +54,7 @@ async def main():
             await page.click('#morning-details summary')
             await page.check('#morning-details input[name=abstinent][value=no]'); await page.click('#morning-details button[type=submit]')
             await page.wait_for_selector("#today-message:has-text('Uloženo.')")
-            await page.click('nav a[href="#/telo"]'); await page.wait_for_selector('#body-systems')
+            await page.click('.shell-nav a[href="#/svet"]'); await page.wait_for_selector('#body-systems')
             stages=await page.evaluate("[...document.querySelectorAll('.body-system')].map(s=>s.dataset.stage)")
             check('stages follow the current series', all(s=='start' for s in stages), stages)
             check('flame never shrinks', await page.get_attribute('svg.avatar','data-tier')=='steady')

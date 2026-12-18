@@ -7,6 +7,7 @@ import { createValidator } from './data/schema-validator.js';
 import { loadSchemas } from './data/schemas.js';
 import { configureValidator } from './data/validate.js';
 import { msg } from './i18n/index.js';
+import { initTheme } from './ui/appearance.js';
 import { mountShell } from './ui/shell.js';
 
 async function registerServiceWorker(offerUpdate) {
@@ -39,6 +40,7 @@ async function registerServiceWorker(offerUpdate) {
 }
 
 async function boot() {
+  initTheme(); // theme-boot.js has set it before the first paint; this keeps the document and the stored choice in line
   const root = document.getElementById('app');
 
   let db = null;

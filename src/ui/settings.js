@@ -7,6 +7,7 @@ import { clearAllData, requestPersistentStorage } from '../data/db.js';
 import { buildExport, importExport, serializeExport } from '../data/export.js';
 import { localDate } from '../domain/streak.js';
 import { mountDisclaimer } from './disclaimer.js';
+import { mountAppearance } from './appearance.js';
 import { el } from './dom.js';
 import { mountProfile, mountUnits, mountWarnings } from './profile.js';
 import { APP_VERSION, BUILD } from '../version.js';
@@ -26,6 +27,7 @@ function download(filename, text) {
 export function renderSettings(container, ctx) {
   const { db } = ctx;
   container.append(el('h2', {}, msg.views.settings.title));
+  mountAppearance(container); // the theme lives in localStorage, so it works without the database too
   if (!db) {
     container.append(el('p', { role: 'alert' }, msg.errors.storage));
     return;

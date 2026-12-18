@@ -24,8 +24,8 @@ export const CHANGELOG = Object.freeze([
     version: '0.5.0',
     status: 'working',
     date: null,
-    builds: Object.freeze([18, 26]),
-    title: Object.freeze({ cs: 'Verzování, O aplikaci, Dům a Můj svět' }),
+    builds: Object.freeze([18, 27]),
+    title: Object.freeze({ cs: 'Verzování, O aplikaci, Dům, Můj svět a vzhled Atlas' }),
     features: Object.freeze({
       cs: Object.freeze([
         'Verze a číslo buildu v hlavičce s odkazem na tuto stránku',
@@ -42,9 +42,11 @@ export const CHANGELOG = Object.freeze([
         'Můj svět: karty Dům a Sbírka jsou sloučené do jedné; předměty jsou ve čtyřech zónách (Dům, Knihovna, Dílna, Zahrada), zamčená zóna je jeden řádek a otevře se prvním předmětem; předměty domu mají značku „V obrázku“, základ a vybavení domu jsou vypsané zvlášť; obraz domu se nemění',
         'Detail předmětu: klepnutím na předmět v Mém světě se otevře okno se jménem, zónou a skupinou, dnem příchodu, obrázkem a krátkým popisem; u předmětů z obrázku domu i s tím, co dělají v domě. Popisy prvních 31 dnů jsou pracovní znění; velký obrázek se stáhne až při otevření detailu',
         'Jazyková vrstva: texty, množná čísla, data a řazení podle zvoleného jazyka (čeština je výchozí, angličtina je připravená, ale zatím bez překladu a bez přepínače); záznamy verzí mají jazykové mapy',
+        'Vzhled Atlas: tmavé a světlé téma (výchozí je tmavé, volba v Profilu se uloží jen v zařízení a platí hned), místní písma DM Sans a Lora, nová paleta s kontrolou kontrastu',
+        'Navigace: pět záložek ve spodní liště (Dnes, Svět, Záznamy, Pokrok, Profil), Pokrok se dvěma oddíly (Milníky, Úspora); staré adresy (#/telo, #/historie, #/uspechy, #/bar, #/nastaveni) dál fungují',
       ]),
     }),
-    mrd: Object.freeze(['4.6e', '4.6f', '4.6g', '6.3', '8.4', '12.28', '12.29', '12.30', '12.31', '12.32', '12.33', 'Příloha A']),
+    mrd: Object.freeze(['4.6e', '4.6f', '4.6g', '6.3', '8.4', '12.28', '12.29', '12.30', '12.31', '12.32', '12.33', '12.34', 'Příloha A']),
   }),
   Object.freeze({
     version: '0.4.0',

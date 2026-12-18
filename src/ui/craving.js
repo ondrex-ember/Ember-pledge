@@ -346,7 +346,7 @@ function resultCard(result) {
   } else {
     card.append(el('p', { id: 'craving-result-text' }, c.result.lasted(result.minutes)), el('p', { id: 'craving-result-total' }, c.result.total(result.total)));
   }
-  card.append(el('p', {}, el('a', { class: 'button-link', id: 'craving-back', href: '#/telo' }, c.result.back)));
+  card.append(el('p', {}, el('a', { class: 'button-link', id: 'craving-back', href: '#/svet' }, c.result.back)));
   return card;
 }
 

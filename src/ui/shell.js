@@ -1,22 +1,15 @@
-// App shell: header, navigation, hash router, update banner, footer disclaimer.
+// App shell: header, five-tab bottom navigation (+ sub-navigation where a tab has two or more contents), hash router,
+// update banner, footer disclaimer. The route table is src/ui/routes.js (MRD 12.34).
 
 import { msg } from '../i18n/index.js';
 import { mountDisclaimer } from './disclaimer.js';
 import { el } from './dom.js';
+import { icon } from './icons.js';
+import { ROUTES, TABS, resolve, subRoutes } from './routes.js';
 import { VIEWS } from './views.js';
 import { APP_VERSION, BUILD } from '../version.js';
 
-export const ROUTES = Object.freeze([
-  { id: 'today', hash: '#/dnes' },
-  { id: 'history', hash: '#/historie' },
-  { id: 'bar', hash: '#/bar' },
-  { id: 'achievements', hash: '#/uspechy' },
-  { id: 'body', hash: '#/telo' },
-  { id: 'settings', hash: '#/nastaveni' },
-  { id: 'risk', hash: '#/dotaznik', nav: false }, // reachable from Dnes and Nastavení, not a tab
-  { id: 'craving', hash: '#/chut', nav: false }, // reached from the "Mám chuť" button on Tělo and Dnes
-  { id: 'about', hash: '#/o-aplikaci', nav: false }, // reached from the version link in the header and from Nastavení
-]);
+export { ROUTES, TABS };
 
 /**
  * @param {HTMLElement} root
@@ -28,33 +21,47 @@ export function mountShell(root, ctx) {
 
   const navList = el('ul');
   const links = new Map();
-  for (const route of ROUTES.filter((r) => r.nav !== false)) {
-    const link = el('a', { href: route.hash }, msg.nav[route.id]);
-    links.set(route.id, link);
+  for (const tab of TABS) {
+    const link = el('a', { href: tab.hash, 'data-tab': tab.id }, icon(tab.icon), el('span', { class: 'nav-label' }, msg.nav[tab.id]));
+    links.set(tab.id, link);
     navList.append(el('li', {}, link));
   }
   const nav = el('nav', { class: 'shell-nav', 'aria-label': msg.nav.label }, navList);
 
   const notice = el('div', { id: 'disclaimer-slot' });
+  const subnavSlot = el('div', { id: 'subnav-slot' });
   const main = el('main', { id: 'view', class: 'shell-main', tabindex: '-1' });
   const footer = el('footer', { class: 'shell-footer' }, msg.footer);
 
-  root.replaceChildren(el('div', { class: 'shell' }, banner, header, nav, notice, main, footer));
+  root.replaceChildren(el('div', { class: 'shell' }, banner, header, notice, subnavSlot, main, footer, nav));
   const skipLink = document.querySelector('.skip-link');
   if (skipLink) skipLink.textContent = msg.skipLink;
   mountDisclaimer(notice, ctx);
 
-  function currentRoute() {
-    return ROUTES.find((route) => route.hash === location.hash) ?? ROUTES[0];
+  /** The sub-navigation of the current tab; nothing where the tab has fewer than two real contents. */
+  function renderSubnav(route) {
+    const siblings = subRoutes(route);
+    if (siblings.length === 0) {
+      subnavSlot.replaceChildren();
+      return;
+    }
+    const list = el('ul');
+    for (const sibling of siblings) {
+      const link = el('a', { href: sibling.hash, 'data-sub': sibling.sub }, msg.nav[sibling.sub]);
+      if (sibling.id === route.id) link.setAttribute('aria-current', 'page');
+      list.append(el('li', {}, link));
+    }
+    subnavSlot.replaceChildren(el('nav', { class: 'shell-subnav', 'aria-label': msg.nav.subLabel(msg.nav[route.tab]) }, list));
   }
 
   let firstRender = true;
   function render() {
-    const route = currentRoute();
+    const { route } = resolve(location.hash);
     for (const [id, link] of links) {
-      if (id === route.id) link.setAttribute('aria-current', 'page');
+      if (id === route.tab) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     }
+    renderSubnav(route);
     main.replaceChildren();
     VIEWS[route.id](main, ctx);
     document.title = `${msg.views[route.id].title} – ${msg.appName}`;

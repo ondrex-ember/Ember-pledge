@@ -21,7 +21,7 @@ export function seriesCard({ anchorMs, nowMs, onStart }) {
     ),
     el('p', { class: 'muted' }, t.note)
   );
-  if (anchorMs !== null) card.append(el('p', {}, el('a', { href: '#/telo', id: 'series-body-link' }, msg.nav.body)));
+  if (anchorMs !== null) card.append(el('p', {}, el('a', { href: '#/svet', id: 'series-body-link' }, msg.nav.body)));
 
   const message = el('p', { id: 'series-error', role: 'alert' });
   const start = el('button', { type: 'button', id: 'series-start' }, t.start);

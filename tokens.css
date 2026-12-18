@@ -1,0 +1,96 @@
+/* Design tokens (Ember Atlas, MRD 12.34). Only custom properties here: no selector of the app is styled by this file.
+   `--atlas-*` is the raw palette and scale of the Atlas handoff (dark). The names without a prefix are the semantic
+   tokens that styles.css uses; each theme sets all of them, so a component never picks a colour by theme.
+   The theme is the attribute `data-theme` on <html>, set before the first paint by theme-boot.js and afterwards
+   by src/ui/appearance.js. tests/theme.test.mjs checks the contrast of every pair listed there in both themes. */
+
+:root {
+  --atlas-bg: #151918;
+  --atlas-deep: #111513;
+  --atlas-surface: #202622;
+  --atlas-surface-raised: #28302a;
+  --atlas-edge: #41483f;
+  --atlas-ink: #efe4d1;
+  --atlas-text-secondary: #b1b8ab;
+  --atlas-accent: #f3a35b;
+  --atlas-accent-text: #1c160e;
+  --atlas-accent-soft: #3c2a1e;
+  --atlas-sage: #a9bf99;
+  --atlas-sage-soft: #344736;
+  --atlas-radius: 15px;
+  --atlas-radius-control: 11px;
+  --atlas-space-1: 4px;
+  --atlas-space-2: 8px;
+  --atlas-space-3: 12px;
+  --atlas-space-4: 16px;
+  --atlas-space-5: 20px;
+  --atlas-space-6: 24px;
+  --atlas-target-min: 44px;
+  --atlas-sans: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --atlas-serif: Lora, Georgia, serif;
+}
+
+/* Dark is the default (also without the attribute). */
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: var(--atlas-bg);
+  --fg: var(--atlas-ink);
+  --muted: var(--atlas-text-secondary);
+  --accent: var(--atlas-accent);
+  --accent-fg: var(--atlas-accent-text);
+  --border: var(--atlas-edge);
+  --focus: var(--atlas-accent);
+  --surface: var(--atlas-surface);
+  --tint: var(--atlas-sage-soft);
+  --tint-2: var(--atlas-surface-raised);
+  --input-border: #8a9386;
+  --link: var(--atlas-accent);
+  --header-bg: var(--atlas-deep);
+  --header-fg: var(--atlas-ink);
+  --nav-bg: var(--atlas-surface);
+  --warn-bg: var(--atlas-accent-soft);
+  --warn-border: #c58b4a;
+  --notice-bg: #342a17;
+  --notice-border: #d9a400;
+  --danger-bg: #3a1f1d;
+  --danger-border: #ff8a80;
+  --badge-bg: var(--atlas-accent-soft);
+  --badge-fg: #ffe7a8;
+  --badge-border: #d9a400;
+  --hour-todo: #3a423b;
+  --flame: #e8590c;
+  --scrim: rgba(0, 0, 0, .7);
+}
+
+/* Light: the palette the app had before the themes, on the same tokens. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f7f5;
+  --fg: #1d2523;
+  --muted: #55625f;
+  --accent: #1f5f5b;
+  --accent-fg: #ffffff;
+  --border: #cdd5d2;
+  --focus: #b45309;
+  --surface: #ffffff;
+  --tint: #eef6f4;
+  --tint-2: #f1f4f3;
+  --input-border: #55625f;
+  --link: #0000ee;
+  --header-bg: #1f5f5b;
+  --header-fg: #ffffff;
+  --nav-bg: #ffffff;
+  --warn-bg: #fff7e6;
+  --warn-border: #e8c77a;
+  --notice-bg: #fffaf0;
+  --notice-border: #d9a400;
+  --danger-bg: #fff3f1;
+  --danger-border: #b3261e;
+  --badge-bg: #ffe7a8;
+  --badge-fg: #5a3d00;
+  --badge-border: #d9a400;
+  --hour-todo: #e6e1da;
+  --flame: #e8590c;
+  --scrim: rgba(29, 37, 35, .55);
+}

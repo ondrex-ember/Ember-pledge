@@ -72,7 +72,7 @@ export function morningCard({ review, anchorMs, catalog, system, now, onConfirm,
 
   if (review.olderUnrecorded > 0) {
     card.append(
-      el('p', { class: 'muted', id: 'morning-older' }, `${t.older(review.olderUnrecorded)} `, el('a', { href: '#/historie' }, t.olderLink))
+      el('p', { class: 'muted', id: 'morning-older' }, `${t.older(review.olderUnrecorded)} `, el('a', { href: '#/zaznamy' }, t.olderLink))
     );
   }
   return card;

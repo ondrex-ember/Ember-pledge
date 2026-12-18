@@ -52,5 +52,26 @@ export const MONTH_NAMES = Object.freeze([
   'July', 'August', 'September', 'October', 'November', 'December',
 ]);
 
-/** Overlay of src/i18n/cs.js `cs`; filled in when English is translated. */
-export const en = Object.freeze({});
+/** Overlay of src/i18n/cs.js `cs`; the rest is filled in when English is translated (L1). New texts of a build come in both languages. */
+export const en = Object.freeze({
+  nav: Object.freeze({
+    label: 'Main navigation',
+    subLabel: (tab) => `${tab}: sections`,
+    today: 'Today',
+    world: 'World',
+    records: 'Records',
+    progress: 'Progress',
+    profile: 'Profile',
+    milestones: 'Milestones',
+    savings: 'Savings',
+    body: 'Body',
+  }),
+
+  appearance: Object.freeze({
+    heading: 'Appearance',
+    intro: 'Colour theme of the app. The choice is stored on this device only and applies at once.',
+    legend: 'Colour theme',
+    dark: 'Dark',
+    light: 'Light',
+  }),
+});

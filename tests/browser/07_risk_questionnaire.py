@@ -28,7 +28,7 @@ async def main():
             await page.goto(URL+'#/dnes'); await page.wait_for_selector('#risk-card')
             check('Dnes always has a link to the questionnaire', await page.locator('#risk-link').count()==1)
             check('card is not highlighted by default (warnings off)', await page.locator('#risk-card.notice').count()==0)
-            check('nav still has 6 tabs (questionnaire is not a tab)', await page.locator('nav a').count()==6)
+            check('nav still has 5 tabs (questionnaire is not a tab)', await page.locator('.shell-nav a').count()==5)
             await page.click('#risk-link'); await page.wait_for_selector('#risk-form')
             check('emergency numbers on top', '155' in await text(page,'#risk-emergency') and '112' in await text(page,'#risk-emergency'))
             check('test badge + test note', 'Testovací verze' in await text(page,'h2') and 'neprošly lékařskou revizí' in await text(page,'main'))

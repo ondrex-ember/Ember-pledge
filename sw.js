@@ -6,7 +6,7 @@
 
 // Bump whenever the content of any precached file changes. A new value makes the
 // browser install a new worker; the old cache is deleted on activation.
-const SHELL_VERSION = 'shell-26';
+const SHELL_VERSION = 'shell-27';
 const CACHE_PREFIX = 'pledge-shell-';
 const CACHE_NAME = CACHE_PREFIX + SHELL_VERSION;
 
@@ -26,6 +26,8 @@ const PRECACHE_URLS = [
   './',
   './index.html',
   './styles.css',
+  './tokens.css',
+  './theme-boot.js',
   './manifest.webmanifest',
   './src/main.js',
   './src/core-adapter.js',
@@ -38,6 +40,7 @@ const PRECACHE_URLS = [
   './src/changelog.js',
   './src/domain/changelog.js',
   './src/domain/streak.js',
+  './src/domain/theme.js',
   './src/domain/drinks.js',
   './src/domain/units.js',
   './src/domain/achievements.js',
@@ -62,6 +65,7 @@ const PRECACHE_URLS = [
   './src/domain/today.js',
   './src/ui/achievements-sync.js',
   './src/ui/achievements.js',
+  './src/ui/appearance.js',
   './src/ui/bar.js',
   './src/ui/body.js',
   './src/ui/care.js',
@@ -77,6 +81,8 @@ const PRECACHE_URLS = [
   './src/ui/morning.js',
   './src/ui/series.js',
   './src/ui/history-hours.js',
+  './src/ui/icons.js',
+  './src/ui/routes.js',
   './src/ui/checkin-form.js',
   './src/ui/disclaimer.js',
   './src/ui/dom.js',
@@ -98,6 +104,10 @@ const PRECACHE_URLS = [
   './records.schema.json',
   './bar.schema.json',
   './export.schema.json',
+  './assets/fonts/dm-sans-400.woff2',
+  './assets/fonts/dm-sans-700.woff2',
+  './assets/fonts/lora-400.woff2',
+  './assets/fonts/lora-700.woff2',
   './assets/icons/icon.svg',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
