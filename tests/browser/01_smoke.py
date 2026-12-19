@@ -134,8 +134,8 @@ async def main():
         check('adapter hides BAC functions', ad['keys']==['BAC_UI_ENABLED','barEntryTotals'] and ad['bac'] is False and ad['err']=='RangeError', ad['keys'])
         # navigation
         await page.click('.shell-nav a[href="#/pokrok/milniky"]'); await page.click('.shell-subnav a[href="#/pokrok/uspora"]')
-        await page.wait_for_selector("#view h2:has-text('Virtuální bar')")
-        check('router: bar view', 'Virtuální bar' in await page.inner_text('#view'))
+        await page.wait_for_selector("#view h2:has-text('Virtuální úspora')")
+        check('router: bar view', 'Virtuální úspora' in await page.inner_text('#view'))
         # offline reload
         await ctx.set_offline(True)
         await page.goto(URL)

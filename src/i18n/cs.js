@@ -16,6 +16,7 @@ const MONTH_FORMS = Object.freeze({ one: 'měsíc', few: 'měsíce', other: 'mě
 const YEAR_FORMS = Object.freeze({ one: 'rok', few: 'roky', other: 'let' });
 const CRAVING_FORMS = Object.freeze({ one: 'chuť', few: 'chutě', other: 'chutí' });
 const CONFIRMED_DAY_FORMS = Object.freeze({ one: 'potvrzený den', few: 'potvrzené dny', other: 'potvrzených dní' });
+const VIRTUAL_PORTION_FORMS = Object.freeze({ one: 'virtuální porce', few: 'virtuální porce', other: 'virtuálních porcí' });
 
 /** Czech plural of "den" for a count: 1 den, 2–4 dny, 0 and 5+ dní. */
 export function pluralDays(n) {
@@ -88,8 +89,8 @@ export const cs = Object.freeze({
     history: Object.freeze({ title: 'Kalendář' }),
     cravings: Object.freeze({ title: 'Chutě' }),
     feelings: Object.freeze({ title: 'Pocity' }),
-    bar: Object.freeze({ title: 'Virtuální bar' }),
-    achievements: Object.freeze({ title: 'Úspěchy' }),
+    bar: Object.freeze({ title: 'Virtuální úspora' }),
+    achievements: Object.freeze({ title: 'Milníky' }),
     body: Object.freeze({ title: 'Tělo a plamen' }),
     bodySystems: Object.freeze({ title: 'Tělo' }),
     settings: Object.freeze({ title: 'Profil a nastavení' }),
@@ -386,6 +387,9 @@ export const cs = Object.freeze({
       lastMonth: 'Minulý měsíc', lastYear: 'Minulý rok', last3Months: '3 měsíce', last365: '365 dní', total: 'Celkem',
     }),
     grams: (value) => `${value} g alkoholu`,
+    // Build 32: the hero of the view (last 30 days).
+    heroCaption: 'Orientační virtuální úspora (za posledních 30 dní)',
+    heroPortions: (n) => `${n} ${pluralForm(TAG, n, VIRTUAL_PORTION_FORMS)}`,
     moneyHeading: 'Orientační úspora',
     moneyWindow: (days) => pluralDays(days),
     moneyNote: 'Částka je orientační a vychází z cen, které jsi zadal/a; není ověřenou úsporou.',
@@ -422,6 +426,18 @@ export const cs = Object.freeze({
     none: 'Zatím žádný milník. První přijde po prvním dni zapsaném jako bez alkoholu.',
     unlockedAt: (date) => `odemčeno ${date}`,
     nextHeading: 'Další milník',
+    // Timeline (build 32): the circle holds the day number or the length of the calendar milestone.
+    dotLabel(id) {
+      const [kind, value] = id.split('-');
+      const n = Number(value);
+      if (kind === 'days') return String(n);
+      return n % 12 === 0 ? `${n / 12} r` : `${n} m`;
+    },
+    showAll: (n) => `Zobrazit všechny (${n})`,
+    showLess: 'Zobrazit méně',
+    linksLabel: 'Související přehledy',
+    linkBody: 'Co studie popisují',
+    linkSavings: 'Virtuální úspora',
     nextDays: (n, remaining) => `${n}. potvrzený den (ještě ${pluralDays(remaining)})`,
     nextMonthsDated: (name, date, confirmed, needed) =>
       `${name} (od ${date}; zatím potvrzeno ${confirmed} z potřebných ${needed} dní)`,
@@ -598,6 +614,18 @@ export const cs = Object.freeze({
       }),
     }),
     systemsHeading: 'Co studie popisují',
+    // Build 32: the page of Pokrok > Tělo has its own heading and the rows open in place; the sources row is new, working wording.
+    pageHeading: 'Co se v těle mění',
+    pageSubtitle: 'Obecné informace, nikoli diagnóza',
+    sourcesRow: Object.freeze({
+      title: 'Zdroje a metodika',
+      legendHeading: 'Co znamená podložení',
+      referencesHeading: 'Použité zdroje',
+      methodHeading: 'Jak se období volí',
+      method:
+        'Které období se u systému ukáže, se řídí počtem dní od poslední sklenice, případně délkou aktuální série potvrzených dnů. Texty popisují, co o skupinách lidí uvádějí uvedené studie; neříkají, co se děje v tvém těle.',
+      methodNote: 'Pracovní znění bez lékařské a právní revize.',
+    }),
     // Build 28: the overview of the body systems moved from Svět to Pokrok > Tělo (MRD 12.35); the texts of the systems are unchanged.
     systemsLink: 'Systémy těla a zdroje: Pokrok → Tělo',
     systemsHoursNote: 'Během prvních 48 hodin přehled systémů nahrazují kapitoly hodinové cesty. Najdeš je na obrazovce Dnes; přehled se zobrazí, až hodinová cesta skončí.',

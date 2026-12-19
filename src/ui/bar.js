@@ -1,6 +1,7 @@
-// "Virtuální bar" view (MRD FR-10, FR-11, 4.4). One tap = one virtual portion the user chose
+// "Virtuální úspora" view (MRD FR-10, FR-11, 4.4). One tap = one virtual portion the user chose
 // not to order. Nothing here records real consumption and nothing touches daily check-ins.
 // Concept: the owner's original counter (drink tiles, one big button, period grids, 7-day chart).
+// Build 32: the view opens with the indicative amount of the last 30 days, then the 7-day chart, then the add card.
 
 import { compareText, intlDateTime, intlNumber, msg } from '../i18n/index.js';
 import {
@@ -18,6 +19,8 @@ import { el, svg } from './dom.js';
 const t = msg.bar;
 const SELECTED_KEY = 'bar_selected_drink';
 const CURRENCIES = Object.freeze(['CZK', 'EUR', 'USD', 'PLN', 'GBP']);
+/** The hero shows the last 30 days (owner's decision, build 32). */
+const HERO_DAYS = 30;
 
 function newId() {
   return globalThis.crypto.randomUUID();
@@ -71,9 +74,30 @@ function chart(series) {
   return root;
 }
 
+/** Size bucket of the big amount, so that a long string (a large sum, a long currency sign) still fits one screen width. */
+function moneySize(text) {
+  if (text.length <= 7) return 'l';
+  if (text.length <= 10) return 'm';
+  return 's';
+}
+
+/** The top of the view: the indicative virtual amount and the number of virtual portions of the last 30 days. */
+function heroSection({ log, today, currency }) {
+  const totals = totalsFor(log, moneyWindowRange(HERO_DAYS, today), today);
+  const amount = formatMoney(totals.money, currency);
+  return el(
+    'section',
+    { class: 'card bar-hero', id: 'bar-hero', 'aria-labelledby': 'bar-hero-h' },
+    el('h3', { id: 'bar-hero-h' }, t.heroCaption),
+    el('p', { class: 'hero-number', id: 'bar-hero-money', 'data-size': moneySize(amount) }, amount),
+    el('p', { class: 'hero-portions', id: 'bar-hero-portions' }, t.heroPortions(totals.portions)),
+    el('p', { class: 'muted', id: 'bar-hero-note' }, t.moneyNote)
+  );
+}
+
 export function renderBar(container, ctx) {
   const { db } = ctx;
-  container.append(el('h2', {}, msg.views.bar.title), el('p', {}, t.intro));
+  container.append(el('h2', {}, msg.views.bar.title));
   if (!db) {
     container.append(el('p', { role: 'alert' }, msg.errors.storage));
     return;
@@ -102,7 +126,7 @@ export function renderBar(container, ctx) {
     drinks.sort((a, b) => compareText(a.name, b.name));
     const selected = drinks.find((drink) => drink.id === selectedStored) ?? drinks[0] ?? null;
     const byId = new Map(drinks.map((drink) => [drink.id, drink]));
-    const sections = [];
+    const sections = [heroSection({ log, today, currency })];
 
     // ---- tiles + the big button
     if (drinks.length === 0) {
@@ -114,7 +138,7 @@ export function renderBar(container, ctx) {
         })
       );
       sections.push(
-        el('section', { class: 'card' }, el('p', { id: 'bar-empty' }, t.noDrinks), el('p', { class: 'muted' }, t.presetsNote), presets)
+        el('section', { class: 'card' }, el('p', { class: 'muted', id: 'bar-intro' }, t.intro), el('p', { id: 'bar-empty' }, t.noDrinks), el('p', { class: 'muted' }, t.presetsNote), presets)
       );
     } else {
       const group = el('div', { class: 'beer-selector', role: 'radiogroup', 'aria-label': t.pickLegend });
@@ -156,7 +180,10 @@ export function renderBar(container, ctx) {
         );
         actions.push(undo);
       }
-      sections.push(el('section', { class: 'card' }, group, el('p', { class: 'actions' }, ...actions)));
+      sections.push(
+        el('section', { class: 'card', 'aria-labelledby': 'bar-chart-h' }, el('h3', { id: 'bar-chart-h' }, t.chartHeading), chart(dailySeries(log, today, 7))),
+        el('section', { class: 'card', id: 'bar-add-card' }, el('p', { class: 'muted', id: 'bar-intro' }, t.intro), group, el('p', { class: 'actions' }, ...actions))
+      );
 
       // ---- period grids (all windows of the original) + money + chart
       const counts = el('div', { class: 'stats-grid', id: 'bar-stats' });
@@ -176,8 +203,7 @@ export function renderBar(container, ctx) {
         el(
           'section', { class: 'card', 'aria-labelledby': 'bar-money-h' },
           el('h3', { id: 'bar-money-h' }, t.moneyHeading), money, el('p', { class: 'muted' }, t.moneyNote)
-        ),
-        el('section', { class: 'card', 'aria-labelledby': 'bar-chart-h' }, el('h3', { id: 'bar-chart-h' }, t.chartHeading), chart(dailySeries(log, today, 7)))
+        )
       );
     }
 

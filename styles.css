@@ -505,3 +505,46 @@ button.cal-day[aria-pressed="true"] { border-color: var(--accent); }
 .exit-passed { color: var(--action-done-fg); background: linear-gradient(180deg, var(--action-done-from), var(--action-done-to)); border: 1px solid var(--action-done-edge); }
 .exit-drank { color: var(--action-craving-fg); background: linear-gradient(180deg, var(--action-craving-from), var(--action-craving-to)); border: 1px solid var(--action-craving-edge); }
 #craving-close-slot:not(:empty) { margin: 0 0 1rem; padding: .75rem 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--atlas-radius); }
+
+/* Build 32 (B2a, Pokrok): Milníky, Tělo, Úspora. Tokens only; no colour literals outside the tokens. */
+.bar-hero, .progress-hero { background: radial-gradient(circle at 20% 72%, var(--hero-glow), transparent 62%), linear-gradient(180deg, var(--hero-from), var(--hero-to)); }
+.progress-hero { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; background: radial-gradient(circle at 20% 72%, var(--hero-glow), transparent 62%), linear-gradient(180deg, var(--hero-from), var(--hero-to)); }
+.progress-hero-main { flex: 0 1 auto; min-width: 0; }
+.progress-hero-main .hero-number { font-size: clamp(3.5rem, 22vw, 6rem); }
+.progress-hero-main .hero-number[data-digits="3"] { font-size: clamp(3rem, 18vw, 5rem); }
+.progress-hero-main .hero-number[data-digits="4"] { font-size: clamp(2.5rem, 14vw, 4rem); }
+.progress-hero-next { flex: 1 1 11rem; min-width: 0; }
+.progress-hero-next h3 { margin: 0 0 .25rem; }
+.progress-hero-next .plain-list li { padding: .15rem 0; border-bottom: 0; overflow-wrap: anywhere; }
+
+.timeline { list-style: none; margin: 0 0 .75rem; padding: 0; }
+.timeline li { position: relative; display: flex; align-items: center; gap: .75rem; min-height: 3rem; padding: .35rem 0; }
+.timeline li[hidden] { display: none; }
+.timeline li:has(+ li:not([hidden]))::after { content: ""; position: absolute; left: calc(1.2rem - 1px); top: 50%; bottom: -50%; width: 2px; background: var(--border); }
+.timeline-dot { position: relative; z-index: 1; box-sizing: border-box; flex: none; display: flex; align-items: center; justify-content: center; width: 2.4rem; height: 2.4rem; font-weight: 700; font-size: .95rem; font-variant-numeric: tabular-nums; color: var(--accent-fg); background: var(--accent); border-radius: 50%; }
+.timeline-text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.timeline-text .muted { margin: 0; font-size: .9rem; }
+#unlocked-toggle { width: 100%; min-height: 2.75rem; }
+
+.link-rows { margin: 0 0 1rem; }
+.link-row { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 3.25rem; margin: 0 0 .5rem; padding: .5rem 1rem; color: var(--fg); text-decoration: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--atlas-radius); }
+.link-row-text { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.link-row .glyph { color: var(--muted); }
+
+.body-row { padding: .25rem 1rem; }
+.body-row > summary { display: flex; align-items: center; gap: .75rem; min-height: 3.25rem; padding: .35rem 0; list-style: none; cursor: pointer; }
+.body-row > summary::-webkit-details-marker { display: none; }
+.body-row > summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.body-row > summary .body-row-name { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 1.1rem; overflow-wrap: anywhere; }
+.body-row-stage { flex: 0 1 auto; margin: 0; font-size: .9rem; text-align: right; overflow-wrap: anywhere; }
+.body-row[open] > summary .row-chevron { transform: rotate(45deg); }
+.body-row[open] > summary { border-bottom: 1px solid var(--border); margin-bottom: .5rem; }
+.body-row h4 { margin: .75rem 0 .25rem; font-size: 1rem; }
+#body-subtitle { margin: 0 0 .75rem; }
+
+.bar-hero h3 { margin: 0; font-size: 1rem; color: var(--muted); }
+.bar-hero .hero-number { margin: .25rem 0; font-size: clamp(2.6rem, 15vw, 4.5rem); overflow-wrap: anywhere; }
+.bar-hero .hero-number[data-size="m"] { font-size: clamp(2.2rem, 12vw, 3.5rem); }
+.bar-hero .hero-number[data-size="s"] { font-size: clamp(1.8rem, 9vw, 2.6rem); }
+.bar-hero .hero-portions { margin: 0 0 .5rem; font: 700 1.2rem/1.2 var(--atlas-serif); }
+.bar-hero .muted { margin: 0; font-size: .9rem; }

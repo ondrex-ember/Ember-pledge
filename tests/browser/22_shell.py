@@ -98,7 +98,7 @@ async def main():
             await page.click('.shell-nav a[href="#/pokrok/milniky"]'); await page.wait_for_selector('.shell-subnav')
             await page.click('.shell-subnav a[href="#/pokrok/uspora"]'); await page.wait_for_selector('#bar-presets, .beer-type, #bac-pending')
             check('click on a sub-tab keeps the Pokrok tab and marks the sub-tab', await current_tabs(page) == ['Pokrok'] and await current_subs(page) == ['Úspora'])
-            check('the title of the page follows the view', 'Virtuální bar' in await page.title(), await page.title())
+            check('the title of the page follows the view', 'Virtuální úspora' in await page.title(), await page.title())
             await page.go_back(); await page.wait_for_selector('#unlocked-none, #unlocked-list')
             check('Back returns to the previous view and tab state', page.url.endswith('#/pokrok/milniky') and await current_subs(page) == ['Milníky'], page.url)
             await page.go_back(); await page.wait_for_selector('#history-month')

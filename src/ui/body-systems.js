@@ -5,7 +5,7 @@
 
 import { msg } from '../i18n/index.js';
 import { hourlyState } from '../domain/body-hours.js';
-import { VIEW_TICK_MS, bodyDisclaimer, safetyStrip, systemCard } from './body-parts.js';
+import { VIEW_TICK_MS, bodyDisclaimer, safetyStrip, sourcesRow, systemRow } from './body-parts.js';
 import { el } from './dom.js';
 import { loadRunSnapshot } from './run-snapshot.js';
 
@@ -13,13 +13,19 @@ const t = msg.body;
 const h = msg.body.hours;
 
 function systemsBlock({ state, summary, overview }) {
-  const systems = el('div', { id: 'body-systems' }, el('h3', { class: 'body-heading' }, t.systemsHeading));
+  const systems = el(
+    'div',
+    { id: 'body-systems' },
+    el('h3', { class: 'body-heading' }, t.pageHeading),
+    el('p', { class: 'muted', id: 'body-subtitle' }, t.pageSubtitle)
+  );
   systems.append(
     state.mode === 'days'
       ? el('p', { class: 'muted', id: 'body-streak' }, h.daysMode(state.days))
       : el('p', { class: 'muted', id: 'body-streak' }, t.streakLine(summary.streak.days))
   );
-  for (const entry of overview.systems) systems.append(systemCard(entry));
+  for (const entry of overview.systems) systems.append(systemRow(entry));
+  systems.append(sourcesRow());
   return systems;
 }
 

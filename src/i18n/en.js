@@ -13,6 +13,7 @@ const MONTH_FORMS = Object.freeze({ one: 'month', other: 'months' });
 const YEAR_FORMS = Object.freeze({ one: 'year', other: 'years' });
 const CRAVING_FORMS = Object.freeze({ one: 'craving', other: 'cravings' });
 const CONFIRMED_DAY_FORMS = Object.freeze({ one: 'confirmed day', other: 'confirmed days' });
+const VIRTUAL_PORTION_FORMS = Object.freeze({ one: 'virtual portion', other: 'virtual portions' });
 
 /** 1 day, 2 days, 0 days. */
 export function pluralDays(n) {
@@ -81,10 +82,34 @@ export const en = Object.freeze({
   }),
 
   views: Object.freeze({
+    achievements: Object.freeze({ title: 'Milestones' }),
+    bar: Object.freeze({ title: 'Virtual savings' }),
     bodySystems: Object.freeze({ title: 'Body' }),
     history: Object.freeze({ title: 'Calendar' }),
     cravings: Object.freeze({ title: 'Cravings' }),
     feelings: Object.freeze({ title: 'Feelings' }),
+  }),
+
+  bar: Object.freeze({
+    heroCaption: 'Indicative virtual savings (last 30 days)',
+    heroPortions: (n) => `${n} ${pluralForm(TAG, n, VIRTUAL_PORTION_FORMS)}`,
+  }),
+
+  achievements: Object.freeze({
+    unlockedHeading: 'Unlocked milestones',
+    nextHeading: 'Next milestone',
+    dotLabel(id) {
+      const [kind, value] = id.split('-');
+      const n = Number(value);
+      if (kind === 'days') return String(n);
+      return n % 12 === 0 ? `${n / 12} y` : `${n} mo`;
+    },
+    unlockedAt: (date) => `unlocked ${date}`,
+    showAll: (n) => `Show all (${n})`,
+    showLess: 'Show fewer',
+    linksLabel: 'Related views',
+    linkBody: 'What studies describe',
+    linkSavings: 'Virtual savings',
   }),
 
   feelings: Object.freeze({
@@ -134,6 +159,17 @@ export const en = Object.freeze({
   }),
 
   body: Object.freeze({
+    pageHeading: 'What changes in the body',
+    pageSubtitle: 'General information, not a diagnosis',
+    sourcesRow: Object.freeze({
+      title: 'Sources and method',
+      legendHeading: 'What the level of evidence means',
+      referencesHeading: 'Sources used',
+      methodHeading: 'How the period is chosen',
+      method:
+        'Which period a system shows depends on the days since the last drink, or on the length of the current run of confirmed days. The texts describe what the studies cited report about groups of people; they do not say what is happening in your body.',
+      methodNote: 'Working wording without medical or legal review.',
+    }),
     systemsLink: 'Body systems and sources: Progress → Body',
     systemsHoursNote: 'During the first 48 hours the chapters of the hourly journey replace the overview of body systems. You will find them on the Today screen; the overview appears when the hourly journey ends.',
     systemsHoursLink: 'Open Today',
