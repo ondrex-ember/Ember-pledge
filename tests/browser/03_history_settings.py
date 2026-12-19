@@ -55,7 +55,7 @@ async def main():
               await db.putRecord(c,'relapse_events',{id:'r1',occurred_at:st.addDays(today,-4)+'T20:00:00+01:00'});
               c.close();})()""")
 
-            # ---------------- Historie
+            # ---------------- Záznamy > Kalendář (formerly Historie)
             await page.click('.shell-nav a[href="#/zaznamy"]'); await page.wait_for_selector('#history-month')
             rows = await page.locator('.day-row').count()
             check('lists every day of the month up to today', rows == day, (rows, day))
@@ -92,11 +92,11 @@ async def main():
             check('no duplicate check-ins after edits', n == 3, n)
 
             # month navigation
-            check('next month disabled in the current month', await page.is_disabled('text=Další měsíc →'))
-            await page.click('text=← Předchozí měsíc')
+            check('next month disabled in the current month', await page.is_disabled('#history-next'))
+            await page.click('#history-prev')
             check('previous month shows the whole month', await eventually(lambda: between(page.locator('.day-row').count(), 28, 31)))
-            check('next month enabled again', await eventually(lambda: nodis(page, 'text=Další měsíc →')))
-            await page.click('text=Další měsíc →')
+            check('next month enabled again', await eventually(lambda: nodis(page, '#history-next')))
+            await page.click('#history-next')
             check('back in current month', await eventually(lambda: eq(page.locator('.day-row').count(), day)))
 
             # streak on Dnes reflects back-filled day

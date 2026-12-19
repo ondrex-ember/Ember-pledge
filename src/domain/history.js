@@ -52,6 +52,34 @@ export function buildRows({ month, today, checkins, relapses }) {
   return rows;
 }
 
+/**
+ * The month as a calendar grid, Monday first (the same in every language): an array of weeks of seven entries, `null`
+ * before the 1st and after the last day. `rows` are the rows of `buildRows` (days up to today); a day after `today` is
+ * 'future'. A cell is `{ date, day, status, isToday, hasCheckin }`; the grid only shows what the rows say, it decides nothing.
+ */
+export function monthGrid({ month, today, rows }) {
+  const [year, number] = parseMonth(month);
+  const lastDay = Number(addDays(`${shiftMonth(month, 1)}-01`, -1).slice(8));
+  const byDate = new Map(rows.map((row) => [row.date, row]));
+  const lead = (new Date(Date.UTC(year, number - 1, 1)).getUTCDay() + 6) % 7; // 0 = Monday
+  const cells = Array.from({ length: lead }, () => null);
+  for (let day = 1; day <= lastDay; day += 1) {
+    const date = `${month}-${String(day).padStart(2, '0')}`;
+    const row = byDate.get(date);
+    cells.push({
+      date,
+      day,
+      status: date > today ? 'future' : (row?.status ?? 'unrecorded'),
+      isToday: date === today,
+      hasCheckin: Boolean(row?.checkin),
+    });
+  }
+  while (cells.length % 7 !== 0) cells.push(null);
+  const weeks = [];
+  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+  return weeks;
+}
+
 export function filterRows(rows, filter) {
   if (!FILTERS.includes(filter)) throw new RangeError(`Unknown filter: ${filter}`);
   switch (filter) {

@@ -24,7 +24,7 @@ export const CHANGELOG = Object.freeze([
     version: '0.5.0',
     status: 'working',
     date: null,
-    builds: Object.freeze([18, 30]),
+    builds: Object.freeze([18, 31]),
     title: Object.freeze({ cs: 'Verzování, O aplikaci, Dům, Můj svět a vzhled Atlas' }),
     features: Object.freeze({
       cs: Object.freeze([
@@ -48,9 +48,10 @@ export const CHANGELOG = Object.freeze([
         'Čtení běhu (kotva, hodiny, série, hra, domov) je jedno sdílené místo pro Svět i Tělo; časovače obrazovek se při odchodu zastaví',
         'Nové Dnes: datum, malovaný plamen a velké číslo potvrzených dní s údajem, kolik dní a hodin uplynulo od začátku; v prvních 48 hodinách je v horní kartě hodinový blok (kapitola, uplynulý čas, 48 dílků, odpočet) a upozornění zůstává plně viditelné; rychlé akce Mám chuť, Dal/a jsem si a Potřebuju pomoc; Můj svět jako nehybná miniatura s odkazem na Svět. Svět si nechal scénu, Strážce ohně a Můj svět a odkazuje na Dnes; v prvních hodinách je pruh 155 / 112 před obrázkem. Světlé téma je schválené, anglické texty jsou pracovní překlady',
         'Vzhled Dnes podle návrhu Atlas: velké číslo potvrzených dní vedle plamene, ukazatel otevřeného dne („N. potvrzený den“, kolik dne uplynulo do půlnoci), včerejšek jako jeden řádek, který se rozbalí, dvě velké akce (Mám chuť, Dal/a jsem si) a řádek Potřebuju pomoc, široká dlaždice Můj svět; beze změny pravidel',
+        'Záznamy mají tři oddíly (Kalendář, Chutě, Pocity): Kalendář je měsíční mřížka se značkou pod každým dnem (bez alkoholu, neabstinentní, otevřený dnešek, bez záznamu; značka je tvar i text, ne jen barva), klepnutím na den se otevře formulář, pod mřížkou zůstává seznam dnů s filtrem; tlačítko Včerejší záznam vede na Dnes, dokud včerejšek čeká na odpověď. Chutě sdružují Mám chuť, zpětný zápis chuti, statistiky a pomoc; Pocity formulář „Jak ti právě je?“ a hodinový průběh přesunutý z Historie (funguje i bez zadaného času poslední sklenice). Obrazovka Chuť právě teď má zpětnou šipku, velký čas, intenzitu 1 až 5 v dílcích a dva konce (Odeznělo to, Dal/a jsem si); pravidla beze změny',
       ]),
     }),
-    mrd: Object.freeze(['4.6e', '4.6f', '4.6g', '6.3', '8.4', '12.28', '12.29', '12.30', '12.31', '12.32', '12.33', '12.34', '12.35', '12.36', '12.37', 'Příloha A']),
+    mrd: Object.freeze(['4.6e', '4.6f', '4.6g', '6.3', '8.4', '12.28', '12.29', '12.30', '12.31', '12.32', '12.33', '12.34', '12.35', '12.36', '12.37', '12.38', 'Příloha A']),
   }),
   Object.freeze({
     version: '0.4.0',

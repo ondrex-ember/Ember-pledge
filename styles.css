@@ -453,3 +453,55 @@ button { max-width: 100%; white-space: normal; }
 .world-portal * { animation: none !important; } /* the miniature is a still picture: the one running flame of Dnes is the hero's */
 @media (min-width: 36rem) { .world-portal { min-height: 0; } .world-portal .scene-stage { flex-basis: 42%; width: 42%; } }
 @media (max-width: 23rem) { .action-cell .craving-button, .action-button { font-size: 1rem; } .morning-row-name { font-size: 1rem; } }
+
+/* ---- build 31: Záznamy (Kalendář, Chutě, Pocity) and the running craving. Colours only through tokens. */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+.view-head { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; margin: 0 0 .5rem; }
+.view-head h2 { margin: 0; }
+.back-link { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin-left: -.5rem; color: var(--fg); text-decoration: none; border-radius: var(--atlas-radius-control); }
+
+.month-nav { margin: 0 0 .5rem; }
+.month-step { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; padding: .5rem; }
+
+.cal-card { margin: 0 0 .75rem; padding: .5rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--atlas-radius); }
+.cal { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.cal-head { padding: .25rem 0; font-size: .8rem; font-weight: 700; color: var(--muted); text-align: center; text-transform: capitalize; }
+.cal-cell { padding: 1px; text-align: center; }
+.cal-day { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; width: 100%; min-height: 44px; padding: .1rem 0; font: inherit; color: var(--fg); background: transparent; border: 2px solid transparent; border-radius: var(--atlas-radius-control); }
+button.cal-day { cursor: pointer; }
+button.cal-day[aria-pressed="true"] { border-color: var(--accent); }
+.cal-day[data-status="future"] { color: var(--muted); }
+.cal-num { display: block; min-width: 1.8rem; line-height: 1.5rem; text-align: center; border: 2px solid transparent; border-radius: 1rem; font-variant-numeric: tabular-nums; }
+.cal-today .cal-num { border-color: var(--accent); }
+/* The mark is a shape as well as a colour: dot = no alcohol, diamond = non-abstinent, ring = today still open, dash = no entry. */
+.cal-mark { display: block; flex: none; box-sizing: border-box; width: .65rem; height: .65rem; }
+.cal-mark[data-status="confirmed"] { background: var(--action-done-edge); border-radius: 50%; }
+.cal-mark[data-status="lapse"] { background: var(--flame); transform: rotate(45deg) scale(.85); }
+.cal-mark[data-status="open"] { border: 2px solid var(--muted); border-radius: 50%; }
+.cal-mark[data-status="unrecorded"] { height: 2px; margin: .3rem 0; background: var(--muted); }
+.cal-mark[data-status="future"] { visibility: hidden; }
+.cal-legend { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: 0 0 .5rem; font-size: .85rem; color: var(--muted); }
+.cal-legend li { display: flex; align-items: center; gap: .35rem; padding: 0; border: 0; }
+.yesterday-cta { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 3.25rem; color: var(--action-craving-fg); text-decoration: none; background: linear-gradient(180deg, var(--action-craving-from), var(--action-craving-to)); border: 1px solid var(--action-craving-edge); border-radius: var(--atlas-radius-control); }
+#history-list-h { margin: 1rem 0 .5rem; font-size: 1.05rem; }
+#history-body p, #history-body li, #feelings-body p, #feelings-body li, #cravings-body p { overflow-wrap: anywhere; }
+#feelings-message:empty, #cravings-message:empty { display: none; }
+#feelings-message, #cravings-message { padding: .5rem .75rem; background: var(--tint); border-radius: .4rem; margin: 0 0 1rem; }
+
+/* The running craving: a big time, the intensity as five segments, two ways out. */
+.card h3.timer-label { margin: 0; font-size: .95rem; font-weight: 600; color: var(--muted); }
+#craving-timer { font-size: clamp(1.4rem, 7vw, 2.2rem); line-height: 1.2; }
+.segments { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .4rem; margin: .5rem 0 0; padding: 0; border: 0; }
+.segments legend { grid-column: 1 / -1; padding: 0; margin: 0 0 .25rem; font-weight: 600; }
+.segment { position: relative; display: block; min-width: 0; }
+.segment input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.segment span { box-sizing: border-box; display: flex; align-items: center; justify-content: center; min-height: 44px; height: 100%; padding: .25rem .3rem; font-size: .9rem; font-weight: 700; text-align: center; overflow-wrap: anywhere; color: var(--fg); background: var(--surface); border: 1px solid var(--input-border); border-radius: var(--atlas-radius-control); }
+.segment input:checked + span { color: var(--accent-fg); background: var(--accent); border-color: var(--accent); }
+.segment input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+.segment-none { grid-column: 1 / -1; }
+.exit-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin: 0 0 .75rem; }
+.exit-actions button { min-height: 3.5rem; font-weight: 700; border-radius: var(--atlas-radius); }
+.exit-passed { color: var(--action-done-fg); background: linear-gradient(180deg, var(--action-done-from), var(--action-done-to)); border: 1px solid var(--action-done-edge); }
+.exit-drank { color: var(--action-craving-fg); background: linear-gradient(180deg, var(--action-craving-from), var(--action-craving-to)); border: 1px solid var(--action-craving-edge); }
+#craving-close-slot:not(:empty) { margin: 0 0 1rem; padding: .75rem 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--atlas-radius); }

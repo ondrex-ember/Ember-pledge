@@ -70,6 +70,9 @@ export const cs = Object.freeze({
     milestones: 'Milníky',
     savings: 'Úspora',
     body: 'Tělo',
+    calendar: 'Kalendář',
+    cravings: 'Chutě',
+    feelings: 'Pocity',
   }),
 
   appearance: Object.freeze({
@@ -82,7 +85,9 @@ export const cs = Object.freeze({
 
   views: Object.freeze({
     today: Object.freeze({ title: 'Dnes' }),
-    history: Object.freeze({ title: 'Historie' }),
+    history: Object.freeze({ title: 'Kalendář' }),
+    cravings: Object.freeze({ title: 'Chutě' }),
+    feelings: Object.freeze({ title: 'Pocity' }),
     bar: Object.freeze({ title: 'Virtuální bar' }),
     achievements: Object.freeze({ title: 'Úspěchy' }),
     body: Object.freeze({ title: 'Tělo a plamen' }),
@@ -165,9 +170,9 @@ export const cs = Object.freeze({
       detailsSummary: 'Nálada, příznaky a poznámka k včerejšku',
       older: (n) =>
         n === 1
-          ? 'Další 1 den před včerejškem je bez záznamu. Doplnit ho můžeš v Historii.'
-          : `Dalších ${n} ${n >= 2 && n <= 4 ? 'dny' : 'dní'} před včerejškem je bez záznamu. Doplnit je můžeš v Historii.`,
-      olderLink: 'Otevřít Historii',
+          ? 'Další 1 den před včerejškem je bez záznamu. Doplnit ho můžeš v Kalendáři (Záznamy).'
+          : `Dalších ${n} ${n >= 2 && n <= 4 ? 'dny' : 'dní'} před včerejškem je bez záznamu. Doplnit je můžeš v Kalendáři (Záznamy).`,
+      olderLink: 'Otevřít Kalendář',
       failed: 'Zápis se nepodařilo uložit. Zkontroluj údaje a zkus to znovu.',
     }),
     // Series and hours card, "Začít novou sérii".
@@ -267,6 +272,10 @@ export const cs = Object.freeze({
       'Den bez záznamu sérii nepřeruší, ale ani se nepočítá jako potvrzený. Potvrzené jsou jen dny, které jsi zapsal/a.',
   }),
 
+  feelings: Object.freeze({
+    intro: 'Zapiš, jak ti právě je. Zápisy jsou nepovinné a zůstávají jen v tomto zařízení.',
+  }),
+
   history: Object.freeze({
     prevMonth: 'Předchozí měsíc',
     nextMonth: 'Další měsíc',
@@ -280,7 +289,7 @@ export const cs = Object.freeze({
     }),
     counts: (confirmed, lapse, unrecorded) =>
       `Za měsíc: ${confirmed} bez alkoholu, ${lapse} neabstinentních, ${unrecorded} bez záznamu.`,
-    status: Object.freeze({ confirmed: 'Bez alkoholu', lapse: 'Neabstinentní den', open: 'Dnešek: zatím otevřený', unrecorded: 'Bez záznamu' }),
+    status: Object.freeze({ confirmed: 'Bez alkoholu', lapse: 'Neabstinentní den', open: 'Dnešek: zatím otevřený', unrecorded: 'Bez záznamu', future: 'Ještě nenastal' }),
     mood: (n) => `nálada ${n}/5`,
     symptoms: (n) => (n === 1 ? '1 příznak' : n >= 2 && n <= 4 ? `${n} příznaky` : `${n} příznaků`),
     edit: 'Upravit',
@@ -290,6 +299,11 @@ export const cs = Object.freeze({
     relapseNote: 'Pro tento den je zaznamenán relaps; počítá se jako neabstinentní bez ohledu na odpověď níže.',
     notClosed: 'Dnešek lze zapsat jen jako neabstinentní; bez alkoholu ho potvrdíš zítra, až skončí.',
     backfillNote: 'Doplnění minulého dne: odpověď vybereš sám/sama, nic se nedoplňuje automaticky.',
+    gridHint: 'Klepnutím na den ho zapíšeš nebo upravíš. Dnešek se potvrzuje zítra, na stránce Dnes.',
+    legendLabel: 'Význam značek',
+    today: 'dnes',
+    yesterday: 'Včerejší záznam',
+    listHeading: 'Dny měsíce',
     hours: Object.freeze({
       heading: 'Hodinový průběh',
       intro: 'Kapitoly prvních 48 hodin se odvozují z času poslední sklenice, takže vždy odpovídají aktuálnímu času.',
@@ -298,7 +312,7 @@ export const cs = Object.freeze({
       reached: 'Dosažené kapitoly',
       chapterAt: (name, when) => `${name} (od ${when})`,
       momentsHeading: 'Zápisy pocitu',
-      noMoments: 'Zatím žádný zápis. Zapsat můžeš v záložce Tělo.',
+      noMoments: 'Zatím žádný zápis. Zapsat můžeš výše.',
       moodOf: (n) => `nálada ${n}/5`,
       remove: 'Smazat',
       removed: 'Zápis smazán.',
@@ -307,7 +321,7 @@ export const cs = Object.freeze({
       earlierItem: (start, end, hours) => `${start} → ${end} (${hours} h)`,
       earlierMoments: (n) => (n === 1 ? '1 zápis' : n >= 2 && n <= 4 ? `${n} zápisy` : `${n} zápisů`),
       looseHeading: 'Zápisy mimo běh',
-      noAnchor: 'Hodinový průběh se zobrazí, jakmile v záložce Tělo zadáš čas poslední sklenice nebo zapíšeš uklouznutí v přehledu Dnes.',
+      noAnchor: 'Zatím tu nic není. Zapiš výše, jak ti je. Hodinový průběh se zobrazí, jakmile na stránce Svět zadáš čas poslední sklenice nebo zapíšeš uklouznutí v přehledu Dnes.',
     }),
   }),
 
@@ -508,7 +522,7 @@ export const cs = Object.freeze({
       }),
       moment: Object.freeze({
         heading: 'Jak ti právě je?',
-        intro: 'Nepovinný zápis. Uloží se s časem a uvidíš ho v Historii.',
+        intro: 'Nepovinný zápis. Uloží se s časem a uvidíš ho v Záznamech, v oddílu Pocity.',
         mood: 'Nálada',
         moodNone: 'Neuvádět',
         symptom: 'Pocit nebo příznak (vlastními slovy)',
@@ -735,6 +749,12 @@ export const cs = Object.freeze({
     runningOpen: 'Otevřít chuť',
     intro: 'Zapisuju, jak dlouho chuť trvá právě tobě. Předem nic neslibuju, čísla si později přečteš ve svých záznamech.',
     heading: 'Chuť právě teď',
+    elapsedLabel: 'Uplynulý čas',
+    back: 'Zpět',
+    log: Object.freeze({
+      intro: 'Tady zapíšeš novou chuť, doplníš starší a přečteš si svoje čísla.',
+      running: 'Právě ti trvá chuť.',
+    }),
     startHeading: 'Chuť na alkohol',
     startText: 'Zapsat chuť můžeš kdykoli, i bez zadaného času poslední sklenice. Chuť neovlivní tvoje dny, sérii ani milníky.',
     started: (time) => `Začala ${time}.`,
@@ -744,7 +764,7 @@ export const cs = Object.freeze({
     intensity: (n) => ({ 1: '1 – slabá', 2: '2', 3: '3', 4: '4', 5: '5 – velmi silná' })[n],
     tryHeading: 'Co můžeš zkusit',
     tryHint: 'Nepovinné. Nic z toho není úkol a nic nemusíš splnit.',
-    tryNoAnchor: 'Malé kroky se zapíšou do hry, až zadáš čas poslední sklenice na stránce Tělo. Zatím je máš jako nápady.',
+    tryNoAnchor: 'Malé kroky se zapíšou do hry, až zadáš čas poslední sklenice na stránce Svět. Zatím je máš jako nápady.',
     extras: Object.freeze({
       distract: 'Zaměstnat se něčím jiným',
       move: 'Pohnout se: projít se nebo se protáhnout',

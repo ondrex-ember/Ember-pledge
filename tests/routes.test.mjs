@@ -69,11 +69,13 @@ test('each tab leads to a route of its own tab; the hidden screens have no tab',
   assert.ok(ROUTES.every((route) => route.tab === null || TABS.some((tab) => tab.id === route.tab)));
 });
 
-test('the sub-navigation exists only where a tab has two or more contents (Pokrok has three since build 28)', () => {
+test('the sub-navigation exists only where a tab has two or more contents (Pokrok has three since build 28, Záznamy since build 31)', () => {
   for (const route of ROUTES) {
     const subs = subRoutes(route);
     if (route.tab === 'progress') {
       assert.deepEqual(subs.map((sub) => sub.sub), ['milestones', 'body', 'savings'], route.id);
+    } else if (route.tab === 'records') {
+      assert.deepEqual(subs.map((sub) => sub.sub), ['calendar', 'cravings', 'feelings'], route.id);
     } else {
       assert.deepEqual(subs, [], route.id);
     }
@@ -106,6 +108,18 @@ test('links written in the source use canonical hashes only (an alias is for old
     }
   }
   assert.deepEqual(offenders, []);
+});
+
+test('build 31: Záznamy is Kalendář, Chutě and Pocity; the old history addresses still open the calendar', () => {
+  const expected = { '#/zaznamy': 'history', '#/zaznamy/chute': 'cravings', '#/zaznamy/pocity': 'feelings' };
+  for (const [hash, id] of Object.entries(expected)) {
+    const found = resolve(hash);
+    assert.equal(found.route.id, id, hash);
+    assert.equal(found.route.tab, 'records', hash);
+    assert.equal(found.alias, false, hash);
+  }
+  for (const hash of ['#/historie', '#/zaznamy/kalendar']) assert.equal(resolve(hash).route.id, 'history', hash);
+  assert.equal(resolve('#/chut').route.tab, null); // the running craving stays a screen of its own
 });
 
 test('build 28: the overview of the body systems is Pokrok > Tělo, while #/telo and #/svet/dum stay entries to Svět', () => {

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { statusByDay } from '../src/domain/streak.js';
-import { buildRows, countByStatus, filterRows, monthOf, shiftMonth } from '../src/domain/history.js';
+import { buildRows, countByStatus, filterRows, monthGrid, monthOf, shiftMonth } from '../src/domain/history.js';
 
 const ok = (date, extra = {}) => ({ date, abstinent: true, mood: null, symptoms: [], ...extra });
 const slip = (date) => ({ date, abstinent: false, mood: null, symptoms: [] });
@@ -72,4 +72,35 @@ test('filters and counts', () => {
   assert.equal(rows[0].status, 'open'); // today
   assert.deepEqual(filterRows(rows, 'notes').map((r) => r.date), ['2026-12-02', '2026-12-01']);
   assert.throws(() => filterRows(rows, 'weird'), RangeError);
+});
+
+test('monthGrid: Monday-first weeks of seven, padding nulls, statuses from rows, future days marked', () => {
+  const checkins = [ok('2026-12-01'), slip('2026-12-03')];
+  const rows = buildRows({ month: '2026-12', today: '2026-12-08', checkins, relapses: [] });
+  const weeks = monthGrid({ month: '2026-12', today: '2026-12-08', rows });
+  // 1 December 2026 is a Tuesday: one leading null, 31 days, 35 cells = 5 weeks.
+  assert.equal(weeks.length, 5);
+  assert.ok(weeks.every((week) => week.length === 7));
+  assert.equal(weeks[0][0], null);
+  assert.equal(weeks[0][1].date, '2026-12-01');
+  assert.equal(weeks[0][1].status, 'confirmed');
+  assert.equal(weeks[0][3].status, 'lapse');
+  assert.equal(weeks[0][4].status, 'unrecorded'); // 2 Dec, no record
+  const flat = weeks.flat().filter(Boolean);
+  assert.equal(flat.length, 31);
+  assert.equal(flat.filter((cell) => cell.isToday).length, 1);
+  assert.equal(flat.find((cell) => cell.isToday).date, '2026-12-08');
+  assert.equal(flat.find((cell) => cell.isToday).status, 'open');
+  assert.equal(flat.find((cell) => cell.date === '2026-12-09').status, 'future');
+  assert.equal(flat.find((cell) => cell.date === '2026-12-31').status, 'future');
+  assert.equal(weeks[4][6], null);
+  assert.equal(weeks.at(-1).at(-1), null);
+});
+
+test('monthGrid: month starting on Monday and ending on Sunday has no padding, February of a leap year has 29 days', () => {
+  const none = monthGrid({ month: '2026-06', today: '2026-07-01', rows: [] });
+  assert.equal(none[0][0].date, '2026-06-01'); // Monday
+  const leap = monthGrid({ month: '2028-02', today: '2028-03-01', rows: [] });
+  assert.equal(leap.flat().filter(Boolean).length, 29);
+  assert.throws(() => monthGrid({ month: '2026-13', today: '2026-12-01', rows: [] }), RangeError);
 });

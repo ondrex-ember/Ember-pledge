@@ -16,11 +16,14 @@ const ICONS = Object.freeze({
 
 export const ICON_NAMES = Object.freeze(Object.keys(ICONS));
 
-// Extra glyphs of the buttons and rows of Dnes (build 30): same style as the tabs, not tabs themselves.
+// Extra glyphs of the buttons and rows of Dnes (build 30) and of the Záznamy navigation (build 31): same style as the tabs, not tabs themselves.
 const GLYPHS = Object.freeze({
   flame: ICONS.flame,
   edit: () => [svg('path', { d: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4' })],
   check: () => [svg('circle', { cx: 12, cy: 12, r: 9 }), svg('path', { d: 'm8 12.5 3 3 5-6' })],
+  // Back and month navigation (build 31).
+  chevronLeft: () => [svg('path', { d: 'm15 5-7 7 7 7' })],
+  chevronRight: () => [svg('path', { d: 'm9 5 7 7-7 7' })],
 });
 
 /** A decorative 24 px glyph for a button or a row (aria-hidden: the text next to it is the name). */

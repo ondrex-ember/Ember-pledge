@@ -211,20 +211,20 @@ async def main():
             await page.goto(URL + '#/dnes'); await page.wait_for_selector('#hours-card')
             check('anchor still the latest slip', 'Od poslední sklenice: 3 h' in await text(page, '#hours-elapsed'), await text(page, '#hours-elapsed'))
 
-            # Historie: hours, chapters, moment, delete
-            await page.goto(URL + '#/historie'); await page.wait_for_selector('#history-hours')
+            # Záznamy > Pocity (formerly Historie): hours, chapters, moment, delete
+            await page.goto(URL + '#/zaznamy/pocity'); await page.wait_for_selector('#history-hours')
             check('history lists reached chapters', await page.locator('#history-chapters li').count() == 1)
             check('history lists earlier run', await page.locator('#history-earlier li').count() >= 1)
             await page.goto(URL + '#/telo'); await page.wait_for_selector('#avatar-card[data-mode="hours"]')
 
-            # Historie: delete a moment belonging to the current run
+            # Pocity: delete a moment belonging to the current run
             # moment times are whole seconds and equal times keep storage (random id) order: wait so "first = newest" holds
             await page.wait_for_timeout(1100)
             await page.click('#moment-card summary'); await page.select_option('#moment-mood', '4'); await page.click('#moment-save')
             await page.wait_for_selector("#moment-message:has-text('Zápis uložen.')")
-            await page.goto(URL + '#/historie'); await page.wait_for_selector('#history-moments li')
+            await page.goto(URL + '#/zaznamy/pocity'); await page.wait_for_selector('#history-moments li')
             check('current-run moment listed with mood', 'nálada 4/5' in await text(page, '#history-moments'))
-            await page.click('#history-moments button'); await page.wait_for_selector("#history-message:has-text('Zápis smazán.')")
+            await page.click('#history-moments button'); await page.wait_for_selector("#feelings-message:has-text('Zápis smazán.')")
             # the first moment was also written after the (back-dated) slip, so it stays in this run
             await page.wait_for_function("document.querySelectorAll('#history-moments li').length === 1")
             check('moment deleted, the other kept', await page.locator('#history-moments li').count() == 1 and 'nálada 4/5' not in await text(page, '#history-moments'))
@@ -303,7 +303,7 @@ async def main():
                 await page.goto(URL + '#/pokrok/telo'); await page.wait_for_selector('#body-systems-note'); await axe('Pokrok > Tělo hourly (note)')
                 await page.goto(URL + '#/dnes'); await page.wait_for_selector('#slip-card'); await page.click('#slip-card summary'); await axe('Dnes slip form')
                 await page.check('input[name=when][value=exact]'); await axe('Dnes slip form, exact time')
-                await page.goto(URL + '#/historie'); await page.wait_for_selector('#history-hours'); await axe('Historie hourly')
+                await page.goto(URL + '#/zaznamy/pocity'); await page.wait_for_selector('#history-hours'); await axe('Pocity hourly (moment form open, history)')
             await ctx.close()
             await b.close()
     finally:

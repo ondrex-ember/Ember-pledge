@@ -36,9 +36,26 @@ import { systemOf } from '../domain/units.js';
 import { syncQuietly } from './achievements-sync.js';
 import { toggleCareNeed } from './care.js';
 import { el } from './dom.js';
+import { glyph } from './icons.js';
 import { slipForm } from './slip.js';
 
 const c = msg.craving;
+
+// Where the "back" chevron of the running craving goes: to the screen the person came from inside the app (Dnes, Svět,
+// Chutě), else to the overview of the cravings. Remembered from the last hash change; a reload at #/chut has none.
+const BACK_FALLBACK = '#/zaznamy/chute';
+let cameFrom = null;
+if (typeof window !== 'undefined') {
+  window.addEventListener('hashchange', (event) => {
+    let from = '';
+    try {
+      from = new URL(event.oldURL).hash;
+    } catch {
+      from = '';
+    }
+    cameFrom = from !== '' && from !== '#/chut' ? from : null;
+  });
+}
 const g = msg.body.game;
 const h = msg.body.hours;
 const EXTRAS = Object.freeze(COPING.filter((id) => !NEED_COPING.includes(id) && id !== 'other'));
@@ -317,6 +334,33 @@ function retroForm({ onSave }) {
   return form;
 }
 
+/** The card with the "Mám chuť" button (idle screen and Záznamy > Chutě). `onStarted` defaults to opening #/chut. */
+export function cravingStartCard({ db, onStarted = null }) {
+  return el(
+    'section',
+    { class: 'card', id: 'craving-start-card', 'aria-labelledby': 'craving-start-h' },
+    el('h3', { id: 'craving-start-h' }, c.startHeading),
+    el('p', {}, c.intro),
+    el('p', { class: 'muted' }, c.startText),
+    cravingEntry({ db, bare: true, onStarted })
+  );
+}
+
+/** The collapsed "Měl/a jsem chuť dřív" card; `onSaved` runs after the record was stored. */
+export function cravingRetroCard({ db, onSaved }) {
+  return el(
+    'details',
+    { class: 'card', id: 'craving-retro' },
+    el('summary', {}, c.retro.summary),
+    retroForm({
+      onSave: async (record) => {
+        await putRecord(db, STORE.CRAVING_EPISODES, record);
+        await onSaved();
+      },
+    })
+  );
+}
+
 // ---------------------------------------------------------------- the screen
 
 function safetyCard() {
@@ -329,7 +373,8 @@ function safetyCard() {
   );
 }
 
-function helpCard() {
+/** The "Potřebuju pomoc" link (155 and 112 and the questionnaire live behind it). */
+export function helpCard() {
   return el(
     'p',
     { class: 'needs-help' },
@@ -350,9 +395,21 @@ function resultCard(result) {
   return card;
 }
 
+/** The chevron link above the craving screen: back to where the person came from, else to Záznamy > Chutě. */
+function backLink() {
+  const link = el('a', { class: 'back-link', id: 'craving-return', href: BACK_FALLBACK }, glyph('chevronLeft'), el('span', { class: 'sr-only' }, c.back));
+  link.addEventListener('click', (event) => {
+    if (cameFrom === null) return;
+    event.preventDefault();
+    history.back();
+  });
+  return link;
+}
+
 export function renderCraving(container, ctx) {
   const { db } = ctx;
-  container.append(el('h2', {}, msg.views.craving.title, ' ', el('span', { class: 'badge' }, c.badge)));
+  const heading = el('h2', {}, msg.views.craving.title);
+  container.append(el('div', { class: 'view-head' }, backLink(), heading, ' ', el('span', { class: 'badge' }, c.badge)));
   if (!db) {
     container.append(el('p', { role: 'alert' }, msg.errors.storage));
     return;
@@ -395,6 +452,7 @@ export function renderCraving(container, ctx) {
     const data = { nowMs, episodes, careActions, moments, anchorMs, catalog, system: systemOf(profile) };
     const running = runningEpisode(episodes);
     const parts = [];
+    heading.textContent = running ? c.heading : msg.views.craving.title;
     if (result) parts.push(resultCard(result));
     if (running) {
       const view = runningView({ ...data, episode: running });
@@ -411,26 +469,14 @@ export function renderCraving(container, ctx) {
   }
 
   function idleView({ nowMs, episodes }) {
-    const start = el(
-      'section',
-      { class: 'card', id: 'craving-start-card', 'aria-labelledby': 'craving-start-h' },
-      el('h3', { id: 'craving-start-h' }, c.startHeading),
-      el('p', {}, c.intro),
-      el('p', { class: 'muted' }, c.startText),
-      cravingEntry({ db, bare: true, onStarted: () => { result = null; return load(); } })
-    );
-    const retro = el(
-      'details',
-      { class: 'card', id: 'craving-retro' },
-      el('summary', {}, c.retro.summary),
-      retroForm({
-        onSave: async (record) => {
-          await putRecord(db, STORE.CRAVING_EPISODES, record);
-          result = null;
-          await load(c.retro.saved);
-        },
-      })
-    );
+    const start = cravingStartCard({ db, onStarted: () => { result = null; return load(); } });
+    const retro = cravingRetroCard({
+      db,
+      onSaved: async () => {
+        result = null;
+        await load(c.retro.saved);
+      },
+    });
     return [start, retro, statsCard(episodes, nowMs), helpCard()];
   }
 
@@ -467,9 +513,9 @@ export function renderCraving(container, ctx) {
     }
 
     // --- intensity (optional; the highest value entered counts)
-    const intensity = el('fieldset', { id: 'craving-intensity' }, el('legend', {}, c.intensityLegend));
+    const intensity = el('fieldset', { id: 'craving-intensity', class: 'segments' }, el('legend', {}, c.intensityLegend));
     const radios = new Map();
-    for (const value of ['', '1', '2', '3', '4', '5']) {
+    for (const value of ['1', '2', '3', '4', '5', '']) {
       const input = el('input', { type: 'radio', name: 'intensity', value, checked: value === String(current.peak_intensity ?? '') });
       radios.set(value, input);
       input.addEventListener('change', () =>
@@ -479,7 +525,7 @@ export function renderCraving(container, ctx) {
           if (stored) stored.checked = true;
         }, c.errors.step)
       );
-      intensity.append(el('label', { class: 'choice' }, input, ` ${value === '' ? c.intensityNone : c.intensity(Number(value))}`));
+      intensity.append(el('label', { class: value === '' ? 'segment segment-none' : 'segment' }, input, el('span', {}, value === '' ? c.intensityNone : c.intensity(Number(value)))));
     }
 
     // --- what could be tried: the five needs of the game (care actions) and two extras of the craving screen
@@ -531,7 +577,7 @@ export function renderCraving(container, ctx) {
 
     // --- the two ways out of a running craving
     const closeSlot = el('div', { id: 'craving-close-slot' });
-    const passedButton = el('button', { type: 'button', id: 'craving-passed', 'aria-expanded': 'false', 'aria-controls': 'craving-close-slot' }, c.passedButton);
+    const passedButton = el('button', { type: 'button', id: 'craving-passed', class: 'exit-passed', 'aria-expanded': 'false', 'aria-controls': 'craving-close-slot' }, c.passedButton);
     passedButton.addEventListener('click', () =>
       run(async () => {
         const nowAtOpen = Date.now();
@@ -555,7 +601,7 @@ export function renderCraving(container, ctx) {
       }, c.errors.step)
     );
 
-    const drankButton = el('button', { type: 'button', id: 'craving-drank', 'aria-expanded': 'false', 'aria-controls': 'craving-drank-card' }, c.drankButton);
+    const drankButton = el('button', { type: 'button', id: 'craving-drank', class: 'exit-drank', 'aria-expanded': 'false', 'aria-controls': 'craving-drank-card' }, c.drankButton);
     const drankCard = el(
       'section',
       { class: 'card', id: 'craving-drank-card', 'aria-labelledby': 'craving-drank-h' },
@@ -592,16 +638,16 @@ export function renderCraving(container, ctx) {
     const timerCard = el(
       'section',
       { class: 'card', id: 'craving-card', 'aria-labelledby': 'craving-h' },
-      el('h3', { id: 'craving-h' }, c.heading),
+      el('h3', { id: 'craving-h', class: 'timer-label' }, c.elapsedLabel),
       timerEl,
       el('p', { class: 'muted' }, c.started(formatDateTime(startedAtMs(current)))),
       el('p', { class: 'muted' }, c.intro),
       intensity
     );
-    const exits = el('div', { id: 'craving-exits', class: 'card' }, el('p', { class: 'actions' }, passedButton, drankButton), closeSlot);
+    const exits = el('div', { id: 'craving-exits', class: 'exits' }, el('p', { class: 'actions exit-actions' }, passedButton, drankButton), closeSlot);
 
     const hourly = hourlyState({ anchorMs, nowMs });
-    const nodes = [timerCard, tryCard, soft, ...(hourly.safetyStrip ? [safetyCard()] : []), helpCard(), exits, drankCard];
+    const nodes = [timerCard, tryCard, soft, ...(hourly.safetyStrip ? [safetyCard()] : []), exits, drankCard, helpCard()];
 
     syncNeeds().catch(() => {});
 

@@ -6,7 +6,7 @@
 import { msg } from '../i18n/index.js';
 import { STORE, getAll, getProfile, putRecord, saveProfile } from '../data/db.js';
 import { avatarTierFor, nextAvatarTier } from '../domain/body.js';
-import { buildMoment, currentMood, hourlyState } from '../domain/body-hours.js';
+import { currentMood, hourlyState } from '../domain/body-hours.js';
 import { minutesOf } from '../domain/craving.js';
 import { gameState, needWindow } from '../domain/game.js';
 import { SCENE_TOTAL, sceneDays } from '../domain/scene.js';
@@ -15,6 +15,7 @@ import { VIEW_TICK_MS, bodyDisclaimer, safetyStrip } from './body-parts.js';
 import { toggleCareNeed } from './care.js';
 import { cravingCard, cravingEntry } from './craving.js';
 import { el } from './dom.js';
+import { momentForm } from './moment-form.js';
 import { runFlame, stopFlameLoops } from './flame-avatar.js';
 import { needsCard, syncNeedsCard } from './needs.js';
 import { worldCard, syncWorldCard } from './world.js';
@@ -29,10 +30,6 @@ const CRAVING_NOTE_MS = 15 * 60_000;
 let lastBurstSeenMs = 0;
 
 const h = msg.body.hours;
-
-function newId() {
-  return globalThis.crypto.randomUUID();
-}
 
 /** `YYYY-MM-DDTHH:MM` in local time, the value format of <input type="datetime-local">. */
 function localInputValue(ms) {
@@ -77,51 +74,6 @@ function startForm({ nowMs, prefillMs, collapsed, onSave }) {
     form,
     el('p', { class: 'muted' }, h.start.none)
   );
-}
-
-function momentForm({ nowMs, onSave }) {
-  const mood = el('select', { id: 'moment-mood', name: 'mood' }, el('option', { value: '' }, h.moment.moodNone));
-  for (let n = 1; n <= 5; n += 1) mood.append(el('option', { value: String(n) }, msg.today.moodOption(n)));
-  const severity = el('select', { id: 'moment-severity', name: 'severity' });
-  for (let n = 1; n <= 5; n += 1) severity.append(el('option', { value: String(n) }, String(n)));
-  const at = el('input', { id: 'moment-at', name: 'at', type: 'datetime-local', max: localInputValue(nowMs) });
-  const message = el('p', { id: 'moment-message', role: 'status' });
-  const form = el(
-    'form',
-    { id: 'moment-form' },
-    el('p', {}, h.moment.intro),
-    el('p', {}, el('label', { for: 'moment-mood' }, `${h.moment.mood} `), mood),
-    el('p', {}, el('label', { for: 'moment-symptom' }, `${h.moment.symptom} `), el('input', { id: 'moment-symptom', name: 'symptom', type: 'text', maxlength: '80' })),
-    el('p', {}, el('label', { for: 'moment-severity' }, `${h.moment.severity} `), severity),
-    el('p', {}, el('label', { for: 'moment-notes' }, h.moment.notes), el('br'), el('textarea', { id: 'moment-notes', name: 'notes', rows: '2', maxlength: '2000' })),
-    el('p', {}, el('label', { for: 'moment-at' }, `${h.moment.when} `), at),
-    message,
-    el('p', { class: 'actions' }, el('button', { type: 'submit', id: 'moment-save' }, h.moment.save))
-  );
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    message.textContent = '';
-    const moodValue = form.elements.mood.value;
-    try {
-      const nowAtSubmit = Date.now();
-      const record = buildMoment(
-        {
-          atMs: at.value === '' ? nowAtSubmit : new Date(at.value).getTime(),
-          nowMs: nowAtSubmit,
-          mood: moodValue === '' ? null : Number(moodValue),
-          symptoms: [{ name: form.elements.symptom.value, severity: Number(severity.value) }],
-          notes: form.elements.notes.value,
-        },
-        { newId }
-      );
-      await onSave(record);
-      form.reset();
-      message.textContent = h.moment.saved;
-    } catch (error) {
-      message.textContent = error?.code === 'empty' ? h.moment.empty : (h.moment.errors[error?.code] ?? h.moment.failed);
-    }
-  });
-  return el('details', { class: 'card', id: 'moment-card' }, el('summary', {}, h.moment.heading), form);
 }
 
 /** Daily phase: says that the hourly journey is over and what the next day-based upgrade is. */

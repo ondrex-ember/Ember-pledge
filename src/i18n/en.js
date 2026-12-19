@@ -67,6 +67,9 @@ export const en = Object.freeze({
     milestones: 'Milestones',
     savings: 'Savings',
     body: 'Body',
+    calendar: 'Calendar',
+    cravings: 'Cravings',
+    feelings: 'Feelings',
   }),
 
   appearance: Object.freeze({
@@ -79,6 +82,34 @@ export const en = Object.freeze({
 
   views: Object.freeze({
     bodySystems: Object.freeze({ title: 'Body' }),
+    history: Object.freeze({ title: 'Calendar' }),
+    cravings: Object.freeze({ title: 'Cravings' }),
+    feelings: Object.freeze({ title: 'Feelings' }),
+  }),
+
+  feelings: Object.freeze({
+    intro: 'Note how you feel right now. Entries are optional and stay on this device only.',
+  }),
+
+  history: Object.freeze({
+    prevMonth: 'Previous month',
+    nextMonth: 'Next month',
+    gridHint: 'Tap a day to record or edit it. Today is confirmed tomorrow, on the Today screen.',
+    legendLabel: 'What the marks mean',
+    today: 'today',
+    yesterday: "Yesterday's entry",
+    listHeading: 'Days of the month',
+    status: Object.freeze({ confirmed: 'No alcohol', lapse: 'Non-abstinent day', open: 'Today: still open', unrecorded: 'No entry', future: 'Not yet' }),
+  }),
+
+  craving: Object.freeze({
+    heading: 'Craving right now',
+    elapsedLabel: 'Time elapsed',
+    back: 'Back',
+    log: Object.freeze({
+      intro: 'Record a new craving here, add an earlier one and read your own numbers.',
+      running: 'A craving is running right now.',
+    }),
   }),
 
   today: Object.freeze({

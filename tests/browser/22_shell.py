@@ -20,9 +20,11 @@ ROUTES = {
     '#/svet': ('Svět', '#body-content, #start-form', None),
     '#/telo': ('Svět', '#body-content, #start-form', None),
     '#/svet/dum': ('Svět', '#body-content, #start-form', None),
-    '#/zaznamy': ('Záznamy', '#history-month', None),
-    '#/historie': ('Záznamy', '#history-month', None),
-    '#/zaznamy/kalendar': ('Záznamy', '#history-month', None),
+    '#/zaznamy': ('Záznamy', '#history-month', 'Kalendář'),
+    '#/historie': ('Záznamy', '#history-month', 'Kalendář'),
+    '#/zaznamy/kalendar': ('Záznamy', '#history-month', 'Kalendář'),
+    '#/zaznamy/chute': ('Záznamy', '#craving-start-card, #craving-card', 'Chutě'),
+    '#/zaznamy/pocity': ('Záznamy', '#moment-form', 'Pocity'),
     '#/pokrok/milniky': ('Pokrok', '#unlocked-none, #unlocked-list', 'Milníky'),
     '#/uspechy': ('Pokrok', '#unlocked-none, #unlocked-list', 'Milníky'),
     '#/pokrok': ('Pokrok', '#unlocked-none, #unlocked-list', 'Milníky'),
@@ -73,11 +75,18 @@ async def main():
                 check(f'{h}: sub-tab is {sub}', subs == ([sub] if sub else []), subs)
                 check(f'{h}: the address is not rewritten', page.url.endswith(h), page.url)
 
-            # ---- the sub-navigation exists on Pokrok only, with its own label
+            # ---- Záznamy (build 31): Kalendář, Chutě, Pocity
+            await page.goto(URL + '#/zaznamy'); await page.wait_for_selector('.shell-subnav')
+            subtabs = await page.evaluate("[...document.querySelectorAll('.shell-subnav a')].map(a => a.textContent.trim())")
+            check('Záznamy has a sub-navigation with three links: Kalendář, Chutě, Pocity', subtabs == ['Kalendář', 'Chutě', 'Pocity'], subtabs)
+            await page.click('.shell-subnav a[href="#/zaznamy/pocity"]'); await page.wait_for_selector('#moment-form')
+            check('click on a Záznamy sub-tab keeps the tab and marks the sub-tab', await current_tabs(page) == ['Záznamy'] and await current_subs(page) == ['Pocity'])
+
+            # ---- the sub-navigation of Pokrok, with its own label
             await page.goto(URL + '#/pokrok/milniky'); await page.wait_for_selector('.shell-subnav')
             check('Pokrok has a sub-navigation with three links: Milníky, Tělo, Úspora', await page.evaluate("[...document.querySelectorAll('.shell-subnav a')].map(a => a.textContent.trim())") == ['Milníky', 'Tělo', 'Úspora'], await page.evaluate("[...document.querySelectorAll('.shell-subnav a')].map(a => a.textContent.trim())"))
             check('the sub-navigation is a landmark with its own label', await page.get_attribute('.shell-subnav', 'aria-label') == 'Pokrok: oddíly', await page.get_attribute('.shell-subnav', 'aria-label'))
-            for h in ('#/dnes', '#/svet', '#/zaznamy', '#/profil', '#/dotaznik', '#/o-aplikaci'):
+            for h in ('#/dnes', '#/svet', '#/profil', '#/dotaznik', '#/o-aplikaci'):
                 await page.goto(URL + h); await page.wait_for_selector('#view')
                 check(f'{h}: no sub-navigation (fewer than two contents)', await page.locator('.shell-subnav').count() == 0)
 
@@ -131,7 +140,7 @@ async def main():
             # ---- widths: the bar fits, no horizontal scroll, every label is whole or wraps inside its tab
             for width in (320, 360, 390, 430, 768, 1024, 1440):
                 await page.set_viewport_size({'width': width, 'height': 844})
-                for h in ('#/dnes', '#/svet', '#/zaznamy', '#/pokrok/telo', '#/pokrok/uspora', '#/profil'):
+                for h in ('#/dnes', '#/svet', '#/zaznamy', '#/zaznamy/chute', '#/zaznamy/pocity', '#/pokrok/telo', '#/pokrok/uspora', '#/profil'):
                     await page.goto(URL + h); await page.wait_for_selector('#view'); await page.wait_for_timeout(120)
                     fit = await page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
                     check(f'{width}px {h}: no horizontal scroll', fit[0] <= fit[1] + 1, fit)

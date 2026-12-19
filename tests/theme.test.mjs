@@ -130,6 +130,8 @@ const CONTROL_PAIRS = [
   ['danger-border', 'danger-bg'],
   ['flame', 'surface'], ['flame', 'bg'],
   ['action-craving-edge', 'bg'], ['action-done-edge', 'bg'],
+  // Záznamy (build 31): the day marks of the calendar sit on the surface of its card; the muted ring and dash are text-grade.
+  ['action-done-edge', 'surface'], ['accent', 'surface'], ['muted', 'surface'],
 ];
 
 test('tokens.css: both themes define every semantic token, as plain hex colours after resolving references', () => {

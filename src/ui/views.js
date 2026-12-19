@@ -8,6 +8,8 @@ import { renderBar } from './bar.js';
 import { renderBody } from './body.js';
 import { renderBodySystems } from './body-systems.js';
 import { renderCraving } from './craving.js';
+import { renderCravingLog } from './craving-log.js';
+import { renderFeelings } from './feelings.js';
 import { renderHistory } from './history.js';
 import { renderRisk } from './risk.js';
 import { renderSettings } from './settings.js';
@@ -16,6 +18,8 @@ import { renderToday } from './today.js';
 export const VIEWS = Object.freeze({
   today: renderToday,
   history: renderHistory,
+  cravings: renderCravingLog,
+  feelings: renderFeelings,
   bar: renderBar,
   achievements: renderAchievements,
   body: renderBody,
