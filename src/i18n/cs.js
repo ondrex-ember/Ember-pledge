@@ -125,6 +125,13 @@ export const cs = Object.freeze({
       title: 'Můj svět',
       count: (n, total) => `${n} z ${total} předmětů`,
     }),
+    // The open day under the big number (build 30): how far the day is from the midnight after which it can be confirmed.
+    dayProgress: Object.freeze({
+      label: (n) => `${n}. potvrzený den`,
+      open: 'Dnešní den',
+      percent: (percent) => `${percent} % dne`,
+      aria: (percent) => `Dnešní den: uplynulo ${percent} % do půlnoci`,
+    }),
     streak: (days) => `Série: ${pluralDays(days)}`,
     streakNone: 'Série začne prvním dnem bez alkoholu, který potvrdíš po jeho skončení (zítra ráno za včerejšek).',
     greeting: (name) => `Ahoj, ${name}.`,
@@ -139,6 +146,9 @@ export const cs = Object.freeze({
     notClosed: 'Den bez alkoholu lze potvrdit až po jeho skončení, tedy od půlnoci.',
     // Morning card for yesterday (MRD 4.2a).
     morning: Object.freeze({
+      // The row that opens the card (build 30): the name and, when the card is closed, the short state of yesterday.
+      row: 'Včerejší záznam',
+      rowState: Object.freeze({ unrecorded: 'čeká na zápis', confirmed: 'bez alkoholu', lapse: 'neabstinentní den' }),
       heading: (date) => `Jak se dařilo včera (${date})?`,
       intro: 'Den se potvrzuje až po skončení. Zapiš, jak to doopravdy bylo; nic se nepředvybírá.',
       yes: 'Bez alkoholu',

@@ -48,7 +48,8 @@ async def main():
 
             # a lapse never removes anything
             before=await page.evaluate("document.querySelectorAll('#unlocked-list li').length")
-            await page.click('nav a[href="#/dnes"]'); await page.wait_for_selector('#morning-details')
+            await page.click('nav a[href="#/dnes"]'); await page.wait_for_selector('#morning-details', state='attached')
+            await page.evaluate("document.querySelector('#morning-row').open = true")
             await page.click('#morning-details summary')
             await page.check('#morning-details input[name=abstinent][value=no]'); await page.click('#morning-details button[type=submit]')
             await page.wait_for_selector("#today-message:has-text('Uloženo.')")

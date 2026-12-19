@@ -118,6 +118,10 @@ const TEXT_PAIRS = [
   ['accent-fg', 'accent'],
   ['link', 'bg'], ['link', 'surface'], ['link', 'tint'], ['link', 'tint-2'],
   ['header-fg', 'header-bg'], ['badge-fg', 'badge-bg'],
+  // Dnes (build 30): the hero card and the two big action buttons (both ends of their gradients).
+  ['fg', 'hero-from'], ['fg', 'hero-to'], ['muted', 'hero-from'], ['muted', 'hero-to'],
+  ['action-craving-fg', 'action-craving-from'], ['action-craving-fg', 'action-craving-to'],
+  ['action-done-fg', 'action-done-from'], ['action-done-fg', 'action-done-to'],
 ];
 const CONTROL_PAIRS = [
   ['focus', 'bg'], ['focus', 'surface'], ['focus', 'nav-bg'], ['header-fg', 'header-bg'],
@@ -125,6 +129,7 @@ const CONTROL_PAIRS = [
   ['accent', 'nav-bg'], ['accent', 'bg'],
   ['danger-border', 'danger-bg'],
   ['flame', 'surface'], ['flame', 'bg'],
+  ['action-craving-edge', 'bg'], ['action-done-edge', 'bg'],
 ];
 
 test('tokens.css: both themes define every semantic token, as plain hex colours after resolving references', () => {

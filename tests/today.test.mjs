@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import { localDate } from '../src/domain/streak.js';
-import { buildCheckin, profileWithCurrency, profileWithRelapseMode, relapseModeOf } from '../src/domain/today.js';
+import { buildCheckin, dayProgress, profileWithCurrency, profileWithRelapseMode, relapseModeOf } from '../src/domain/today.js';
 import { createValidator } from '../src/data/schema-validator.js';
 import { pluralDays } from '../src/i18n/cs.js';
 
@@ -132,4 +132,14 @@ test('profileWithCurrency keeps other settings and stays schema-valid', () => {
   assert.equal(profileWithRelapseMode(next, 'reset_streak').settings.currency, 'EUR');
   assert.throws(() => profileWithCurrency(null, 'eur'), RangeError);
   assert.throws(() => profileWithCurrency(null, 'EURO'), RangeError);
+});
+
+test('dayProgress: whole percent of the local day, 0 at midnight, never 100 before the next one', () => {
+  assert.equal(dayProgress(new Date(2026, 11, 18, 0, 0, 0).getTime()), 0);
+  assert.equal(dayProgress(new Date(2026, 11, 18, 6, 0, 0).getTime()), 25);
+  assert.equal(dayProgress(new Date(2026, 11, 18, 12, 0, 0).getTime()), 50);
+  assert.equal(dayProgress(new Date(2026, 11, 18, 18, 0, 0).getTime()), 75);
+  assert.equal(dayProgress(new Date(2026, 11, 18, 23, 59, 59).getTime()), 99);
+  assert.equal(dayProgress(new Date(2026, 11, 19, 0, 0, 0).getTime()), 0, 'the next day starts again at 0');
+  assert.ok(Number.isInteger(dayProgress(new Date(2026, 11, 18, 7, 7, 7).getTime())));
 });

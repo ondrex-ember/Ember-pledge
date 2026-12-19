@@ -61,6 +61,17 @@
   --hour-todo: #3a423b;
   --flame: #e8590c;
   --scrim: rgba(0, 0, 0, .7);
+  --hero-from: var(--atlas-deep);
+  --hero-to: var(--atlas-surface);
+  --hero-glow: #4a2d1a;
+  --action-craving-from: #a2592a;
+  --action-craving-to: #7a3f1d;
+  --action-craving-fg: #fff4e6;
+  --action-craving-edge: #d98a4e;
+  --action-done-from: #466447;
+  --action-done-to: #34503a;
+  --action-done-fg: #eef5e2;
+  --action-done-edge: #7f9d73;
 }
 
 /* Light: the palette the app had before the themes, on the same tokens. */
@@ -93,4 +104,15 @@
   --hour-todo: #e6e1da;
   --flame: #e8590c;
   --scrim: rgba(29, 37, 35, .55);
+  --hero-from: #fff3e2;
+  --hero-to: #ffffff;
+  --hero-glow: #ffd9b0;
+  --action-craving-from: #b45309;
+  --action-craving-to: #963f06;
+  --action-craving-fg: #ffffff;
+  --action-craving-edge: #963f06;
+  --action-done-from: #1f5f5b;
+  --action-done-to: #174946;
+  --action-done-fg: #ffffff;
+  --action-done-edge: #174946;
 }

@@ -74,7 +74,9 @@ async def main():
             check('one relapse event on the date of yesterday', len(data['relapses']) == 1 and ev['occurred_at'].startswith(yesterday + 'T23:10:00'), ev)
             check('drinks are stored with the typed values',
                   ev['drinks'] == [{'name': 'Pivo doma', 'count': 3, 'volume_ml': 500, 'abv_percent': 4.8}] and ev['notes'] == 'oslava', ev)
-            check('yesterday is a lapse with the portions shown', await page.locator('#morning-card[data-status=lapse]').count() == 1 and '3 porce' in await text(page, '#morning-card'), await text(page, '#morning-card'))
+            check('yesterday is a lapse: the closed row says so', await page.locator('#morning-card[data-status=lapse]').count() == 1 and not await page.evaluate("document.querySelector('#morning-row').open") and 'neabstinentní den' in await text(page, '#morning-row > summary'), await text(page, '#morning-row > summary'))
+            await page.evaluate("document.querySelector('#morning-row').open = true")
+            check('yesterday is a lapse with the portions shown', '3 porce' in await text(page, '#morning-card'), await text(page, '#morning-card'))
             check('a drink yesterday means nothing is confirmed', await text(page, '#confirmed-days') == 'Potvrzené dny celkem: 0')
             check('today stays open', 'zatím otevřený' in await text(page, '#today-status'))
             check('hours restart from the drink', 'Hodiny běží od' in await text(page, '#series-state'))

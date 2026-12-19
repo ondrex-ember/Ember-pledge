@@ -24,7 +24,7 @@ export const CHANGELOG = Object.freeze([
     version: '0.5.0',
     status: 'working',
     date: null,
-    builds: Object.freeze([18, 29]),
+    builds: Object.freeze([18, 30]),
     title: Object.freeze({ cs: 'Verzování, O aplikaci, Dům, Můj svět a vzhled Atlas' }),
     features: Object.freeze({
       cs: Object.freeze([
@@ -47,9 +47,10 @@ export const CHANGELOG = Object.freeze([
         'Pokrok má třetí oddíl Tělo (#/pokrok/telo): přehled systémů těla a jejich zdrojů se přesunul ze Světa, texty beze změny; Svět má na něj odkaz a obsahuje scénu, hodinovou cestu, Strážce ohně a Můj svět; upozornění k neověřenému obsahu je sdílená součást každé obrazovky, která ukazuje kapitoly hodin nebo systémy',
         'Čtení běhu (kotva, hodiny, série, hra, domov) je jedno sdílené místo pro Svět i Tělo; časovače obrazovek se při odchodu zastaví',
         'Nové Dnes: datum, malovaný plamen a velké číslo potvrzených dní s údajem, kolik dní a hodin uplynulo od začátku; v prvních 48 hodinách je v horní kartě hodinový blok (kapitola, uplynulý čas, 48 dílků, odpočet) a upozornění zůstává plně viditelné; rychlé akce Mám chuť, Dal/a jsem si a Potřebuju pomoc; Můj svět jako nehybná miniatura s odkazem na Svět. Svět si nechal scénu, Strážce ohně a Můj svět a odkazuje na Dnes; v prvních hodinách je pruh 155 / 112 před obrázkem. Světlé téma je schválené, anglické texty jsou pracovní překlady',
+        'Vzhled Dnes podle návrhu Atlas: velké číslo potvrzených dní vedle plamene, ukazatel otevřeného dne („N. potvrzený den“, kolik dne uplynulo do půlnoci), včerejšek jako jeden řádek, který se rozbalí, dvě velké akce (Mám chuť, Dal/a jsem si) a řádek Potřebuju pomoc, široká dlaždice Můj svět; beze změny pravidel',
       ]),
     }),
-    mrd: Object.freeze(['4.6e', '4.6f', '4.6g', '6.3', '8.4', '12.28', '12.29', '12.30', '12.31', '12.32', '12.33', '12.34', '12.35', '12.36', 'Příloha A']),
+    mrd: Object.freeze(['4.6e', '4.6f', '4.6g', '6.3', '8.4', '12.28', '12.29', '12.30', '12.31', '12.32', '12.33', '12.34', '12.35', '12.36', '12.37', 'Příloha A']),
   }),
   Object.freeze({
     version: '0.4.0',

@@ -51,9 +51,11 @@ async def main():
             check('yesterday confirmed: unrecorded day explained', 'Z toho 1 den bez záznamu' in await page.inner_text('#today-body'))
             check('yesterday confirmed: confirmed counter', await text(page, '#confirmed-days') == 'Potvrzené dny celkem: 3', await text(page, '#confirmed-days'))
             check('yesterday confirmed: today is still open', 'zatím otevřený' in await text(page, '#today-status'))
+            await page.evaluate("document.querySelector('#morning-row').open = true");  # an answered yesterday is a closed row (build 30)
             check('yesterday confirmed: card shows the state, no buttons', 'zapsaný jako den bez alkoholu' in await text(page, '#morning-state') and await page.locator('#morning-yes').count() == 0)
 
             # add mood, a symptom and a note containing markup to yesterday
+            await page.evaluate("document.querySelector('#morning-row').open = true")  # an answered yesterday is a closed row (build 30)
             await page.click('#morning-details summary')
             check('details form is pre-filled with the answer', await page.evaluate("document.querySelector('#morning-details input[value=yes]').checked"))
             await page.select_option('#mood', '4')
@@ -66,6 +68,7 @@ async def main():
             check('notes are text, not markup', await page.evaluate("document.querySelector('#notes').value") == '<b>poznámka</b>' and await page.evaluate("document.querySelectorAll('#today-body b').length") == 0)
 
             await page.reload(); await page.wait_for_selector('#today-status')
+            await page.evaluate("document.querySelector('#morning-row').open = true")
             await page.click('#morning-details summary')
             check('persists after reload (edit form pre-filled)',
                   await page.evaluate("document.querySelector('#morning-details input[value=yes]').checked") and await page.evaluate("document.querySelector('.symptom-row input[name=name]').value") == 'neklid')
@@ -76,6 +79,7 @@ async def main():
             await page.wait_for_selector("#today-message:has-text('Uloženo.')")
             count = await page.evaluate("""(async()=>{const m=await import('/src/data/db.js');const c=await m.openDb();const n=(await m.getAll(c,'daily_checkins')).length;c.close();return n})()""")
             check('editing yesterday does not duplicate the check-in', count == 3, count)
+            await page.evaluate("document.querySelector('#morning-row').open = true");
             check('lapse: gentle status text', 'Nic se neodebírá' in await text(page, '#morning-state'))
             check('lapse: streak restarts, confirmed days kept', (await text(page, '#confirmed-days')) == 'Potvrzené dny celkem: 2', await text(page, '#confirmed-days'))
             check('lapse: reset mode shows no streak', 'Série začne' in await text(page, '#streak-days'), await text(page, '#streak-days'))

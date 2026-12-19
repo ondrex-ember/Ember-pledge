@@ -61,7 +61,8 @@ async def main():
             check('flame grew with the milestone', await page.get_attribute('svg.avatar','data-tier')=='steady' and 'Stálý oheň' in await text(page,'#avatar-name'))
 
             # a relapse resets the body stages but the flame stays
-            await page.goto(URL+'#/dnes'); await page.wait_for_selector('#morning-details')
+            await page.goto(URL+'#/dnes'); await page.wait_for_selector('#morning-details', state='attached')
+            await page.evaluate("document.querySelector('#morning-row').open = true")
             await page.click('#morning-details summary')
             await page.check('#morning-details input[name=abstinent][value=no]'); await page.click('#morning-details button[type=submit]')
             await page.wait_for_selector("#today-message:has-text('Uloženo.')")

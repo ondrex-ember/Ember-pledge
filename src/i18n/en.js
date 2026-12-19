@@ -90,6 +90,16 @@ export const en = Object.freeze({
       title: 'My world',
       count: (n, total) => `${n} of ${total} objects`,
     }),
+    dayProgress: Object.freeze({
+      label: (n) => `Confirmed day ${n}`,
+      open: 'Today',
+      percent: (percent) => `${percent} % of the day`,
+      aria: (percent) => `Today: ${percent} % of the day has passed until midnight`,
+    }),
+    morning: Object.freeze({
+      row: "Yesterday's entry",
+      rowState: Object.freeze({ unrecorded: 'waiting for your entry', confirmed: 'no alcohol', lapse: 'non-abstinent day' }),
+    }),
   }),
 
   body: Object.freeze({

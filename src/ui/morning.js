@@ -9,6 +9,7 @@ import { msg, formatDate } from '../i18n/index.js';
 import { checkinForm } from './checkin-form.js';
 import { slipForm } from './slip.js';
 import { el } from './dom.js';
+import { glyph } from './icons.js';
 
 const t = msg.today.morning;
 
@@ -21,15 +22,14 @@ const t = msg.today.morning;
  *   `review` is the result of morningReview() (src/domain/today.js), never null here.
  */
 export function morningCard({ review, anchorMs, catalog, system, now, onConfirm, onRelapse, onDetails }) {
-  const card = el(
-    'section',
-    { class: 'card', id: 'morning-card', 'data-status': review.status, 'aria-labelledby': 'morning-h' },
-    el('h3', { id: 'morning-h' }, t.heading(formatDate(review.date)))
-  );
+  const card = el('section', { class: 'card morning-card', id: 'morning-card', 'data-status': review.status, 'aria-labelledby': 'morning-row-name' });
+  // The card is one row, "Včerejší záznam" (build 30). It is open while yesterday still waits for an answer (one tap
+  // away, as before) and closed once it is answered, showing only the short state.
+  const body = el('div', { class: 'morning-body' }, el('h3', { id: 'morning-h' }, t.heading(formatDate(review.date))));
   const message = el('p', { id: 'morning-error', role: 'alert' });
 
   if (review.status === 'unrecorded') {
-    card.append(el('p', {}, t.intro));
+    body.append(el('p', {}, t.intro));
     const yes = el('button', { type: 'button', id: 'morning-yes', class: 'big-button' }, t.yes);
     const no = el('button', { type: 'button', id: 'morning-no', class: 'big-button secondary', 'aria-expanded': 'false' }, t.no);
     const drinkPanel = el('div', { id: 'morning-drinks', hidden: true });
@@ -50,10 +50,10 @@ export function morningCard({ review, anchorMs, catalog, system, now, onConfirm,
       no.setAttribute('aria-expanded', String(!drinkPanel.hidden));
       if (!drinkPanel.hidden) drinkPanel.querySelector('input, select')?.focus();
     });
-    card.append(el('p', { class: 'actions' }, yes, no), drinkPanel, message);
+    body.append(el('p', { class: 'actions' }, yes, no), drinkPanel, message);
   } else {
-    card.append(el('p', { id: 'morning-state' }, t.state[review.status]));
-    if (review.portions > 0) card.append(el('p', { class: 'muted' }, t.portions(review.portions)));
+    body.append(el('p', { id: 'morning-state' }, t.state[review.status]));
+    if (review.portions > 0) body.append(el('p', { class: 'muted' }, t.portions(review.portions)));
   }
 
   // Mood, symptoms and a note for yesterday (also the place to correct the answer).
@@ -68,12 +68,27 @@ export function morningCard({ review, anchorMs, catalog, system, now, onConfirm,
       onSubmit: (values) => onDetails(values),
     })
   );
-  card.append(details);
+  body.append(details);
 
   if (review.olderUnrecorded > 0) {
-    card.append(
+    body.append(
       el('p', { class: 'muted', id: 'morning-older' }, `${t.older(review.olderUnrecorded)} `, el('a', { href: '#/zaznamy' }, t.olderLink))
     );
   }
+  card.append(
+    el(
+      'details',
+      { class: 'morning-row', id: 'morning-row', open: review.status === 'unrecorded' },
+      el(
+        'summary',
+        {},
+        glyph('edit'),
+        el('span', { class: 'morning-row-name', id: 'morning-row-name' }, t.row),
+        el('span', { class: 'morning-row-state muted' }, t.rowState[review.status]),
+        el('span', { class: 'row-chevron', 'aria-hidden': 'true' })
+      ),
+      body
+    )
+  );
   return card;
 }

@@ -16,6 +16,24 @@ const ICONS = Object.freeze({
 
 export const ICON_NAMES = Object.freeze(Object.keys(ICONS));
 
+// Extra glyphs of the buttons and rows of Dnes (build 30): same style as the tabs, not tabs themselves.
+const GLYPHS = Object.freeze({
+  flame: ICONS.flame,
+  edit: () => [svg('path', { d: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4' })],
+  check: () => [svg('circle', { cx: 12, cy: 12, r: 9 }), svg('path', { d: 'm8 12.5 3 3 5-6' })],
+});
+
+/** A decorative 24 px glyph for a button or a row (aria-hidden: the text next to it is the name). */
+export function glyph(name) {
+  const build = GLYPHS[name];
+  if (!build) throw new Error(`unknown glyph: ${name}`);
+  return svg(
+    'svg',
+    { class: 'glyph', viewBox: '0 0 24 24', width: 24, height: 24, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' },
+    ...build()
+  );
+}
+
 /** A 24 px decorative icon (aria-hidden: the tab's text label is its name). */
 export function icon(name) {
   const build = ICONS[name];

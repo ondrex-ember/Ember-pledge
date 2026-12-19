@@ -28,7 +28,7 @@ import { morningCard } from './morning.js';
 import { loadRunSnapshot } from './run-snapshot.js';
 import { seriesCard } from './series.js';
 import { slipSection } from './slip.js';
-import { redrawHeroFlame, syncSince, todayActions, todayHero } from './today-hero.js';
+import { redrawHeroFlame, syncDayProgress, syncSince, todayActions, todayHero } from './today-hero.js';
 import { worldPortal } from './world-portal.js';
 import { syncQuietly } from './achievements-sync.js';
 import { el } from './dom.js';
@@ -137,42 +137,46 @@ export function renderToday(container, ctx) {
     // The miniature of the home has its own flame, drawn without a frame loop: Dnes keeps exactly one running flame.
     const portalFlame = runFlame({ state, game, tierId: tier.id, mood, animate: false });
 
+    // What waits for an answer (yesterday) sits right under the hero; otherwise the home tile does, as in the mockup.
+    const pending = review?.status === 'unrecorded';
+    const morning = review
+      ? [
+          morningCard({
+            review,
+            anchorMs: anchor?.ms ?? null,
+            catalog,
+            system,
+            onConfirm: async () => {
+              // errors reach the card, which shows its own message
+              await saveCheckin(
+                db,
+                buildCheckin({ date: review.date, abstinent: true, mood: null, symptoms: [], notes: '' }, { existing: null, newId, today })
+              );
+              const note = await unlockedNote();
+              // the answer is saved; a failed reload must not look like a failed save
+              refresh(t.morning.saved + note).catch(() => {
+                if (body.isConnected) status.textContent = t.loadFailed;
+              });
+            },
+            onRelapse: saveRelapse,
+            onDetails: (values) =>
+              run(async () => {
+                await saveCheckin(db, buildCheckin(values, { existing: review.checkin, newId, today }));
+                await refresh(t.saved + (await unlockedNote()));
+              }),
+          }),
+        ]
+      : [];
+    const portal = worldPortal({ homeDays, tierId: portalFlame.tierId, avatar: portalFlame.avatar });
+
     body.replaceChildren(
       // 155 / 112 comes before the picture while it is due (until 72 h after the last drink).
       ...(state.safetyStrip ? [safetyStrip()] : []),
-      todayHero({ nowMs, name: profile?.avatar_name ?? '', state, summary, game, tierId: tier.id, mood }),
-      ...(review
-        ? [
-            morningCard({
-              review,
-              anchorMs: anchor?.ms ?? null,
-              catalog,
-              system,
-              onConfirm: async () => {
-                // errors reach the card, which shows its own message
-                await saveCheckin(
-                  db,
-                  buildCheckin({ date: review.date, abstinent: true, mood: null, symptoms: [], notes: '' }, { existing: null, newId, today })
-                );
-                const note = await unlockedNote();
-                // the answer is saved; a failed reload must not look like a failed save
-                refresh(t.morning.saved + note).catch(() => {
-                  if (body.isConnected) status.textContent = t.loadFailed;
-                });
-              },
-              onRelapse: saveRelapse,
-              onDetails: (values) =>
-                run(async () => {
-                  await saveCheckin(db, buildCheckin(values, { existing: review.checkin, newId, today }));
-                  await refresh(t.saved + (await unlockedNote()));
-                }),
-            }),
-          ]
-        : []),
+      todayHero({ nowMs, name: profile?.avatar_name ?? '', state, summary, game, tierId: tier.id, mood, pendingYesterday: pending }),
+      ...(pending ? [...morning, portal] : [portal, ...morning]),
       todayActions({ db, episode: running, nowMs, onSlip: openSlip }),
       // The hour block (first 48 hours) is body content: the disclaimer is always shown with it (MRD 12.35).
       ...(state.mode === 'hours' ? [bodyDisclaimer()] : []),
-      worldPortal({ homeDays, tierId: portalFlame.tierId, avatar: portalFlame.avatar }),
       summarySection(summary),
       ...thresholdNote,
       ...(prompt ? [riskSection({ prompt })] : []),
@@ -242,6 +246,7 @@ export function renderToday(container, ctx) {
       }
     } else if (state.mode === 'days') {
       syncSince(hero, { anchorMs: rendered.anchorMs, nowMs });
+      syncDayProgress(hero, nowMs);
     }
   }
 

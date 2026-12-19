@@ -147,6 +147,20 @@ export function profileWithAbstinenceStart(profile, atMs, nowMs) {
   return { ...(profile ?? {}), abstinence_started_at: toLocalRfc3339(atMs) };
 }
 
+// ---------------------------------------------------------------- the day in progress (build 30)
+
+/**
+ * How much of the local calendar day has passed at `nowMs`, in whole percent (0 to 99): the bar under the big number of Dnes.
+ * A day is confirmed only after it is over (MRD 4.2a), so the bar only shows how far the open day is from that moment;
+ * it never reaches 100 before midnight, and it carries no rule. Uses the device's local day (also on days that are 23 or 25 h long).
+ */
+export function dayProgress(nowMs) {
+  const now = new Date(nowMs);
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+  return Math.min(99, Math.max(0, Math.floor(((nowMs - start) / (end - start)) * 100)));
+}
+
 // ---------------------------------------------------------------- morning review ("včerejšek")
 
 /**
