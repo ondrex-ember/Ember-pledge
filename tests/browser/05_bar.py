@@ -43,8 +43,14 @@ async def main():
             check('chart rendered, role=img', await page.locator('svg.chart[role=img]').count()==1 and await page.locator('svg.chart rect').count()==7)
             check('no style attributes (CSP)', await page.locator('[style]').count()==0)
             # currency
+            # build 33: the currency is chosen in Profil > Jednotky a měna; the editor of Úspora shows a note with a link to it
             await page.click('#bar-editor summary')
-            await page.select_option('#bar-currency','EUR'); await page.wait_for_selector("#bar-message:has-text('Měna uložena')")
+            check('editor shows the currency note and a link to Profil, no select', await page.locator('#bar-currency').count()==0 and 'CZK' in await text(page,'#bar-currency-note') and await page.get_attribute('#bar-currency-link','href')=='#/profil', await text(page,'#bar-currency-note'))
+            await page.click('#bar-currency-link'); await page.wait_for_selector('#set-units'); await page.click('#set-units > summary')
+            await page.select_option('#settings-currency','EUR'); await page.wait_for_selector("#settings-message:has-text('Měna uložena')")
+            await page.goto(URL+'#/pokrok/uspora'); await page.wait_for_selector('#bar-money')
+            await page.click('#bar-editor summary')
+            check('the note follows the saved currency', 'EUR' in await text(page,'#bar-currency-note'), await text(page,'#bar-currency-note'))
             check('currency applied to money', 'EUR' in await text(page,'#bar-money') or '€' in await text(page,'#bar-money'), await text(page,'#bar-money'))
             prof=await page.evaluate("""(async()=>{const d=await import('/src/data/db.js');const c=await d.openDb();const p=await d.getProfile(c);c.close();return p&&p.settings&&p.settings.currency})()""")
             check('currency persisted in profile', prof=='EUR', prof)

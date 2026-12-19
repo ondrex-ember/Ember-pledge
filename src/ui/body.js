@@ -11,7 +11,7 @@ import { minutesOf } from '../domain/craving.js';
 import { gameState, needWindow } from '../domain/game.js';
 import { SCENE_TOTAL, sceneDays } from '../domain/scene.js';
 import { profileWithAbstinenceStart } from '../domain/today.js';
-import { VIEW_TICK_MS, bodyDisclaimer, safetyStrip } from './body-parts.js';
+import { VIEW_TICK_MS, safetyStrip } from './body-parts.js';
 import { toggleCareNeed } from './care.js';
 import { cravingCard, cravingEntry } from './craving.js';
 import { el } from './dom.js';
@@ -108,9 +108,8 @@ export function renderBody(container, ctx) {
   const { db } = ctx;
   container.append(el('h2', {}, msg.views.body.title));
 
-  // The disclaimer is part of the view, always visible, not dismissable and not collapsed (a shared component: body-parts.js).
-  container.append(bodyDisclaimer());
-
+  // Build 33: the home (Svět) carries no disclaimer card; it opens with the picture of the home. The disclaimer stays, always
+  // visible, on the views that show hour chapters or system cards: Dnes (first 48 h) and Pokrok > Tělo (MRD 12.35, 12.40).
   if (!db) {
     container.append(el('p', { role: 'alert' }, msg.errors.storage));
     return null;

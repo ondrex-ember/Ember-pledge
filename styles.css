@@ -548,3 +548,28 @@ button.cal-day[aria-pressed="true"] { border-color: var(--accent); }
 .bar-hero .hero-number[data-size="s"] { font-size: clamp(1.8rem, 9vw, 2.6rem); }
 .bar-hero .hero-portions { margin: 0 0 .5rem; font: 700 1.2rem/1.2 var(--atlas-serif); }
 .bar-hero .muted { margin: 0; font-size: .9rem; }
+
+/* Build 33 (B2b, Profil): header, rows that open in place (profile parts and settings), status line. Tokens only. */
+.profile-head { display: flex; align-items: center; gap: 1rem; background: radial-gradient(circle at 20% 72%, var(--hero-glow), transparent 62%), linear-gradient(180deg, var(--hero-from), var(--hero-to)); }
+.profile-avatar { box-sizing: border-box; flex: none; display: flex; align-items: center; justify-content: center; width: 3.5rem; height: 3.5rem; font: 700 1.6rem/1 var(--atlas-serif); color: var(--flame); background: var(--tint); border: 1px solid var(--border); border-radius: 50%; }
+.profile-avatar .glyph { width: 1.8rem; height: 1.8rem; }
+.profile-head-text { min-width: 0; }
+.profile-head-text p { margin: 0; overflow-wrap: anywhere; }
+.profile-name { font: 700 1.35rem/1.25 var(--atlas-serif); }
+.profile-head-text .muted { font-size: .9rem; }
+.profile-head-text .badge { margin-left: 0; }
+
+#settings-message:not(:empty) { position: sticky; top: .5rem; z-index: 4; border: 1px solid var(--border); }
+.settings-heading { margin: 1.5rem 0 .25rem; font-size: 1.25rem; }
+
+.fold-row { padding: .25rem 1rem; }
+.fold-row > summary { display: flex; align-items: center; gap: .75rem; min-height: 3.25rem; padding: .35rem 0; list-style: none; cursor: pointer; }
+.fold-row > summary::-webkit-details-marker { display: none; }
+.fold-row > summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.fold-row > summary .fold-row-name { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 1.1rem; overflow-wrap: anywhere; }
+.fold-row-value { flex: 0 1 auto; margin: 0; font-size: .9rem; text-align: right; overflow-wrap: anywhere; }
+.fold-row[open] > summary .row-chevron { transform: rotate(45deg); }
+.fold-row[open] > summary { border-bottom: 1px solid var(--border); margin-bottom: .5rem; }
+.fold-row-body h4 { margin: 1rem 0 .25rem; font-size: 1rem; }
+.fold-row-body > :first-child { margin-top: 0; }
+.fold-row-body .theme-choice, .fold-row-body #units-group { margin-top: 0; }

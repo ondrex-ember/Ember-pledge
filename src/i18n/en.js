@@ -90,7 +90,28 @@ export const en = Object.freeze({
     feelings: Object.freeze({ title: 'Feelings' }),
   }),
 
+  settings: Object.freeze({
+    settingsHeading: 'Settings',
+    rowUnits: 'Units and currency',
+    rowBackup: 'Backup and restore',
+    rowPrivacy: 'Privacy and storage',
+    privacyIntro: 'Your data stays on this device only and is never sent anywhere. The app has no account and no analytics.',
+  }),
+
+  profile: Object.freeze({
+    head: Object.freeze({ noName: 'No name yet', world: 'World', mode: 'Medieval' }),
+    sectionNames: Object.freeze({ personal: 'Personal details', goals: 'Abstinence goals', history: 'Drinking history', health: 'Health details' }),
+    failedSection: (name) => `The profile could not be saved. Check the values in the section "${name}".`,
+    unitNames: Object.freeze({ metric: 'Metric', imperial: 'Imperial' }),
+    currencyLabel: 'Currency',
+    currencySaved: 'Currency saved.',
+    currencyNote: 'The currency only changes how amounts are labelled in Virtual savings and in drink prices. Amounts are not converted.',
+  }),
+
   bar: Object.freeze({
+    settingsSummary: 'Drinks',
+    currencyNote: (code) => `Currency: ${code}.`,
+    currencyLink: 'Change in Profile',
     heroCaption: 'Indicative virtual savings (last 30 days)',
     heroPortions: (n) => `${n} ${pluralForm(TAG, n, VIRTUAL_PORTION_FORMS)}`,
   }),

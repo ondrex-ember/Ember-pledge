@@ -146,7 +146,7 @@ async def main():
             await page.evaluate(START, 30); await page.reload(); await page.wait_for_selector('#today-hero[data-mode="hours"]')
             for i in range(20):
                 await page.evaluate('(h) => { location.hash = h }', ['#/svet', '#/dnes', '#/pokrok/telo'][i % 3]); await page.wait_for_timeout(15)
-            await page.evaluate("location.hash = '#/profil'"); await page.wait_for_selector('#export-button'); await page.wait_for_timeout(1500)
+            await page.evaluate("location.hash = '#/profil'"); await page.wait_for_selector('#profile-head'); await page.wait_for_timeout(1500)
             check('Profil after 20 quick switches: no interval is alive', await alive(page) == 0, await alive(page))
             await ctx.close()
 

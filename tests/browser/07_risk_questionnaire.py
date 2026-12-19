@@ -66,7 +66,7 @@ async def main():
             check('answers not echoed in messages', 'self_harm' not in await text(page,'#risk-message'))
 
             # warnings off by default; switch on in settings; prompt appears on day 1-3 only
-            await page.goto(URL+'#/nastaveni'); await page.wait_for_selector('#warn-enabled')
+            await page.goto(URL+'#/nastaveni'); await page.wait_for_selector('#set-warnings'); await page.click('#set-warnings > summary'); await page.wait_for_selector('#warn-enabled')
             check('warnings default off', not await page.is_checked('#warn-enabled') and not await page.is_checked('#warn-risk-day'))
             await page.check('#warn-enabled'); await page.wait_for_selector("#settings-message:has-text('upozornění je uloženo')")
             await page.check('#warn-risk-day'); await page.wait_for_timeout(300)

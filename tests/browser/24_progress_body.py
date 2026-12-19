@@ -60,7 +60,7 @@ async def main():
 
             # ---- first 48 hours: the chapter is on Dnes (build 29), Svět keeps the home, Pokrok > Tělo says so
             await set_start(page, 30); await page.wait_for_selector('#avatar-card[data-mode="hours"]')
-            check('Svět (30 h): the home card, no hour block, disclaimer, safety strip, link to Pokrok > Tělo and to Dnes', await page.locator('#hours-card').count() == 0 and await page.locator('#hours-today-link a[href="#/dnes"]').count() == 1 and await page.locator('#body-disclaimer').count() == 1 and await page.evaluate(SAFETY_DUE) and await page.locator('#body-systems-link a').count() == 1)
+            check('Svět (30 h): the home card, no hour block, no disclaimer card (build 33), safety strip, link to Pokrok > Tělo and to Dnes', await page.locator('#hours-card').count() == 0 and await page.locator('#hours-today-link a[href="#/dnes"]').count() == 1 and await page.locator('#body-disclaimer').count() == 0 and await page.evaluate(SAFETY_DUE) and await page.locator('#body-systems-link a').count() == 1)
             check('invariant on Svět (30 h)', await page.evaluate(INVARIANT))
             await page.goto(URL + '#/pokrok/telo'); await page.wait_for_selector('#body-systems-note')
             check('Pokrok > Tělo (30 h): note and link to Dnes instead of systems; disclaimer and strip stay', await page.locator('.body-system').count() == 0 and await page.locator('#body-systems').count() == 0 and await page.get_attribute('#body-systems-hours-link', 'href') == '#/dnes' and await page.locator('#body-disclaimer').count() == 1 and await page.evaluate(SAFETY_DUE))
@@ -78,7 +78,7 @@ async def main():
             await page.goto(URL + '#/pokrok/telo'); await page.wait_for_selector('#body-systems')
             check('Pokrok > Tělo (80 h): the strip is gone, day line 3 days', not await page.evaluate(SAFETY_DUE) and '3 dny' in await text(page, '#body-streak') and await page.evaluate(INVARIANT), await text(page, '#body-streak'))
             await page.goto(URL + '#/telo'); await page.wait_for_selector('#avatar-card')
-            check('Svět (80 h): no systems, the same disclaimer, the flame card stays on its ids', await page.locator('.body-system, #body-systems, #body-streak').count() == 0 and await page.locator('#body-disclaimer').count() == 1 and await page.locator('#avatar-card #scene-days').count() == 1 and await page.locator('#needs-card').count() == 1 and await page.locator('#world-card').count() == 1 and await page.locator('#moment-card').count() == 1)
+            check('Svět (80 h): no systems, no disclaimer card, the flame card stays on its ids', await page.locator('.body-system, #body-systems, #body-streak').count() == 0 and await page.locator('#body-disclaimer').count() == 0 and await page.locator('#avatar-card #scene-days').count() == 1 and await page.locator('#needs-card').count() == 1 and await page.locator('#world-card').count() == 1 and await page.locator('#moment-card').count() == 1)
 
             # ---- the invariant on every address that can show the content, in the current mode
             for h in ('#/svet', '#/telo', '#/svet/dum', '#/pokrok/telo', '#/pokrok/milniky', '#/dnes'):
@@ -106,7 +106,7 @@ async def main():
             for _ in range(10):
                 for h in ('#/pokrok/telo', '#/svet'):
                     await page.evaluate('(h) => { location.hash = h }', h); await page.wait_for_timeout(10)
-            await page.evaluate("location.hash = '#/profil'"); await page.wait_for_selector('#export-button'); await page.wait_for_timeout(1500)
+            await page.evaluate("location.hash = '#/profil'"); await page.wait_for_selector('#profile-head'); await page.wait_for_timeout(1500)
             check('Profil after more quick switches: no interval is alive', await alive(page) == 0, await alive(page))
 
             check('no style attributes (CSP)', await page.locator('[style]').count() == 0)

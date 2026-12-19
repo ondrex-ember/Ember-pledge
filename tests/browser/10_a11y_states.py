@@ -4,6 +4,7 @@ LAUNCH = {'executable_path': os.environ['CHROME_PATH']} if os.environ.get('CHROM
 AXE_PATH = os.environ.get('AXE_PATH', os.path.join(ROOT, 'node_modules', 'axe-core', 'axe.min.js'))
 import asyncio, subprocess, time
 from playwright.async_api import async_playwright
+OPEN_ROWS = "document.querySelectorAll('details.fold-row').forEach(d => { d.open = true; })"
 URL='http://localhost:8089/'
 AXE=open(AXE_PATH).read()
 fails=[]
@@ -39,7 +40,7 @@ async def main():
                 await page.goto(URL+'#/pokrok/uspora'); await page.reload(); await page.wait_for_selector('#bar-presets'); await page.click('#bar-presets'); await page.wait_for_selector('#bar-add')
                 await page.click('#bar-add'); await page.click('#bar-editor summary'); await page.click('#bar-new-drink'); await page.wait_for_selector('#bar-drink-form'); await axe(page,'bar editor + drink form')
                 # settings: confirmations
-                await page.goto(URL+'#/profil'); await page.reload(); await page.wait_for_selector('#profile-form')
+                await page.goto(URL+'#/profil'); await page.reload(); await page.wait_for_selector('#profile-form'); await page.evaluate(OPEN_ROWS)
                 await page.click('#delete-start'); await page.click('#profile-clear-start'); await axe(page,'settings with confirm panels')
                 # questionnaire result states via keyboard only
                 await page.goto(URL+'#/dotaznik'); await page.reload(); await page.wait_for_selector('#risk-form')
@@ -64,7 +65,7 @@ async def main():
                 # text zoom 200%: no horizontal scroll
                 await page.set_viewport_size({'width':320,'height':700})
                 await page.evaluate("document.documentElement.style.fontSize='200%'")
-                await page.goto(URL+'#/profil'); await page.reload(); await page.wait_for_selector('#profile-form')
+                await page.goto(URL+'#/profil'); await page.reload(); await page.wait_for_selector('#profile-form'); await page.evaluate(OPEN_ROWS)
                 await page.evaluate("document.documentElement.style.fontSize='200%'")
                 check('no horizontal scroll at 320px + 200% text', await page.evaluate("document.documentElement.scrollWidth<=document.documentElement.clientWidth+1"), await page.evaluate("[document.documentElement.scrollWidth,document.documentElement.clientWidth]"))
                 await ctx.close()

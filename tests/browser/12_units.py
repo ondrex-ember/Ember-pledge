@@ -3,6 +3,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 LAUNCH = {'executable_path': os.environ['CHROME_PATH']} if os.environ.get('CHROME_PATH') else {}
 import asyncio, subprocess, time
 from playwright.async_api import async_playwright
+OPEN_ROWS = "document.querySelectorAll('details.fold-row').forEach(d => { d.open = true; })"
 URL='http://localhost:8094/'
 fails=[]
 def check(name, cond, extra=''):
@@ -21,8 +22,8 @@ async def main():
             ctx=await b.new_context(); page=await ctx.new_page()
             errors=[]
             page.on('console',lambda m: errors.append(m.text) if m.type=='error' else None); page.on('pageerror',lambda e: errors.append(str(e)))
-            await page.goto(URL+'#/nastaveni'); await page.wait_for_selector('#profile-form')
-            await page.evaluate(SEED_JS); await page.reload(); await page.wait_for_selector('#profile-form'); await page.wait_for_timeout(200)
+            await page.goto(URL+'#/nastaveni'); await page.wait_for_selector('#profile-form'); await page.evaluate(OPEN_ROWS)
+            await page.evaluate(SEED_JS); await page.reload(); await page.wait_for_selector('#profile-form'); await page.evaluate(OPEN_ROWS); await page.wait_for_timeout(200)
             check('metric by default', await page.is_checked('#unit-metric') and await page.input_value('input[name=weight]')=='70')
             check('metric labels', 'Hmotnost (kg)' in await text(page,'#profile-form') and 'Výška (cm)' in await text(page,'#profile-form'))
             # unsaved edit in the form must survive the switch
@@ -53,7 +54,7 @@ async def main():
             vol=await page.evaluate("""(async()=>{const d=await import('/src/data/db.js');const c=await d.openDb();const a=await d.getAll(c,d.STORE.BAR_DRINKS);c.close();return a[0].volume_ml})()""")
             check('saving an untouched drink keeps 500 ml', vol==500, vol)
             # back to metric
-            await page.goto(URL+'#/nastaveni'); await page.wait_for_selector('#profile-form'); await page.wait_for_timeout(200)
+            await page.goto(URL+'#/nastaveni'); await page.wait_for_selector('#profile-form'); await page.evaluate(OPEN_ROWS); await page.wait_for_timeout(200)
             check('imperial persisted', await page.is_checked('#unit-imperial'))
             await page.click('#unit-metric'); await page.wait_for_selector("#settings-message:has-text('Jednotky uloženy')")
             check('metric again: kg shown', await page.input_value('input[name=weight]')=='69.85', await page.input_value('input[name=weight]'))

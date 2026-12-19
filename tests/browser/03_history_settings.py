@@ -4,6 +4,7 @@ LAUNCH = {'executable_path': os.environ['CHROME_PATH']} if os.environ.get('CHROM
 AXE_PATH = os.environ.get('AXE_PATH', os.path.join(ROOT, 'node_modules', 'axe-core', 'axe.min.js'))
 import asyncio, json, subprocess, time, tempfile, os
 from playwright.async_api import async_playwright
+OPEN_ROWS = "document.querySelectorAll('details.fold-row').forEach(d => { d.open = true; })"
 
 URL = 'http://localhost:8096/'
 fails = []
@@ -104,7 +105,7 @@ async def main():
             check('Dnes uses back-filled data', 'Potvrzené dny celkem: 2' == await text(page, '#confirmed-days'), await text(page, '#confirmed-days'))
 
             # ---------------- Nastavení
-            await page.click('.shell-nav a[href="#/profil"]'); await page.wait_for_selector('#export-button')
+            await page.click('.shell-nav a[href="#/profil"]'); await page.wait_for_selector('#profile-head'); await page.evaluate(OPEN_ROWS)
             check('storage status is shown', len(await text(page, '#storage-status')) > 5)
             async with page.expect_download() as info:
                 await page.click('#export-button')
@@ -142,7 +143,8 @@ async def main():
             await page.wait_for_selector("#settings-message:text-is('Všechna data v tomto zařízení byla smazána.')")
             check('all data deleted', await page.evaluate(COUNT) == {'checkins': 0, 'relapses': 0})
 
-            # restore from the exported backup
+            # restore from the exported backup (the view was rebuilt after the deletion: open the rows again)
+            await page.evaluate(OPEN_ROWS)
             await page.set_input_files('#import-file', path)
             await page.wait_for_selector('#import-confirm')
             await page.click('#import-confirm')

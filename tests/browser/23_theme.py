@@ -6,6 +6,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 LAUNCH = {'executable_path': os.environ['CHROME_PATH']} if os.environ.get('CHROME_PATH') else {}
 import asyncio, subprocess, time
 from playwright.async_api import async_playwright
+async def appearance(page):
+    """Opens the Vzhled row of Profil (build 33: the settings are rows that open in place) and waits for the group."""
+    await page.wait_for_selector('#set-appearance')
+    if not await page.evaluate("document.querySelector('#set-appearance').open"):
+        await page.click('#set-appearance > summary')
+    await page.wait_for_selector('#theme-choice')
+
 URL = 'http://localhost:8102/'
 fails = []
 def check(name, cond, extra=''):
@@ -88,7 +95,7 @@ async def main():
             await ctx.close()
 
             ctx, page, errors, requests = await new_page(b, "Storage.prototype.getItem = () => { throw new Error('blocked') }; Storage.prototype.setItem = () => { throw new Error('blocked') }")
-            await page.goto(URL + '#/profil'); await page.wait_for_selector('#theme-choice')
+            await page.goto(URL + '#/profil'); await appearance(page)
             s = await state(page)
             check('blocked storage gives dark and the app starts', s['theme'] == 'dark' and s['bg'] == BG['dark'], s)
             await page.click('#theme-light')
@@ -99,22 +106,22 @@ async def main():
 
             # ---- the switcher
             ctx, page, errors, requests = await new_page(b)
-            await page.goto(URL + '#/profil'); await page.wait_for_selector('#theme-choice')
+            await page.goto(URL + '#/profil'); await appearance(page)
             check('Profil has the Vzhled section with two radio buttons (dark selected)', await page.locator('#theme-choice input[type=radio]').count() == 2 and await page.is_checked('#theme-dark') and not await page.is_checked('#theme-light'))
             check('the section has a heading and the group a legend', await page.inner_text('#appearance-h') == 'Vzhled' and await page.inner_text('#theme-choice legend') == 'Barevné téma')
-            check('the section is the first card of Profil', await page.evaluate("document.querySelector('#view .card').getAttribute('aria-labelledby')") == 'appearance-h')
+            check('Vzhled is the first row under the Nastavení heading', await page.evaluate("document.querySelector('#settings-heading ~ details.fold-row').id") == 'set-appearance')
             await page.evaluate('window.__marker = 1')
             await page.click('#theme-light')
             s = await state(page)
             check('choosing Světlé applies at once: colours, scheme, browser colour, stored value', s['theme'] == 'light' and s['bg'] == BG['light'] and s['scheme'] == 'light' and s['meta'] == BROWSER_COLOR['light'] and s['stored'] == 'light', s)
             check('no reload happened', await page.evaluate('window.__marker') == 1)
             check('the radio buttons follow', await page.is_checked('#theme-light') and not await page.is_checked('#theme-dark'))
-            await page.reload(); await page.wait_for_selector('#theme-choice')
+            await page.reload(); await appearance(page)
             s = await state(page)
             check('the choice survives a reload (and the radio shows it)', s['theme'] == 'light' and await page.is_checked('#theme-light'), s)
             await page.goto(URL + '#/dnes'); await page.wait_for_selector('#streak-days')
             check('the other views use it too', (await state(page))['theme'] == 'light')
-            await page.goto(URL + '#/profil'); await page.wait_for_selector('#theme-choice')
+            await page.goto(URL + '#/profil'); await appearance(page)
             await page.click('#theme-dark')
             s = await state(page)
             check('choosing Tmavé goes back', s['theme'] == 'dark' and s['bg'] == BG['dark'] and s['meta'] == BROWSER_COLOR['dark'] and s['stored'] == 'dark', s)

@@ -18,7 +18,7 @@ async def main():
             b=await p.chromium.launch(args=['--no-sandbox'], **LAUNCH)
             ctx=await b.new_context(); page=await ctx.new_page()
             errors=[]; page.on('console',lambda m: errors.append(m.text) if m.type=='error' else None); page.on('pageerror',lambda e: errors.append(str(e)))
-            await page.goto(URL+'#/nastaveni'); await page.wait_for_selector('#warn-streak')
+            await page.goto(URL+'#/nastaveni'); await page.wait_for_selector('#set-warnings'); await page.click('#set-warnings > summary'); await page.wait_for_selector('#warn-streak')
             await page.fill('#warn-thresholds','3, 1, x'); await page.click('#warn-thresholds-save')
             await page.wait_for_selector("#settings-message:has-text('celá čísla')")
             check('invalid thresholds rejected with hint', (await page.evaluate(PROF)) is None)

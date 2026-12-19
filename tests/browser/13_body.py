@@ -34,10 +34,10 @@ async def main():
             check('no series yet', 'Zatím nemáš aktuální sérii' in await text(page,'#body-streak'))
             check('no percentages in the view', '%' not in await text(page,'#body-systems-content'))
 
-            # Svět keeps the flame, the disclaimer and a link to the systems, and no longer holds the systems
+            # Svět keeps the flame and a link to the systems, holds no systems and (build 33) no disclaimer card: the home is on screen at once
             await page.goto(URL+'#/telo'); await page.wait_for_selector('#body-content svg.avatar')
             check('Svět tab is current (#/telo is an entry to Svět)', await text(page,'.shell-nav a[aria-current=page]')=='Svět')
-            check('Svět has the disclaimer', 'Orientační a neověřený obsah' in await text(page,'#body-disclaimer'))
+            check('Svět has no disclaimer card and the home picture follows the heading directly', await page.locator('#body-disclaimer').count()==0 and 'Orientační a neověřený obsah' not in await text(page,'#view') and await page.evaluate("document.querySelector('#avatar-card').getBoundingClientRect().top - document.querySelector('#view h2').getBoundingClientRect().bottom < 40"))
             check('Svět no longer holds the systems', await page.locator('#body-systems').count()==0 and await page.locator('.body-system').count()==0)
             check('avatar is the spark', await page.get_attribute('svg.avatar','data-tier')=='spark' and 'Jiskra' in await text(page,'#avatar-name'))
             check('avatar has an accessible name', 'Plamen: Jiskra' == await page.get_attribute('svg.avatar','aria-label'))

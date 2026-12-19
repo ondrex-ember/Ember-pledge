@@ -6,6 +6,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 LAUNCH = {'executable_path': os.environ['CHROME_PATH']} if os.environ.get('CHROME_PATH') else {}
 import asyncio, subprocess, time
 from playwright.async_api import async_playwright
+OPEN_ROWS = "document.querySelectorAll('details.fold-row').forEach(d => { d.open = true; })"
 URL = 'http://localhost:8101/'
 fails = []
 def check(name, cond, extra=''):
@@ -31,8 +32,8 @@ ROUTES = {
     '#/pokrok/telo': ('Pokrok', '#body-systems-content', 'Tělo'),
     '#/pokrok/uspora': ('Pokrok', '#bar-presets, .beer-type, #bac-pending', 'Úspora'),
     '#/bar': ('Pokrok', '#bar-presets, .beer-type, #bac-pending', 'Úspora'),
-    '#/profil': ('Profil', '#export-button', None),
-    '#/nastaveni': ('Profil', '#export-button', None),
+    '#/profil': ('Profil', '#profile-head', None),
+    '#/nastaveni': ('Profil', '#profile-head', None),
     '#/dotaznik': (None, '#risk-form', None),
     '#/chut': (None, '#view h2', None),
     '#/o-aplikaci': (None, '#about-version', None),
@@ -125,10 +126,10 @@ async def main():
 
             # ---- the bar never hides the focused element (WCAG 2.4.11): walk the whole Profil view with the Tab key
             await page.set_viewport_size({'width': 390, 'height': 700})
-            await page.goto(URL + '#/profil'); await page.wait_for_selector('#export-button'); await page.evaluate('window.scrollTo(0, 0)')
+            await page.goto(URL + '#/profil'); await page.wait_for_selector('#profile-head'); await page.evaluate(OPEN_ROWS); await page.evaluate('window.scrollTo(0, 0)')
             hidden = []; seen = 0
-            await page.focus('#theme-dark')
-            for _ in range(120):
+            await page.focus('#profile-personal > summary')
+            for _ in range(220):
                 await page.keyboard.press('Tab')
                 info = await page.evaluate("(() => { const a = document.activeElement; if (!a || a === document.body || a.closest('.shell-nav')) return null; const r = a.getBoundingClientRect(); const n = document.querySelector('.shell-nav').getBoundingClientRect(); return { id: a.id || a.tagName, bottom: Math.round(r.bottom), top: Math.round(r.top), navTop: Math.round(n.top), height: innerHeight, visible: r.height > 0 } })()")
                 if info is None: break
@@ -157,7 +158,7 @@ async def main():
             await page.evaluate("document.documentElement.style.fontSize = '200%'"); await page.wait_for_timeout(200)
             fit = await page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
             check('320 px + 200 % text: no horizontal scroll', fit[0] <= fit[1] + 1, fit)
-            await page.click('.shell-nav a[href="#/profil"]'); await page.wait_for_selector('#export-button')
+            await page.click('.shell-nav a[href="#/profil"]'); await page.wait_for_selector('#profile-head')
             check('320 px + 200 % text: a tab is still clickable', await current_tabs(page) == ['Profil'])
             await ctx.close()
             await b.close()

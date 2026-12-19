@@ -1,14 +1,18 @@
-// "Profil a nastavení" view: backup (export), restore (import), delete all data, storage.
-// Every destructive step needs an explicit in-page confirmation (no window.confirm: blocking
+// "Profil" view (route `profil`): a header with the avatar and name, the profile form (rows that open in place, one save),
+// then the settings as rows: Vzhled, Jednotky a měna, Upozornění, Záloha a obnova, Soukromí a úložiště; the full text of the
+// disclaimer stays visible below them and the last row opens the About view. Backup (export), restore (import), delete all data
+// and storage keep their ids. Every destructive step needs an explicit in-page confirmation (no window.confirm: blocking
 // dialogs are unreliable in installed PWAs). Messages never echo file contents (MRD 6.2).
 
 import { msg } from '../i18n/index.js';
-import { clearAllData, requestPersistentStorage } from '../data/db.js';
+import { clearAllData, getProfile, requestPersistentStorage } from '../data/db.js';
 import { buildExport, importExport, serializeExport } from '../data/export.js';
 import { localDate } from '../domain/streak.js';
 import { mountDisclaimer } from './disclaimer.js';
 import { mountAppearance } from './appearance.js';
 import { el } from './dom.js';
+import { foldRow } from './fold-row.js';
+import { glyph } from './icons.js';
 import { mountProfile, mountUnits, mountWarnings } from './profile.js';
 import { APP_VERSION, BUILD } from '../version.js';
 
@@ -24,12 +28,41 @@ function download(filename, text) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
+/** The first letter of the name (a whole character, also outside the BMP), or null for no name. */
+function initialOf(name) {
+  const first = [...String(name ?? '').trim()][0];
+  return first ? first.toLocaleUpperCase() : null;
+}
+
+/** Header card: round avatar mark (the initial, or the flame while there is no name), the name and the world label. */
+function mountHead(slot, { db }) {
+  const h = msg.profile.head;
+  async function render() {
+    const name = (db ? (await getProfile(db))?.avatar_name : null) ?? '';
+    if (!slot.isConnected) return;
+    const initial = initialOf(name);
+    slot.replaceChildren(
+      el('span', { class: 'profile-avatar', 'aria-hidden': 'true' }, initial ?? glyph('flame')),
+      el(
+        'div', { class: 'profile-head-text' },
+        el('p', { class: initial ? 'profile-name' : 'profile-name muted', id: 'profile-name' }, initial ? name.trim() : h.noName),
+        el('p', { class: 'muted' }, `${h.world}: `, el('span', { class: 'badge', id: 'profile-mode' }, h.mode))
+      )
+    );
+  }
+  render().catch(() => {});
+  return render;
+}
+
 export function renderSettings(container, ctx) {
   const { db } = ctx;
   container.append(el('h2', {}, msg.views.settings.title));
-  mountAppearance(container); // the theme lives in localStorage, so it works without the database too
+  // The theme lives in localStorage, so it works without the database too.
+  const appearanceRow = foldRow({ id: 'set-appearance', titleId: 'appearance-h', title: msg.appearance.heading, open: !db });
+  const showTheme = (theme) => appearanceRow.setValue(msg.appearance[theme]);
+  mountAppearance(appearanceRow.body, showTheme);
   if (!db) {
-    container.append(el('p', { role: 'alert' }, msg.errors.storage));
+    container.append(el('p', { role: 'alert' }, msg.errors.storage), appearanceRow.node);
     return;
   }
 
@@ -38,7 +71,7 @@ export function renderSettings(container, ctx) {
     if (message.isConnected) message.textContent = text;
   };
 
-  // ---- backup
+  // ---- backup (export) and restore (import)
   const exportButton = el('button', { type: 'button', id: 'export-button' }, t.exportAction);
   exportButton.addEventListener('click', async () => {
     try {
@@ -49,15 +82,7 @@ export function renderSettings(container, ctx) {
       say(t.exportFailed);
     }
   });
-  const backup = el(
-    'section',
-    { class: 'card', 'aria-labelledby': 'backup-h' },
-    el('h3', { id: 'backup-h' }, t.backupHeading),
-    el('p', {}, t.backupIntro),
-    exportButton
-  );
 
-  // ---- import
   const fileInput = el('input', { type: 'file', id: 'import-file', accept: '.json,application/json' });
   const importPanel = el('div', { id: 'import-panel' });
   fileInput.addEventListener('change', async () => {
@@ -94,16 +119,42 @@ export function renderSettings(container, ctx) {
       el('p', { class: 'actions' }, confirm, cancel)
     );
   });
-  const restore = el(
-    'section',
-    { class: 'card', 'aria-labelledby': 'import-h' },
-    el('h3', { id: 'import-h' }, t.importHeading),
+  const backupRow = foldRow({ id: 'set-backup', titleId: 'backup-row-h', title: t.rowBackup });
+  backupRow.body.append(
+    el('h4', { id: 'backup-h' }, t.backupHeading),
+    el('p', {}, t.backupIntro),
+    exportButton,
+    el('h4', { id: 'import-h' }, t.importHeading),
     el('p', {}, t.importIntro),
     el('p', {}, el('label', { for: 'import-file' }, t.importFileLabel), el('br'), fileInput),
     importPanel
   );
 
-  // ---- delete
+  // ---- storage and delete all data
+  const storageInfo = el('p', { id: 'storage-status' });
+  const storageButton = el('button', { type: 'button', class: 'secondary', id: 'storage-button' }, t.storageAction);
+  const showStorage = (state) => {
+    storageInfo.textContent = !state.supported
+      ? t.storageStatus.unsupported
+      : state.persisted
+        ? t.storageStatus.persisted
+        : t.storageStatus.notPersisted;
+  };
+  if (navigator.storage?.persisted) {
+    navigator.storage.persisted().then(
+      (persisted) => showStorage({ supported: true, persisted }),
+      () => showStorage({ supported: false, persisted: false })
+    );
+  } else {
+    showStorage({ supported: false, persisted: false });
+    storageButton.disabled = true;
+  }
+  storageButton.addEventListener('click', async () => {
+    const state = await requestPersistentStorage();
+    showStorage(state);
+    if (state.supported && !state.persisted) say(t.storageDenied);
+  });
+
   const deletePanel = el('div', { id: 'delete-panel' });
   const deleteStart = el('button', { type: 'button', id: 'delete-start', class: 'secondary' }, t.deleteStart);
   deleteStart.addEventListener('click', () => {
@@ -131,54 +182,44 @@ export function renderSettings(container, ctx) {
     );
     ack.focus();
   });
-  const remove = el(
-    'section',
-    { class: 'card', 'aria-labelledby': 'delete-h' },
-    el('h3', { id: 'delete-h' }, t.deleteHeading),
+  const privacyRow = foldRow({ id: 'set-privacy', titleId: 'privacy-h', title: t.rowPrivacy });
+  privacyRow.body.append(
+    el('p', {}, t.privacyIntro),
+    el('h4', { id: 'storage-h' }, t.storageHeading),
+    storageInfo,
+    storageButton,
+    el('h4', { id: 'delete-h' }, t.deleteHeading),
     el('p', {}, t.deleteIntro),
     deleteStart,
     deletePanel
   );
 
-  // ---- storage
-  const storageInfo = el('p', { id: 'storage-status' });
-  const storageButton = el('button', { type: 'button', class: 'secondary', id: 'storage-button' }, t.storageAction);
-  const showStorage = (state) => {
-    storageInfo.textContent = !state.supported
-      ? t.storageStatus.unsupported
-      : state.persisted
-        ? t.storageStatus.persisted
-        : t.storageStatus.notPersisted;
-  };
-  if (navigator.storage?.persisted) {
-    navigator.storage.persisted().then(
-      (persisted) => showStorage({ supported: true, persisted }),
-      () => showStorage({ supported: false, persisted: false })
-    );
-  } else {
-    showStorage({ supported: false, persisted: false });
-    storageButton.disabled = true;
-  }
-  storageButton.addEventListener('click', async () => {
-    const state = await requestPersistentStorage();
-    showStorage(state);
-    if (state.supported && !state.persisted) say(t.storageDenied);
-  });
-  const storage = el(
-    'section',
-    { class: 'card', 'aria-labelledby': 'storage-h' },
-    el('h3', { id: 'storage-h' }, t.storageHeading),
-    storageInfo,
-    storageButton
+  // ---- the rest of the rows: units and currency, warnings
+  const unitsRow = foldRow({ id: 'set-units', titleId: 'units-h', title: t.rowUnits });
+  const warningsRow = foldRow({ id: 'set-warnings', titleId: 'warn-h', title: msg.risk.warnings.heading });
+
+  const headSlot = el('section', { class: 'card profile-head', id: 'profile-head', 'aria-label': msg.profile.heading });
+  const refreshHead = mountHead(headSlot, ctx);
+  const profileSlot = el('div', { id: 'profile-slot' });
+  const disclaimerSlot = el('div', { id: 'disclaimer-settings-slot' });
+  const about = el(
+    'div', { class: 'link-rows' },
+    el('a', { class: 'link-row', id: 'about-link', href: '#/o-aplikaci' }, el('span', { class: 'link-row-text' }, t.aboutLink(APP_VERSION, BUILD)), glyph('chevronRight'))
+  );
+  container.append(
+    headSlot, message, profileSlot,
+    el('h3', { id: 'settings-heading', class: 'settings-heading' }, t.settingsHeading),
+    el('p', { class: 'muted' }, t.relapseModeNote),
+    appearanceRow.node, unitsRow.node, warningsRow.node, backupRow.node, privacyRow.node,
+    disclaimerSlot, about
   );
 
-  const unitsSlot = el('div', { id: 'units-slot' });
-  const profileSlot = el('div', { id: 'profile-slot' });
-  const warningsSlot = el('div', { id: 'warnings-slot' });
-  const disclaimerSlot = el('div', { id: 'disclaimer-settings-slot' });
-  container.append(el('p', { class: 'muted' }, t.relapseModeNote), message, unitsSlot, profileSlot, warningsSlot, disclaimerSlot, backup, restore, remove, storage, el('p', {}, el('a', { id: 'about-link', href: '#/o-aplikaci' }, t.aboutLink(APP_VERSION, BUILD))));
-  const profileForm = mountProfile(profileSlot, ctx, say);
-  mountUnits(unitsSlot, ctx, say, (system) => profileForm.setUnits(system));
-  mountWarnings(warningsSlot, ctx, say);
+  const profileForm = mountProfile(profileSlot, ctx, say, { onChange: refreshHead });
+  mountUnits(unitsRow.body, ctx, say, {
+    onUnits: (system) => profileForm.setUnits(system),
+    onCurrency: (code) => profileForm.setCurrency(code),
+    onState: ({ system, currency }) => unitsRow.setValue(`${msg.profile.unitNames[system]} · ${currency}`),
+  });
+  mountWarnings(warningsRow.body, ctx, say);
   mountDisclaimer(disclaimerSlot, ctx, { always: true });
 }

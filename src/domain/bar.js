@@ -18,6 +18,9 @@ export const PRESET_DRINKS = Object.freeze([
   { name: 'Craft', type: 'beer', abv_percent: 6, volume_ml: 500, price: 60 },
 ]);
 
+/** Currencies offered in the settings (any other ISO 4217 code stored in a profile is kept and shown too). */
+export const CURRENCIES = Object.freeze(['CZK', 'EUR', 'USD', 'PLN', 'GBP']);
+
 export function currencyOf(profile) {
   const code = profile?.settings?.currency;
   return typeof code === 'string' && /^[A-Z]{3}$/.test(code) ? code : DEFAULT_CURRENCY;

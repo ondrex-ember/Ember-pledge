@@ -4,6 +4,7 @@ LAUNCH = {'executable_path': os.environ['CHROME_PATH']} if os.environ.get('CHROM
 AXE_PATH = os.environ.get('AXE_PATH', os.path.join(ROOT, 'node_modules', 'axe-core', 'axe.min.js'))
 import asyncio, subprocess, time, json
 from playwright.async_api import async_playwright
+OPEN_ROWS = "document.querySelectorAll('details.fold-row').forEach(d => { d.open = true; })"
 URL='http://localhost:8090/'
 AXE=open(AXE_PATH).read()
 SEED="""(async()=>{const d=await import('/src/data/db.js');const s=await import('/src/domain/streak.js');const c=await d.openDb();const t=s.localDate(new Date());
@@ -29,7 +30,7 @@ async def main():
                         # make drinks + an entry to audit tiles and chart
                         if await page.locator('#bar-presets').count(): await page.click('#bar-presets'); await page.wait_for_selector('#bar-add'); await page.click('#bar-add'); await page.wait_for_timeout(300)
                     if r=='#/profil':
-                        await page.click('#profile-health summary'); await page.click('#goals-add'); await page.click('#history-add')
+                        await page.evaluate(OPEN_ROWS); await page.click('#goals-add'); await page.click('#history-add')
                     await page.add_script_tag(content=AXE)
                     # a sticky bar over the content makes the target-size rule depend on the scroll position: audit with the bar in the flow
                     await page.evaluate("(()=>{const n=document.querySelector('.shell-nav'); if(n) n.style.position='static'})()")

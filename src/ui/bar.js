@@ -5,7 +5,7 @@
 
 import { compareText, intlDateTime, intlNumber, msg } from '../i18n/index.js';
 import {
-  STORE, deleteById, getAll, getMeta, getProfile, putRecord, saveProfile, setMeta,
+  STORE, deleteById, getAll, getMeta, getProfile, putRecord, setMeta,
 } from '../data/db.js';
 import {
   DRINK_TYPES, MONEY_WINDOW_DAYS, WINDOWS, buildDrink, buildLogEntry, currencyOf, dailySeries,
@@ -13,12 +13,10 @@ import {
 } from '../domain/bar.js';
 import { localDate } from '../domain/streak.js';
 import { anchorFor, readCanonical, systemOf, toDisplay, unitLabel } from '../domain/units.js';
-import { profileWithCurrency } from '../domain/today.js';
 import { el, svg } from './dom.js';
 
 const t = msg.bar;
 const SELECTED_KEY = 'bar_selected_drink';
-const CURRENCIES = Object.freeze(['CZK', 'EUR', 'USD', 'PLN', 'GBP']);
 /** The hero shows the last 30 days (owner's decision, build 32). */
 const HERO_DAYS = 30;
 
@@ -225,17 +223,8 @@ export function renderBar(container, ctx) {
       state.open = details.open;
     });
 
-    const select = el('select', { id: 'bar-currency' });
-    for (const code of new Set([...CURRENCIES, currency])) {
-      select.append(el('option', { value: code, selected: code === currency }, code));
-    }
-    select.addEventListener('change', () =>
-      run(async () => {
-        await saveProfile(db, profileWithCurrency(await getProfile(db), select.value));
-        await refresh(t.currencySaved);
-      })
-    );
-    details.append(el('p', {}, el('label', { for: 'bar-currency' }, `${t.currencyLabel}: `), select));
+    // The currency is chosen in Profil > Jednotky a měna (build 33); here it is only shown, with a link to it.
+    details.append(el('p', { class: 'muted', id: 'bar-currency-note' }, `${t.currencyNote(currency)} `, el('a', { href: '#/profil', id: 'bar-currency-link' }, t.currencyLink)));
 
     const list = el('ul', { class: 'plain-list' });
     for (const drink of drinks) {
