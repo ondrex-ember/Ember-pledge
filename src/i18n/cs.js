@@ -134,6 +134,7 @@ export const cs = Object.freeze({
     build: (n) => `build ${n}`,
     buildRange: (first, last) => `buildy ${first}–${last}`,
     mrdRefs: (list) => `Požadavky v MRD: ${list}`,
+    mrdAppendix: 'Příloha A',
   }),
 
   today: Object.freeze({
@@ -345,9 +346,17 @@ export const cs = Object.freeze({
   settings: Object.freeze({
     aboutLink: (version, build) => `O aplikaci a historie verzí (v${version}, build ${build})`,
     settingsHeading: 'Nastavení',
+    rowLanguage: 'Jazyk · Language',
     rowUnits: 'Jednotky a měna',
     rowBackup: 'Záloha a obnova',
     rowPrivacy: 'Soukromí a úložiště',
+    // Build 35: the language row of Profil. The endonyms are the same in every language; the new choice is stored and the
+    // app reloads (src/ui/settings.js), so no text says "saved".
+    languageIntro: 'Jazyk aplikace. Volba se uloží jen v tomto zařízení a po změně se aplikace znovu načte. Data a export na jazyku nezávisí.',
+    languageLegend: 'Jazyk aplikace',
+    languageOptions: Object.freeze({ cs: 'Čeština', en: 'English' }),
+    languageNote: 'Anglická verze je pracovní překlad bez revize, včetně zdravotních a bezpečnostních textů. Region zůstává český: tísňová čísla, výchozí nápoje a ceny jsou české.',
+    languageFailed: 'Volbu se nepodařilo uložit (úložiště prohlížeče je zablokované). Jazyk zůstává beze změny.',
     privacyIntro: 'Data zůstávají jen v tomto zařízení a nikam se neodesílají. Aplikace nemá účet ani analytiku.',
     relapseModeNote: 'Režim počítání série najdeš v přehledu Dnes.',
     backupHeading: 'Záloha dat',

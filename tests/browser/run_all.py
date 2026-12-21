@@ -1,6 +1,6 @@
 """Runs every browser test in this folder. Needs: python3 + playwright, and a Chromium/Chrome.
   pip install playwright && python3 -m playwright install chromium     (or set CHROME_PATH=/path/to/chrome)
-  npm i --no-save axe-core                                             (only for 09/10; skipped if missing)
+  npm i --no-save axe-core                                             (only for 09/10/30; skipped if missing)
 Each script starts its own static server on a private port, except 01_smoke which uses :8099."""
 import glob, os, subprocess, sys, time
 
@@ -13,7 +13,7 @@ failed = []
 try:
     for path in sorted(glob.glob(os.path.join(HERE, '[0-9][0-9]_*.py'))):
         name = os.path.basename(path)
-        if name.startswith(('09_', '10_')) and not os.path.exists(axe):
+        if name.startswith(('09_', '10_', '30_')) and not os.path.exists(axe):
             print(f'SKIP {name} (axe-core not installed)')
             continue
         out = subprocess.run([sys.executable, path], capture_output=True, text=True, cwd=ROOT)

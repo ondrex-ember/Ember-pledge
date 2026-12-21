@@ -1,6 +1,7 @@
-"""Language layer (MRD 8.4, 12.33, build 26): Czech is the default for everybody and the browser language is not consulted;
-a stored choice (`localStorage` key `ember.lang`) sets <html lang> and the date format; an unknown value, a blocked storage
-and an English browser all give Czech; the skip link text comes from the catalog; the app starts without console errors."""
+"""Language layer (MRD 8.4, 12.33, build 26; English complete since build 35): Czech is the default for everybody and the browser
+language is not consulted; a stored choice (`localStorage` key `ember.lang`) sets <html lang>, the texts and the date format; an
+unknown value, a blocked storage and an English browser all give Czech; the skip link text comes from the catalog; the app starts
+without console errors. The switch itself and the English screens are in 30_language_switch.py."""
 import os, re
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LAUNCH = {'executable_path': os.environ['CHROME_PATH']} if os.environ.get('CHROME_PATH') else {}
@@ -51,8 +52,11 @@ async def main():
             en_date = await text(page, '.about-facts')
             check('stored en: the build date is written 18 Dec 2026', re.search(r'\b\d{1,2} [A-Z][a-z]{2,3} \d{4}\b', en_date) is not None, en_date)
             check('stored en: the navigation is English (new texts come in both languages)', await text(page, '.shell-nav a >> nth=0') == 'Today' and await text(page, '.shell-nav a >> nth=4') == 'Profile')
-            check('stored en: texts not translated yet fall back to Czech', await text(page, '.skip-link') == 'Přeskočit na obsah')
-            check('stored en: the history lists every version with the Czech texts', await page.locator('.about-entry').count() >= 5)
+            check('stored en: the skip link is English', await text(page, '.skip-link') == 'Skip to content')
+            check('stored en: the history lists every version with English texts', await page.locator('.about-entry').count() >= 5 and 'Released 14 Dec 2026' in await text(page, '.about-entry[data-version="0.1.0"]') and 'The foundation of the app' in await text(page, '.about-entry[data-version="0.1.0"]'))
+            history = await text(page, '.about-history')
+            check('stored en: no Czech letter in the whole history', not re.search(r'[ěščřžýáíéůúťďňĚŠČŘŽÝÁÍÉŮÚŤĎŇ]', history), history[:200])
+            check('stored en: the MRD reference to the appendix is English', 'Appendix A' in history and 'Příloha' not in history)
             await page.goto(URL + '#/dnes'); await page.wait_for_selector('#view')
             check('stored en: the language survives a change of view', await page.evaluate('document.documentElement.lang') == 'en')
             check('stored en: no console errors', not errors, errors[:3])

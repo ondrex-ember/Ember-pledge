@@ -15,7 +15,7 @@ def check(name, cond, extra=''):
 async def text(page, sel): return (await page.inner_text(sel)).strip()
 async def is_open(page, sel): return await page.evaluate("(s) => document.querySelector(s).open === true", sel)
 PROFILE_JS = """(async()=>{const d=await import('/src/data/db.js');const c=await d.openDb();const p=await d.getProfile(c);c.close();return p})()"""
-SETTINGS_ROWS = ['set-appearance', 'set-units', 'set-warnings', 'set-backup', 'set-privacy']
+SETTINGS_ROWS = ['set-language', 'set-appearance', 'set-units', 'set-warnings', 'set-backup', 'set-privacy']
 PROFILE_ROWS = ['profile-personal', 'profile-goals', 'profile-history', 'profile-health']
 
 async def main():
@@ -44,6 +44,7 @@ async def main():
             check('settings rows in order under the Nastavení heading', order == SETTINGS_ROWS, order)
             check('all settings rows closed at first', not any([await is_open(page, '#' + i) for i in SETTINGS_ROWS]))
             check('the units row shows its value in the summary', await text(page, '#set-units .fold-row-value') == 'Metrické · CZK', await text(page, '#set-units .fold-row-value'))
+            check('the language row shows the current language in the summary', await text(page, '#set-language .fold-row-value') == 'Čeština', await text(page, '#set-language .fold-row-value'))
             check('the appearance row shows its value in the summary', await text(page, '#set-appearance .fold-row-value') == 'Tmavé', await text(page, '#set-appearance .fold-row-value'))
 
             # ---- the disclaimer and the About link

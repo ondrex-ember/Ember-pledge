@@ -95,7 +95,7 @@ test('the Czech line never mentions the first day after day 1 and every line end
   }
 });
 
-test('English working translation reads naturally and falls back to Czech for the rest of the catalog', () => {
+test('English working translation reads naturally, with the level names and the home texts in English (L1)', () => {
   const i18n = createI18n(LOCALES, 'en');
   const line = (n) => i18n.msg.body.avatar.run(runMilestone(n));
   assert.equal(line(2), 'The second day is behind you.');
@@ -110,7 +110,9 @@ test('English working translation reads naturally and falls back to Czech for th
   assert.equal(line(1095), 'Three years are behind you.');
   assert.equal(i18n.msg.body.avatar.notes.fireplace, 'The fireplace is bigger.');
   assert.equal(i18n.msg.body.avatar.notes.item('X'), 'New in the home: X.');
-  assert.equal(i18n.msg.body.avatar.tiers.flame.name, cs.body.avatar.tiers.flame.name, 'level names stay Czech until L1');
+  assert.equal(i18n.msg.body.avatar.tiers.flame.name, 'Little flame');
+  assert.equal(i18n.msg.body.avatar.notes.flame(i18n.msg.body.avatar.tiers.flame.name), 'The flame has grown to the level “Little flame”.');
+  assert.equal(i18n.msg.world.names.med_097, 'Straw mattress');
 });
 
 test('HEARTH_DAYS agree with the layers of the home picture (a layer from picture day D is there after D - 1 completed days)', () => {

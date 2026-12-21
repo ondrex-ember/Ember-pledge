@@ -49,7 +49,7 @@ export function renderAbout(container) {
       el('ul', {}, ...localized(entry.features).map((feature) => el('li', {}, feature)))
     );
     if (entry.buildNote) item.append(el('p', { class: 'muted' }, localized(entry.buildNote)));
-    if (entry.mrd?.length) item.append(el('p', { class: 'muted' }, t.mrdRefs(entry.mrd.join(', '))));
+    if (entry.mrd?.length) item.append(el('p', { class: 'muted' }, t.mrdRefs(entry.mrd.map((ref) => (ref === 'appendix-a' ? t.mrdAppendix : ref)).join(', '))));
     list.append(item);
   }
   container.append(list);

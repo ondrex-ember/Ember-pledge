@@ -109,7 +109,7 @@ async def main():
             await page.goto(URL + '#/profil'); await appearance(page)
             check('Profil has the Vzhled section with two radio buttons (dark selected)', await page.locator('#theme-choice input[type=radio]').count() == 2 and await page.is_checked('#theme-dark') and not await page.is_checked('#theme-light'))
             check('the section has a heading and the group a legend', await page.inner_text('#appearance-h') == 'Vzhled' and await page.inner_text('#theme-choice legend') == 'Barevné téma')
-            check('Vzhled is the first row under the Nastavení heading', await page.evaluate("document.querySelector('#settings-heading ~ details.fold-row').id") == 'set-appearance')
+            check('Vzhled is the row right after Jazyk, the first row under the Nastavení heading', await page.evaluate("[...document.querySelectorAll('#settings-heading ~ details.fold-row')].slice(0, 2).map(r => r.id).join()") == 'set-language,set-appearance')
             await page.evaluate('window.__marker = 1')
             await page.click('#theme-light')
             s = await state(page)

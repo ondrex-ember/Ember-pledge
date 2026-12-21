@@ -4,6 +4,7 @@ import { cs, pluralCravings, pluralDays, pluralMonths, pluralYears, formatDate, 
 import * as enLocale from '../src/i18n/en.js';
 import { createI18n, mergeCatalog, pickLocalized } from '../src/i18n/create.js';
 import { LANGUAGE_KEY, LOCALES } from '../src/i18n/index.js';
+import { CATALOG, catalogEntry } from '../src/domain/catalog.js';
 import { plural, pluralCategory, pluralForm } from '../src/i18n/plural.js';
 
 // ---- plurals -------------------------------------------------------------------------------------
@@ -77,16 +78,19 @@ test('Czech is the default for a missing, unknown or non-text choice, and its bu
   }
 });
 
-test('English: its own tag, helpers and plurals, and Czech texts for what is not translated yet', () => {
+test('English: its own tag, helpers, plurals and texts, with no Czech fallback left', () => {
   const bundle = createI18n(LOCALES, 'en');
   assert.equal(bundle.lang, 'en');
   assert.equal(bundle.tag, 'en-GB');
   assert.equal(bundle.pluralDays(2), '2 days');
   assert.equal(bundle.MONTH_NAMES.length, 12);
-  assert.equal(bundle.msg.nav.today, 'Today', 'the navigation is translated since build 27 (new texts come in both languages)');
+  assert.equal(bundle.msg.nav.today, 'Today');
   assert.equal(bundle.msg.appearance.heading, 'Appearance');
-  assert.equal(bundle.msg.today.summaryHeading, cs.today.summaryHeading, 'falls back to the Czech catalog');
+  assert.equal(bundle.msg.today.summaryHeading, 'Overview');
+  assert.notEqual(bundle.msg.today.summaryHeading, cs.today.summaryHeading, 'the English catalog is complete: nothing falls back to Czech');
   assert.equal(typeof bundle.msg.today.streak, 'function');
+  assert.equal(bundle.msg.body.avatar.tiers.beacon.name, 'Beacon');
+  assert.equal(bundle.msg.risk.questions.seizure.startsWith('Have you had a seizure'), true);
 });
 
 test('dates: Czech day. month. year, English 8 Dec 2026 with 24-hour times', () => {
@@ -186,19 +190,21 @@ const kind = (value) => (typeof value === 'function' ? 'function' : Array.isArra
 /**
  * Problems of `overlay` against the source catalog `base`: keys the source does not have, different kinds,
  * functions of another arity (a different number of arguments), arrays of another length, and (with
- * `requireAll`) keys the overlay lacks. Empty means the overlay fits.
+ * `requireAll`) keys the overlay lacks. Empty means the overlay fits. `open` lists the paths of maps keyed by something
+ * other than the source catalog (the object names of `world.names`, keyed by the catalogue ids: they have their own test).
  */
-export function catalogProblems(base, overlay, { requireAll = false, path = '' } = {}) {
+export function catalogProblems(base, overlay, { requireAll = false, path = '', open = [] } = {}) {
   const problems = [];
   for (const key of Object.keys(overlay)) {
     const where = path ? `${path}.${key}` : key;
+    if (open.includes(where)) continue;
     if (!Object.prototype.hasOwnProperty.call(base, key)) { problems.push(`${where}: not in the source catalog`); continue; }
     const a = base[key];
     const b = overlay[key];
     if (kind(a) !== kind(b)) { problems.push(`${where}: ${kind(b)} instead of ${kind(a)}`); continue; }
     if (kind(a) === 'function' && a.length !== b.length) problems.push(`${where}: takes ${b.length} arguments, the source ${a.length}`);
     if (kind(a) === 'array' && a.length !== b.length) problems.push(`${where}: ${b.length} items, the source ${a.length}`);
-    if (kind(a) === 'object') problems.push(...catalogProblems(a, b, { requireAll, path: where }));
+    if (kind(a) === 'object') problems.push(...catalogProblems(a, b, { requireAll, path: where, open }));
   }
   if (requireAll) {
     for (const key of Object.keys(base)) {
@@ -222,10 +228,68 @@ test('catalogProblems finds a missing key, a stray key, a kind change, another a
 
 test('every language fits the Czech catalog; one marked complete has every key', () => {
   for (const [code, locale] of Object.entries(LOCALES)) {
-    assert.deepEqual(catalogProblems(cs, locale.catalog, { requireAll: locale.complete }), [], code);
+    assert.deepEqual(catalogProblems(cs, locale.catalog, { requireAll: locale.complete, open: ['world.names'] }), [], code);
   }
   assert.equal(LOCALES.cs.complete, true);
-  assert.equal(LOCALES.en.complete, false, 'English is not translated yet; set true together with the translation');
+  assert.equal(LOCALES.en.complete, true, 'English is translated (build 35, L1)');
+});
+
+test('the names of the 365 objects: a complete language has one for every catalogue id and none for another', () => {
+  const ids = CATALOG.map((entry) => entry.id);
+  assert.equal(ids.length, 365);
+  for (const [code, locale] of Object.entries(LOCALES)) {
+    const names = locale.catalog.world?.names ?? {};
+    for (const id of Object.keys(names)) assert.ok(ids.includes(id), `${code}: ${id} is not a catalogue id`);
+    for (const id of Object.keys(names)) assert.match(names[id], /\S/, `${code}: ${id} is empty`);
+    if (locale.complete && code !== 'cs') for (const id of ids) assert.ok(names[id], `${code}: no name for ${id}`);
+  }
+  assert.equal(LOCALES.en.catalog.world.names.med_097, 'Straw mattress');
+  assert.equal(createI18n(LOCALES, 'en').itemName(catalogEntry('med_097')), 'Straw mattress');
+  assert.equal(createI18n(LOCALES, 'cs').itemName(catalogEntry('med_097')), 'Slamník');
+});
+
+const CZECH_LETTERS = /[ěščřžýáíéůúťďňĚŠČŘŽÝÁÍÉŮÚŤĎŇ]/;
+/** Every text of a catalog, with the path: strings, array items and the source of functions. */
+function textsOf(value, path = '', out = [], withFunctions = true) {
+  if (typeof value === 'string') out.push([path, value]);
+  else if (typeof value === 'function') { if (withFunctions) out.push([path, String(value)]); }
+  else if (Array.isArray(value)) value.forEach((item, i) => textsOf(item, `${path}[${i}]`, out, withFunctions));
+  else if (value && typeof value === 'object') for (const [key, item] of Object.entries(value)) textsOf(item, path ? `${path}.${key}` : key, out, withFunctions);
+  return out;
+}
+
+test('no Czech letter is left in the English texts (the endonym of Czech is the one allowed exception)', () => {
+  const allowed = new Set(['settings.languageOptions.cs', 'settings.rowLanguage']);
+  const left = textsOf(LOCALES.en.catalog)
+    .filter(([path]) => !allowed.has(path))
+    .filter(([, text]) => CZECH_LETTERS.test(text))
+    .map(([path]) => path);
+  assert.deepEqual(left, []);
+  assert.equal(CZECH_LETTERS.test(LOCALES.en.catalog.settings.languageOptions.cs), true, 'the endonym is the only Czech text');
+  assert.equal(LOCALES.en.catalog.settings.languageOptions.en, 'English');
+});
+
+test('English texts are plain: no empty text, no doubled space, no leftover placeholder', () => {
+  for (const [path, text] of textsOf(LOCALES.en.catalog, '', [], false)) {
+    if (path.includes('.names.') || path.startsWith('world.descriptions.')) continue; // names and descriptions are checked as a list below
+    assert.match(text, /\S/, path);
+    assert.doesNotMatch(text, /\s{2,}/, `${path}: doubled space`);
+    assert.doesNotMatch(text, /TODO|XXX|\?\?\?/, path);
+  }
+  for (const [path, text] of textsOf(LOCALES.en.catalog.world.names, '', [], false)) assert.doesNotMatch(text, /\s{2,}|^\s|\s$/, path);
+});
+
+test('the English texts keep the safety numbers: 155, 112 and, in the questionnaire, 116 123', () => {
+  const en = LOCALES.en.catalog;
+  for (const text of [en.disclaimer.points[2], en.risk.emergency, en.risk.result.urgent, en.body.hours.safety.text, en.body.disclaimer[3]]) {
+    assert.match(text, /155/);
+    assert.match(text, /112/);
+    assert.match(text, /Czech/i, 'the numbers are named as Czech emergency numbers');
+  }
+  assert.match(en.risk.selfHarm, /116 123/);
+  assert.match(en.risk.selfHarm, /112/);
+  assert.match(en.body.game.helpHint, /155 and 112/);
+  assert.match(en.craving.helpHint, /155 and 112/);
 });
 
 test('every language has the same helpers, 12 month names and working plurals and dates', () => {

@@ -25,10 +25,10 @@ function helpersOf(locale) {
   };
 }
 
-/** The languages of the app. `complete: false` means not fully translated (not offered in the UI). */
+/** The languages of the app. `complete: false` means not fully translated (not offered in the UI); English is complete since build 35. */
 export const LOCALES = Object.freeze({
   cs: Object.freeze({ tag: 'cs-CZ', collation: 'cs', complete: true, catalog: csLocale.cs, helpers: helpersOf(csLocale) }),
-  en: Object.freeze({ tag: 'en-GB', collation: 'en', complete: false, catalog: enLocale.en, helpers: helpersOf(enLocale) }),
+  en: Object.freeze({ tag: 'en-GB', collation: 'en', complete: true, catalog: enLocale.en, helpers: helpersOf(enLocale) }),
 });
 
 function readStoredLanguage() {

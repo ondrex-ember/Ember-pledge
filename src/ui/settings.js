@@ -4,12 +4,13 @@
 // and storage keep their ids. Every destructive step needs an explicit in-page confirmation (no window.confirm: blocking
 // dialogs are unreliable in installed PWAs). Messages never echo file contents (MRD 6.2).
 
-import { msg } from '../i18n/index.js';
+import { LANG, msg } from '../i18n/index.js';
 import { clearAllData, getProfile, requestPersistentStorage } from '../data/db.js';
 import { buildExport, importExport, serializeExport } from '../data/export.js';
 import { localDate } from '../domain/streak.js';
 import { mountDisclaimer } from './disclaimer.js';
 import { mountAppearance } from './appearance.js';
+import { languageName, mountLanguage } from './language.js';
 import { el } from './dom.js';
 import { foldRow } from './fold-row.js';
 import { glyph } from './icons.js';
@@ -57,12 +58,14 @@ function mountHead(slot, { db }) {
 export function renderSettings(container, ctx) {
   const { db } = ctx;
   container.append(el('h2', {}, msg.views.settings.title));
-  // The theme lives in localStorage, so it works without the database too.
+  // The language and the theme live in localStorage, so they work without the database too.
+  const languageRow = foldRow({ id: 'set-language', titleId: 'language-h', title: t.rowLanguage, value: languageName(LANG) });
+  mountLanguage(languageRow.body);
   const appearanceRow = foldRow({ id: 'set-appearance', titleId: 'appearance-h', title: msg.appearance.heading, open: !db });
   const showTheme = (theme) => appearanceRow.setValue(msg.appearance[theme]);
   mountAppearance(appearanceRow.body, showTheme);
   if (!db) {
-    container.append(el('p', { role: 'alert' }, msg.errors.storage), appearanceRow.node);
+    container.append(el('p', { role: 'alert' }, msg.errors.storage), languageRow.node, appearanceRow.node);
     return;
   }
 
@@ -210,7 +213,7 @@ export function renderSettings(container, ctx) {
     headSlot, message, profileSlot,
     el('h3', { id: 'settings-heading', class: 'settings-heading' }, t.settingsHeading),
     el('p', { class: 'muted' }, t.relapseModeNote),
-    appearanceRow.node, unitsRow.node, warningsRow.node, backupRow.node, privacyRow.node,
+    languageRow.node, appearanceRow.node, unitsRow.node, warningsRow.node, backupRow.node, privacyRow.node,
     disclaimerSlot, about
   );
 
