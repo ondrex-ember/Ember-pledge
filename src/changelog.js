@@ -24,7 +24,7 @@ export const CHANGELOG = Object.freeze([
     version: '0.5.0',
     status: 'working',
     date: null,
-    builds: Object.freeze([18, 33]),
+    builds: Object.freeze([18, 34]),
     title: Object.freeze({ cs: 'Verzování, O aplikaci, Dům, Můj svět a vzhled Atlas' }),
     features: Object.freeze({
       cs: Object.freeze([
@@ -51,9 +51,10 @@ export const CHANGELOG = Object.freeze([
         'Záznamy mají tři oddíly (Kalendář, Chutě, Pocity): Kalendář je měsíční mřížka se značkou pod každým dnem (bez alkoholu, neabstinentní, otevřený dnešek, bez záznamu; značka je tvar i text, ne jen barva), klepnutím na den se otevře formulář, pod mřížkou zůstává seznam dnů s filtrem; tlačítko Včerejší záznam vede na Dnes, dokud včerejšek čeká na odpověď. Chutě sdružují Mám chuť, zpětný zápis chuti, statistiky a pomoc; Pocity formulář „Jak ti právě je?“ a hodinový průběh přesunutý z Historie (funguje i bez zadaného času poslední sklenice). Obrazovka Chuť právě teď má zpětnou šipku, velký čas, intenzitu 1 až 5 v dílcích a dva konce (Odeznělo to, Dal/a jsem si); pravidla beze změny',
         'Profil v novém vzhledu: hlavička se znakem, jménem a štítkem „Svět: Medieval“; Osobní údaje, Cíle abstinence, Historie pití a Zdravotní údaje jsou řádky, které se otevřou na místě, v jednom formuláři s jedním tlačítkem Uložit (chybná hodnota otevře svůj řádek a nikdy se neopakuje v hlášce); Nastavení jsou řádky Vzhled, Jednotky a měna (měna se přesunula z Úspory, Úspora ukazuje jen odkaz), Upozornění, Záloha a obnova a Soukromí a úložiště; upozornění zůstává trvale rozepsané a poslední řádek vede na O aplikaci. Svět už nemá nahoře kartu „Orientační a neověřený obsah“ a začíná obrazem domu; upozornění zůstává na Dnes v prvních 48 hodinách a na Pokroku v Těle, pruh 155 / 112 a Potřebuju pomoc na Světě zůstávají; pravidla, databáze a export beze změny',
         'Pokrok v novém vzhledu: Milníky mají velké číslo potvrzených dní s dalším milníkem a časovou osu (posledních pět, ostatní po „Zobrazit všechny“) s odkazy na Tělo a Úspora; Tělo má řádky Játra, Mozek, Srdce a tlak, Střeva a Spánek, které se rozbalí na místě, a řádek „Zdroje a metodika“ (úrovně podložení, všechny zdroje, způsob volby období; pracovní znění); upozornění a pruh 155 / 112 zůstávají vždy vidět; Virtuální úspora (dříve Virtuální bar) začíná orientační částkou a počtem virtuálních porcí za posledních 30 dní, pak graf 7 dní a přidání porce, dlaždice nápojů zůstávají; pravidla milníků a výpočty beze změny',
+        'Svět v denní fázi: věta pod názvem plamene je milník aktuální série podle dne („Šestý den je za tebou“, „Týden je za tebou“, „Dva týdny a víc jsou za tebou“, měsíce, rok) a druhý řádek říká, co se v ohništi opravdu změnilo (růst plamene, koš s dřívím, větší krb, kamenná podesta) nebo jaký předmět toho dne přibyl v domě; po uklouznutí se nic nenárokuje, co se nestalo; texty jsou pracovní znění',
       ]),
     }),
-    mrd: Object.freeze(['4.6e', '4.6f', '4.6g', '6.3', '8.4', '12.28', '12.29', '12.30', '12.31', '12.32', '12.33', '12.34', '12.35', '12.36', '12.37', '12.38', '12.39', '12.40', 'Příloha A']),
+    mrd: Object.freeze(['4.6e', '4.6f', '4.6g', '6.3', '8.4', '12.28', '12.29', '12.30', '12.31', '12.32', '12.33', '12.34', '12.35', '12.36', '12.37', '12.38', '12.39', '12.40', '12.41', 'Příloha A']),
   }),
   Object.freeze({
     version: '0.4.0',

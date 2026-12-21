@@ -6,6 +6,7 @@
 import { msg } from '../i18n/index.js';
 import { STORE, getAll, getProfile, putRecord, saveProfile } from '../data/db.js';
 import { avatarTierFor, nextAvatarTier } from '../domain/body.js';
+import { dayNotes, runMilestone } from '../domain/day-notes.js';
 import { currentMood, hourlyState } from '../domain/body-hours.js';
 import { minutesOf } from '../domain/craving.js';
 import { gameState, needWindow } from '../domain/game.js';
@@ -103,6 +104,29 @@ function hoursSceneCard(state, scene) {
   );
 }
 
+/** The text of one hearth note (src/domain/day-notes.js `dayNotes`). */
+function noteText(note) {
+  const notes = t.avatar.notes;
+  if (note.kind === 'flame') return notes.flame(t.avatar.tiers[note.tierId].name);
+  if (note.kind === 'item') return notes.item(msg.scene.items[note.itemId].name);
+  return notes[note.kind];
+}
+
+/**
+ * The lines under the name of the flame (build 34, MRD 12.41): the milestone of the run ("Šestý den je za tebou.") and, where
+ * the hearth really changed that day, one line about it. The daily phase counts the whole days of the run (the "Uplynulo" of
+ * the picture); with no run yet the days come from the confirmed milestones and there is no hearth line. Without a full day
+ * only the sentence of the first flame level remains.
+ */
+function dayLines({ mode, days, effectiveDays, homeDays, tierId }) {
+  const milestone = runMilestone(mode === 'days' ? days : effectiveDays);
+  if (milestone === null) return [el('p', { id: 'avatar-run' }, t.avatar.tiers[tierId].text ?? '')];
+  const lines = [el('p', { id: 'avatar-run' }, t.avatar.run(milestone))];
+  const notes = mode === 'days' ? dayNotes({ days, homeDays, tierId }) : [];
+  if (notes.length > 0) lines.push(el('p', { class: 'muted', id: 'avatar-hearth' }, notes.map(noteText).join(' ')));
+  return lines;
+}
+
 /** @returns {(() => void) | null} the function that stops the view's timers when the view is left */
 export function renderBody(container, ctx) {
   const { db } = ctx;
@@ -117,7 +141,7 @@ export function renderBody(container, ctx) {
   const body = el('div', { id: 'body-content' });
   container.append(body);
 
-  let rendered = { mode: null, chapter: null, anchorMs: null, windowStart: null, hoursDone: 0, fuel: 0, mood: null, milestoneDays: 0, tierId: 'spark', name: '', careActions: [], moments: [], cravings: [], confirmedDays: 0, sceneDays: 0 };
+  let rendered = { mode: null, chapter: null, anchorMs: null, windowStart: null, hoursDone: 0, runDays: 0, fuel: 0, mood: null, milestoneDays: 0, tierId: 'spark', name: '', careActions: [], moments: [], cravings: [], confirmedDays: 0, sceneDays: 0 };
   let timer = null;
   let disposed = false;
 
@@ -213,6 +237,7 @@ export function renderBody(container, ctx) {
       anchorMs: anchor?.ms ?? null,
       windowStart: game.window?.startMs ?? null,
       hoursDone: state.mode === 'hours' ? Math.floor(state.hours) : 0,
+      runDays: state.mode === 'days' ? state.days : 0,
       fuel: game.fuel,
       mood,
       tierId: tier.id,
@@ -243,7 +268,7 @@ export function renderBody(container, ctx) {
           el('h3', { id: 'avatar-h' }, t.avatar.heading),
           drawScene(state, game, { burst }),
           el('p', { class: 'big', id: 'avatar-name' }, tierText.name),
-          el('p', {}, tierText.text),
+          el('div', { id: 'avatar-day' }, ...dayLines({ mode: state.mode, days: state.days, effectiveDays: overview.effectiveDays, homeDays, tierId: tier.id })),
           ...(state.mode === 'days' ? dailyPhaseNotes(overview.effectiveDays) : []),
           el('p', { class: 'muted' }, t.avatar.note)
         )
@@ -299,9 +324,9 @@ export function renderBody(container, ctx) {
     }
     syncNeedsCard(body.querySelector('#needs-card'), game);
     if (state.mode === 'days') {
-      // A new whole day passed while the view is open: update the line and the labels in place (no re-render, so an open form is kept).
-      const stage = body.querySelector('#avatar-card svg.scene-stage');
-      if (stage && Number(stage.getAttribute('data-days')) !== state.days) {
+      // A new whole day passed while the view is open: update the lines and the labels in place (no re-render, so an open form is kept).
+      // The day is compared with the one the card was drawn for, not with the picture: the picture is updated first, above.
+      if (rendered.runDays !== state.days && body.querySelector('#avatar-card')) {
         if (avatarTierFor(Math.max(rendered.milestoneDays, state.days)).id !== rendered.tierId) {
           // The new day lifts the flame to the next tier: redraw the card (it also refreshes the "next upgrade" line).
           load().catch(() => {});
@@ -310,6 +335,10 @@ export function renderBody(container, ctx) {
         const nextEl = body.querySelector('#avatar-next');
         const next = nextAvatarTier(Math.max(rendered.milestoneDays, state.days));
         if (nextEl) nextEl.textContent = next ? t.avatar.nextUpgrade(t.avatar.tiers[next.id].name, next.inDays) : t.avatar.topTier;
+        rendered.runDays = state.days;
+        body.querySelector('#avatar-day')?.replaceChildren(
+          ...dayLines({ mode: 'days', days: state.days, effectiveDays: Math.max(rendered.milestoneDays, state.days), homeDays: rendered.sceneDays, tierId: rendered.tierId })
+        );
         updateScene(state, game);
       }
       return;

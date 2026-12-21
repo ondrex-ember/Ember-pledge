@@ -14,6 +14,22 @@ const YEAR_FORMS = Object.freeze({ one: 'year', other: 'years' });
 const CRAVING_FORMS = Object.freeze({ one: 'craving', other: 'cravings' });
 const CONFIRMED_DAY_FORMS = Object.freeze({ one: 'confirmed day', other: 'confirmed days' });
 const VIRTUAL_PORTION_FORMS = Object.freeze({ one: 'virtual portion', other: 'virtual portions' });
+const RUN_UNIT_FORMS = Object.freeze({
+  week: Object.freeze({ one: 'week', other: 'weeks' }),
+  month: Object.freeze({ one: 'month', other: 'months' }),
+  year: Object.freeze({ one: 'year', other: 'years' }),
+});
+const COUNT_WORDS = Object.freeze(['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve']);
+const DAY_ORDINALS = Object.freeze(['', 'The first', 'The second', 'The third', 'The fourth', 'The fifth', 'The sixth']);
+
+/** The milestone line of a run (src/domain/day-notes.js `runMilestone`): "The sixth day is behind you.", "More than two weeks are behind you." */
+function runLine({ unit, count, exact }) {
+  if (unit === 'day') return DAY_ORDINALS[count] ? `${DAY_ORDINALS[count]} day is behind you.` : `Day ${count} is behind you.`;
+  const word = COUNT_WORDS[count] ?? String(count);
+  const noun = pluralForm(TAG, count, RUN_UNIT_FORMS[unit]);
+  const be = count === 1 ? 'is' : 'are';
+  return exact ? `${word[0].toUpperCase()}${word.slice(1)} ${noun} ${be} behind you.` : `More than ${word} ${noun} ${be} behind you.`;
+}
 
 /** 1 day, 2 days, 0 days. */
 export function pluralDays(n) {
@@ -196,6 +212,18 @@ export const en = Object.freeze({
     systemsHoursLink: 'Open Today',
     hours: Object.freeze({
       todayLink: 'The chapter, the time elapsed and the countdown are on Today',
+    }),
+    // Build 34 (working translation): the line under the name of the flame and what changed at the hearth that day. The
+    // names of the flame levels and of the home's objects come with L1 (until then they are the Czech ones).
+    avatar: Object.freeze({
+      run: runLine,
+      notes: Object.freeze({
+        flame: (name) => `The flame has grown to the level "${name}".`,
+        firewood: 'A basket of firewood stands by the fireplace.',
+        fireplace: 'The fireplace is bigger.',
+        platform: 'A stone platform has been added by the fireplace.',
+        item: (name) => `New in the home: ${name}.`,
+      }),
     }),
   }),
 });

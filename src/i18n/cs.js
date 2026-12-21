@@ -17,6 +17,22 @@ const YEAR_FORMS = Object.freeze({ one: 'rok', few: 'roky', other: 'let' });
 const CRAVING_FORMS = Object.freeze({ one: 'chuť', few: 'chutě', other: 'chutí' });
 const CONFIRMED_DAY_FORMS = Object.freeze({ one: 'potvrzený den', few: 'potvrzené dny', other: 'potvrzených dní' });
 const VIRTUAL_PORTION_FORMS = Object.freeze({ one: 'virtuální porce', few: 'virtuální porce', other: 'virtuálních porcí' });
+const WEEK_FORMS = Object.freeze({ one: 'týden', few: 'týdny', other: 'týdnů' });
+const BE_FORMS = Object.freeze({ one: 'je', few: 'jsou', other: 'je' });
+const COUNT_WORDS = Object.freeze(['', 'Jeden', 'Dva', 'Tři', 'Čtyři', 'Pět', 'Šest', 'Sedm', 'Osm', 'Devět', 'Deset', 'Jedenáct', 'Dvanáct']);
+const DAY_ORDINALS = Object.freeze(['', 'První', 'Druhý', 'Třetí', 'Čtvrtý', 'Pátý', 'Šestý']);
+const RUN_UNITS = Object.freeze({ week: ['Týden', WEEK_FORMS], month: ['Měsíc', MONTH_FORMS], year: ['Rok', YEAR_FORMS] });
+
+/**
+ * The milestone line of a run (src/domain/day-notes.js `runMilestone`): "Šestý den je za tebou.", "Týden je za tebou.",
+ * "Dva týdny a víc jsou za tebou.", "Pět měsíců je za tebou." The verb follows the count (1 je, 2-4 jsou, 5+ je).
+ */
+function runLine({ unit, count, exact }) {
+  if (unit === 'day') return `${DAY_ORDINALS[count] ?? `${count}.`} den je za tebou.`;
+  const [first, forms] = RUN_UNITS[unit];
+  const subject = count === 1 ? first : `${COUNT_WORDS[count] ?? count} ${pluralForm(TAG, count, forms)}`;
+  return `${subject}${exact ? '' : ' a víc'} ${pluralForm(TAG, count, BE_FORMS)} za tebou.`;
+}
 
 /** Czech plural of "den" for a count: 1 den, 2–4 dny, 0 and 5+ dní. */
 export function pluralDays(n) {
@@ -609,13 +625,23 @@ export const cs = Object.freeze({
       topTier: 'Plamen dosáhl nejvyššího stupně.',
       alt: (name) => `Plamen: ${name}`,
       daysLabel: (days) => `Uplynulo: ${pluralDays(days)}`,
+      // Build 34: only the spark has a sentence of its own (no run yet). From the first day the line under the name is the
+      // milestone of the run (`run`), and `notes` says what changed at the hearth that day (src/domain/day-notes.js, MRD 12.41).
       tiers: Object.freeze({
         spark: Object.freeze({ name: 'Jiskra', text: 'Začátek. Každý den přidává do ohně.' }),
-        ember: Object.freeze({ name: 'Žhavé uhlíky', text: 'První den je za tebou.' }),
-        flame: Object.freeze({ name: 'Plamínek', text: 'Týden a víc. Oheň už drží sám.' }),
-        steady: Object.freeze({ name: 'Stálý oheň', text: 'Měsíc a víc. Plamen je klidný a stabilní.' }),
-        bright: Object.freeze({ name: 'Jasný oheň', text: 'Tři měsíce a víc. Je vidět z dálky.' }),
-        beacon: Object.freeze({ name: 'Maják', text: 'Rok a víc. Svítí ostatním i tobě.' }),
+        ember: Object.freeze({ name: 'Žhavé uhlíky' }),
+        flame: Object.freeze({ name: 'Plamínek' }),
+        steady: Object.freeze({ name: 'Stálý oheň' }),
+        bright: Object.freeze({ name: 'Jasný oheň' }),
+        beacon: Object.freeze({ name: 'Maják' }),
+      }),
+      run: runLine,
+      notes: Object.freeze({
+        flame: (name) => `Plamen vyrostl na úroveň „${name}“.`,
+        firewood: 'U krbu leží koš s dřívím.',
+        fireplace: 'Krb je větší.',
+        platform: 'U krbu přibyla kamenná podesta.',
+        item: (name) => `V domě přibylo: ${name}.`,
       }),
     }),
     systemsHeading: 'Co studie popisují',

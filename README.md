@@ -32,6 +32,7 @@ src/domain/risk.js     risk-day questionnaire: questions, rules (TEST WORDING, M
 src/domain/bar.js      virtual bar: drinks, log entries, period windows, money, 7-day series, pure
 src/domain/units.js    metric/imperial display conversion (storage stays kg/cm/ml), pure
 src/domain/body.js     "Tělo" layer: qualitative body-system stages, evidence levels, references, flame-avatar tiers; no numbers, pure
+src/domain/day-notes.js the two lines under the flame on Svět: the milestone of the run by day and what really changed at the hearth that day (MRD 12.41), pure
 src/domain/anchor.js   time anchor of the current run (later of profile.abstinence_started_at and the latest relapse), elapsed time, moment checks, runs; pure
 src/domain/body-hours.js  hourly game layer for the first 48 h: chapters, countdown, safety strip until 72 h, "pocit" records; pure
 src/domain/hour-history.js  hourly history for Záznamy > Pocity (chapters reached, moments, earlier runs); pure
@@ -61,8 +62,8 @@ docs/                  MRD.md, DATA_README.md, timeline_review.md (+ .json overl
 
 ```
 npm run serve        # http://localhost:8080/   (open it over http://localhost, not file://)
-npm test             # unit tests: core, validator, export, streak, today, history, achievements, bar, profile, risk, units, body, anchor, body-hours, hour-history, drinks, morning, flame-art, game, craving, scene, catalog, world, item-info, i18n, changelog, routes, run-snapshot, theme, version
-npm run test:browser # 28 browser tests (Python Playwright); see tests/browser/run_all.py for setup
+npm test             # unit tests: core, validator, export, streak, today, history, achievements, bar, profile, risk, units, body, day-notes, anchor, body-hours, hour-history, drinks, morning, flame-art, game, craving, scene, catalog, world, item-info, i18n, changelog, routes, run-snapshot, theme, version
+npm run test:browser # 29 browser tests (Python Playwright); see tests/browser/run_all.py for setup
                      #   pip install playwright && python3 -m playwright install chromium
                      #   npm i --no-save axe-core     (enables the automated accessibility checks 09/10)
 ```
