@@ -25,7 +25,7 @@ export const CHANGELOG = Object.freeze([
     version: '0.5.0',
     status: 'working',
     date: null,
-    builds: Object.freeze([18, 35]),
+    builds: Object.freeze([18, 36]),
     title: Object.freeze({ cs: 'Verzování, O aplikaci, Dům, Můj svět a vzhled Atlas', en: 'Versioning, About, the home, My world and the Atlas look' }),
     features: Object.freeze({
       cs: Object.freeze([
@@ -54,6 +54,7 @@ export const CHANGELOG = Object.freeze([
         'Profil v novém vzhledu: hlavička se znakem, jménem a štítkem „Svět: Medieval“; Osobní údaje, Cíle abstinence, Historie pití a Zdravotní údaje jsou řádky, které se otevřou na místě, v jednom formuláři s jedním tlačítkem Uložit (chybná hodnota otevře svůj řádek a nikdy se neopakuje v hlášce); Nastavení jsou řádky Vzhled, Jednotky a měna (měna se přesunula z Úspory, Úspora ukazuje jen odkaz), Upozornění, Záloha a obnova a Soukromí a úložiště; upozornění zůstává trvale rozepsané a poslední řádek vede na O aplikaci. Svět už nemá nahoře kartu „Orientační a neověřený obsah“ a začíná obrazem domu; upozornění zůstává na Dnes v prvních 48 hodinách a na Pokroku v Těle, pruh 155 / 112 a Potřebuju pomoc na Světě zůstávají; pravidla, databáze a export beze změny',
         'Pokrok v novém vzhledu: Milníky mají velké číslo potvrzených dní s dalším milníkem a časovou osu (posledních pět, ostatní po „Zobrazit všechny“) s odkazy na Tělo a Úspora; Tělo má řádky Játra, Mozek, Srdce a tlak, Střeva a Spánek, které se rozbalí na místě, a řádek „Zdroje a metodika“ (úrovně podložení, všechny zdroje, způsob volby období; pracovní znění); upozornění a pruh 155 / 112 zůstávají vždy vidět; Virtuální úspora (dříve Virtuální bar) začíná orientační částkou a počtem virtuálních porcí za posledních 30 dní, pak graf 7 dní a přidání porce, dlaždice nápojů zůstávají; pravidla milníků a výpočty beze změny',
         'Svět v denní fázi: věta pod názvem plamene je milník aktuální série podle dne („Šestý den je za tebou“, „Týden je za tebou“, „Dva týdny a víc jsou za tebou“, měsíce, rok) a druhý řádek říká, co se v ohništi opravdu změnilo (růst plamene, koš s dřívím, větší krb, kamenná podesta) nebo jaký předmět toho dne přibyl v domě; po uklouznutí se nic nenárokuje, co se nestalo; texty jsou pracovní znění',
+        'Relaps vždy ukončí sérii (build 36): přepínač „Jak se počítá série“ zmizel z Dnes, neabstinentní den sérii vždy ukončí a nová začne dalším dnem; potvrzené dny, úspěchy a záznamy zůstávají a plamen se dál řídí nejvyšším milníkem; karta Série to říká jednou větou',
       ]),
       en: Object.freeze([
         'Version and build number in the header, linking to this page',
@@ -81,9 +82,10 @@ export const CHANGELOG = Object.freeze([
         'Profile in the new look: a header with a mark, the name and the “World: Medieval” label; Personal details, Abstinence goals, Drinking history and Health details are rows that open in place, in one form with one Save button (a faulty value opens its row and is never repeated in the message); the Settings are the rows Appearance, Units and currency (the currency moved from Savings, Savings only shows a link), Notices, Backup and restore and Privacy and storage; the notice stays written out permanently and the last row leads to About. World no longer has the “Indicative and unverified content” card at the top and starts with the picture of the house; the notice stays on Today in the first 48 hours and on Progress in Body, the 155 / 112 strip and I need help on World stay; rules, database and export unchanged',
         'Progress in the new look: Milestones has a large number of confirmed days with the next milestone and a timeline (the last five, the rest after “Show all”) with links to Body and Savings; Body has the rows Liver, Brain, Heart and blood pressure, Gut and Sleep, which expand in place, and a “Sources and method” row (levels of evidence, all sources, how the period is chosen; working wording); the notice and the 155 / 112 strip always stay visible; Virtual savings (formerly Virtual bar) starts with an indicative amount and the number of virtual portions in the last 30 days, then a 7-day chart and adding a portion, the drink tiles stay; milestone rules and calculations unchanged',
         'World in the daily phase: the sentence under the name of the flame is the milestone of the current streak by day (“The sixth day is behind you”, “A week is behind you”, “Two weeks and more are behind you”, months, a year) and the second line says what really changed at the hearth (growth of the flame, a basket of firewood, a larger fireplace, a stone platform) or which object of that day arrived in the home; after a slip nothing is claimed that did not happen; the texts are working wording',
+        'A relapse always ends the streak (build 36): the “How the streak is counted” switch is gone from Today, a non-abstinent day always ends the streak and a new one starts the next day; confirmed days, milestones and records stay and the flame still follows the highest milestone; the Streak card says so in one sentence',
       ]),
     }),
-    mrd: Object.freeze(['4.6e', '4.6f', '4.6g', '6.3', '8.4', '12.28', '12.29', '12.30', '12.31', '12.32', '12.33', '12.34', '12.35', '12.36', '12.37', '12.38', '12.39', '12.40', '12.41', '12.42', 'appendix-a']),
+    mrd: Object.freeze(['4.6e', '4.6f', '4.6g', '6.3', '8.4', '12.28', '12.29', '12.30', '12.31', '12.32', '12.33', '12.34', '12.35', '12.36', '12.37', '12.38', '12.39', '12.40', '12.41', '12.42', '12.43', 'appendix-a']),
   }),
   Object.freeze({
     version: '0.4.0',

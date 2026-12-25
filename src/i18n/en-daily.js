@@ -50,6 +50,7 @@ export const enDaily = Object.freeze({
     thresholdNote: (days) => `The streak has reached the milestone you chose: ${pluralDays(days)}.`,
     streakUnrecorded: (n) => `Of these, ${pluralDays(n)} with no entry; they do not count as confirmed.`,
     streakLapses: (n) => `The streak includes ${pluralDays(n)} recorded as non-abstinent.`,
+    streakRule: 'A non-abstinent day ends the streak, and a new one starts the next day. Confirmed days, milestones and records stay. A day without an entry does not break the streak, but it does not count as confirmed either. Only the days you have recorded are confirmed.',
     confirmed: (days) => `Confirmed days in total: ${days}`,
     status: Object.freeze({
       open: 'Today is still open and does not count towards the streak. After midnight you will confirm it tomorrow morning, the way it really was.',
@@ -135,15 +136,9 @@ export const enDaily = Object.freeze({
     saved: 'Saved.',
     saveFailed: 'The entry could not be saved. Check the values and try again.',
     loadFailed: 'The data could not be loaded.',
-    modeSummary: 'How the streak is counted',
-    modeIntro: 'A non-abstinent day never deletes your history or the milestones you have earned. Choose how the current streak is shown:',
-    modeLabels: Object.freeze({
-      reset_streak: 'After a non-abstinent day the streak starts again',
-      log_lapse: 'The streak is not reset; the non-abstinent day is shown separately',
-    }),
     slip: Object.freeze({
       summary: 'I had a drink',
-      intro: 'It happens. Nothing is deleted: your streak of days, milestones and records stay. The flame simply rekindles from the moment it happened.',
+      intro: 'It happens. Nothing is deleted: your confirmed days, milestones and records stay. The flame rekindles from the moment it happened, and the streak starts again the next day.',
       whenLegend: 'When was it?',
       choices: Object.freeze({
         h1: 'An hour ago',
@@ -168,8 +163,6 @@ export const enDaily = Object.freeze({
       saved: (when) => `Recorded. The flame is rekindling from ${when}.`,
       failed: 'The entry could not be saved.',
     }),
-    modeSaved: 'Setting saved.',
-    modeNote: 'A day without an entry does not break the streak, but it does not count as confirmed either. Only the days you have recorded are confirmed.',
   }),
 
   feelings: Object.freeze({

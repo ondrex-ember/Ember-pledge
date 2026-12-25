@@ -21,8 +21,8 @@ src/data/validate.js   validation entry point; fails closed until a validator is
 src/data/schema-validator.js  small JSON Schema 2020-12 validator (only the keywords our schemas use)
 src/data/schemas.js    loads the *.schema.json files in the browser
 src/data/export.js     export/import envelope: JCS + SHA-256, version/schema/checksum/integrity checks
-src/domain/streak.js   pure streak / confirmed-days logic (variant A), no storage
-src/domain/today.js    pure helpers for the Dnes view (check-in record, relapse events, morning review of yesterday, the share of the open day, relapse-mode profile)
+src/domain/streak.js   pure streak / confirmed-days logic (variant A), no storage; both relapse modes stay in the domain for tests, the app uses `reset_streak` only (build 36)
+src/domain/today.js    pure helpers for the Dnes view (check-in record, relapse events, morning review of yesterday, the share of the open day; the relapse mode is fixed to `reset_streak` and a stored legacy `log_lapse` is ignored, MRD 12.43)
 src/domain/drinks.js   real drinks saved with a relapse event (catalogue copy or custom), pure; not the virtual bar
 tests/                 unit tests (npm test); tests/browser/ = browser + accessibility tests (npm run test:browser)
 src/domain/history.js  pure month view model (rows, filters, counts, `monthGrid` for the calendar)
@@ -82,6 +82,7 @@ without medical or legal review (MRD 12.3, 12.6) and must be reviewed before any
 ## Rules baked into the skeleton
 
 - A day is confirmed only after it is over (MRD 4.2a). Today is "open": an abstinent check-in dated today is refused by `buildCheckin` and ignored by `statusByDay`; a lapse (check-in "no", relapse event) counts at once. Yesterday is confirmed in the morning card on Dnes (`src/ui/morning.js`); the day boundary is local midnight. "Začít novou sérii" (`src/ui/series.js`) only moves the hour anchor and confirms no day.
+- A relapse always ends the series (build 36, MRD 12.43): there is no mode switch on Dnes and no note in the settings; the series card carries a one-sentence rule (`#streak-rule`). The flame picture still follows the highest unlocked milestone and never drops; the day count, the hour clock and the body-system stages follow reality. A legacy `settings.relapse_mode = log_lapse` in a stored profile or export is carried over unchanged and not read.
 - `relapse_events[].drinks` hold real drinks (a copy of the catalogue values or a custom drink); the virtual bar stays virtual. Export schema 1.4.0 (approved, MRD 12.25 e) also adds `records.care_actions`, the done needs of the keeper of the fire (MRD 4.6c). Export schema 1.5.0 adds `records.craving_episodes` (MRD 4.6d; the duration of a craving is derived, never stored, and the app promises no duration); IndexedDB is at version 4.
 
 - No network calls; the CSP in `index.html` limits everything to the app's own origin.

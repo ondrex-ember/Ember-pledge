@@ -62,7 +62,6 @@ export const enAccount = Object.freeze({
     languageNote: 'The English version is a working translation without review, health and safety texts included. The region is still the Czech one: emergency numbers, default drinks and prices are those of the Czech Republic.',
     languageFailed: 'The choice could not be stored (the browser storage is blocked). The language stays as it is.',
     privacyIntro: 'Your data stays on this device only and is never sent anywhere. The app has no account and no analytics.',
-    relapseModeNote: 'You will find the setting for how the streak is counted on the Today screen.',
     backupHeading: 'Data backup',
     backupIntro:
       'All data is on this device only and the browser does not encrypt it. The export is the only backup. The file contains personal data, so keep it in a safe place.',

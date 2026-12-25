@@ -2,14 +2,14 @@
 
 import { checkMoment, instantOf, toLocalRfc3339 } from './anchor.js';
 import { totalPortions } from './drinks.js';
-import { RELAPSE_MODES, addDays, daysBetween, localDateFromTimestamp, statusByDay } from './streak.js';
+import { addDays, daysBetween, localDateFromTimestamp, statusByDay } from './streak.js';
 
-// Default until the owner decides otherwise (MRD 12.8): the streak restarts after a
-// non-abstinent day, history and achievements are kept either way.
+// Since build 36 (MRD 12.43) a relapse always ends the streak: the streak restarts the day after the
+// last non-abstinent day. History, confirmed days and achievements are kept. There is no switch any more.
 export const DEFAULT_RELAPSE_MODE = 'reset_streak';
 
 // Used only when the profile has no settings yet. Everything optional is off so that
-// choosing a relapse mode never switches on notifications the user did not ask for.
+// saving a setting never switches on notifications the user did not ask for.
 const DEFAULT_SETTINGS = Object.freeze({
   relapse_mode: DEFAULT_RELAPSE_MODE,
   unit_preference: 'metric',
@@ -21,17 +21,13 @@ const DEFAULT_SETTINGS = Object.freeze({
   }),
 });
 
-export function relapseModeOf(profile) {
-  const mode = profile?.settings?.relapse_mode;
-  return RELAPSE_MODES.includes(mode) ? mode : DEFAULT_RELAPSE_MODE;
-}
-
-/** New profile object with `settings.relapse_mode` set; everything else is carried over. */
-export function profileWithRelapseMode(profile, mode) {
-  if (!RELAPSE_MODES.includes(mode)) throw new RangeError(`Unknown relapse mode: ${mode}`);
-  const base = profile ?? {};
-  const defaults = structuredClone(DEFAULT_SETTINGS);
-  return { ...base, settings: { ...defaults, ...(base.settings ?? {}), relapse_mode: mode } };
+/**
+ * The mode the streak is counted in: always `reset_streak` (MRD 12.43). `settings.relapse_mode` stays in the
+ * profile schema, so a profile or an export from an older build may still carry `log_lapse`; that value is
+ * read by nobody and never changed here. The parameter is unused; callers keep naming the profile they mean.
+ */
+export function relapseModeOf(_profile) {
+  return DEFAULT_RELAPSE_MODE;
 }
 
 /** New profile object with `settings.currency` (ISO 4217, e.g. CZK); the rest is carried over. */

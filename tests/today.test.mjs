@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import { localDate } from '../src/domain/streak.js';
-import { buildCheckin, dayProgress, profileWithCurrency, profileWithRelapseMode, relapseModeOf } from '../src/domain/today.js';
+import { buildCheckin, dayProgress, profileWithCurrency, relapseModeOf } from '../src/domain/today.js';
 import { createValidator } from '../src/data/schema-validator.js';
 import { pluralDays } from '../src/i18n/cs.js';
 
@@ -82,38 +82,32 @@ test('buildCheckin: abstinence can be confirmed only for a closed day (MRD 4.2a)
   assert.throws(() => buildCheckin({ ...base, date: 'nonsense' }, ctx), RangeError);
 });
 
-test('relapse mode: default, read-back and a profile that stays schema-valid', () => {
+const SAFE_SETTINGS = (mode) => ({
+  relapse_mode: mode,
+  unit_preference: 'metric',
+  warnings: { enabled: false, streak_enabled: false, risk_day_enabled: false, threshold_days: [] },
+});
+
+test('relapse mode is fixed (MRD 12.43): always reset_streak, an older stored value is ignored and stays valid', () => {
   assert.equal(relapseModeOf(null), 'reset_streak');
   assert.equal(relapseModeOf({}), 'reset_streak');
   assert.equal(relapseModeOf({ settings: { relapse_mode: 'nonsense' } }), 'reset_streak');
+  assert.equal(relapseModeOf({ settings: { relapse_mode: 'reset_streak' } }), 'reset_streak');
 
-  const fresh = profileWithRelapseMode(null, 'log_lapse');
-  assert.equal(relapseModeOf(fresh), 'log_lapse');
+  // a profile or an export from before build 36 may still say log_lapse: nobody reads it, and it still validates
+  const legacy = { avatar_name: 'Eva', settings: SAFE_SETTINGS('log_lapse') };
+  assert.equal(relapseModeOf(legacy), 'reset_streak');
+  assert.ok(valid('profile', legacy));
+
+  // a profile created by a setting gets the same safe defaults as before, with nothing optional switched on
+  const fresh = profileWithCurrency(null, 'CZK');
+  assert.equal(fresh.settings.relapse_mode, 'reset_streak');
+  assert.equal(fresh.settings.warnings.enabled, false);
   assert.ok(valid('profile', fresh));
-  assert.equal(fresh.settings.warnings.enabled, false); // nothing optional gets switched on
-
-  const existing = {
-    avatar_name: 'Eva',
-    settings: {
-      relapse_mode: 'log_lapse',
-      unit_preference: 'imperial',
-      warnings: { enabled: true, streak_enabled: true, risk_day_enabled: false, threshold_days: [7] },
-    },
-  };
-  const frozen = structuredClone(existing);
-  const next = profileWithRelapseMode(existing, 'reset_streak');
-  assert.deepEqual(existing, frozen); // input untouched
-  assert.equal(next.avatar_name, 'Eva');
-  assert.equal(next.settings.unit_preference, 'imperial');
-  assert.deepEqual(next.settings.warnings, existing.settings.warnings);
-  assert.equal(next.settings.relapse_mode, 'reset_streak');
-  assert.ok(valid('profile', next));
-
-  assert.throws(() => profileWithRelapseMode(null, 'forgive'), RangeError);
 });
 
 test('settings.currency (schema 1.1.0): optional ISO 4217 code', () => {
-  const base = profileWithRelapseMode(null, 'reset_streak');
+  const base = { settings: SAFE_SETTINGS('reset_streak') };
   assert.ok(valid('profile', base)); // absent is fine, the app falls back to CZK
   assert.ok(valid('profile', { ...base, settings: { ...base.settings, currency: 'CZK' } }));
   assert.ok(!valid('profile', { ...base, settings: { ...base.settings, currency: 'czk' } }));
@@ -121,15 +115,13 @@ test('settings.currency (schema 1.1.0): optional ISO 4217 code', () => {
 });
 
 test('profileWithCurrency keeps other settings and stays schema-valid', () => {
-  const withMode = profileWithRelapseMode({ avatar_name: 'Eva' }, 'log_lapse');
+  const withMode = { avatar_name: 'Eva', settings: SAFE_SETTINGS('log_lapse') };
   const next = profileWithCurrency(withMode, 'EUR');
   assert.equal(next.settings.currency, 'EUR');
   assert.equal(next.settings.relapse_mode, 'log_lapse');
   assert.equal(next.avatar_name, 'Eva');
   assert.ok(valid('profile', next));
   assert.ok(valid('profile', profileWithCurrency(null, 'CZK')));
-  // the other helper must not drop the currency either
-  assert.equal(profileWithRelapseMode(next, 'reset_streak').settings.currency, 'EUR');
   assert.throws(() => profileWithCurrency(null, 'eur'), RangeError);
   assert.throws(() => profileWithCurrency(null, 'EURO'), RangeError);
 });

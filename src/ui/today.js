@@ -1,6 +1,6 @@
 // "Dnes" view: the hero (date, painted flame, confirmed days or the hour block of the first 48 hours), yesterday's
 // confirmation (a day is confirmed only after it is over, MRD 4.2a), the quick actions, the miniature of the home, the
-// current streak, series and hours, drinks, and the relapse-mode switch.
+// current streak, series and hours, and drinks. A relapse always ends the streak (MRD 12.43); there is no mode switch.
 // Talks to storage only through src/data/db.js (MRD 7.3); all rules live in src/domain; the shared reading of the run
 // is src/ui/run-snapshot.js.
 
@@ -16,10 +16,7 @@ import {
   buildCheckin,
   morningReview,
   profileWithAbstinenceStart,
-  profileWithRelapseMode,
-  relapseModeOf,
 } from '../domain/today.js';
-import { RELAPSE_MODES } from '../domain/streak.js';
 import { systemOf } from '../domain/units.js';
 import { VIEW_TICK_MS, bodyDisclaimer, safetyStrip } from './body-parts.js';
 import { runFlame, stopFlameLoops } from './flame-avatar.js';
@@ -47,6 +44,7 @@ function summarySection(summary) {
   section.append(el('p', { class: 'big', id: 'streak-days' }, streak.days > 0 ? t.streak(streak.days) : t.streakNone));
   if (streak.unrecorded > 0) section.append(el('p', { class: 'muted' }, t.streakUnrecorded(streak.unrecorded)));
   if (streak.lapses > 0) section.append(el('p', { class: 'muted' }, t.streakLapses(streak.lapses)));
+  section.append(el('p', { class: 'muted', id: 'streak-rule' }, t.streakRule));
   section.append(el('p', { id: 'confirmed-days' }, t.confirmed(confirmedDays)));
   section.append(el('p', { id: 'today-status', 'data-status': todayStatus }, t.status[todayStatus]));
 
@@ -69,18 +67,6 @@ function riskSection({ prompt }) {
     el('p', {}, prompt ? rc.promptText : rc.text),
     el('p', {}, el('a', { href: '#/dotaznik', id: 'risk-link' }, rc.link))
   );
-}
-
-function modeSection({ mode, onChange }) {
-  const details = el('details', { class: 'card' }, el('summary', {}, t.modeSummary), el('p', {}, t.modeIntro));
-  const fieldset = el('fieldset', {});
-  for (const value of RELAPSE_MODES) {
-    const input = el('input', { type: 'radio', name: 'relapse_mode', value, checked: value === mode });
-    input.addEventListener('change', () => onChange(value));
-    fieldset.append(el('label', { class: 'choice' }, input, ` ${t.modeLabels[value]}`));
-  }
-  details.append(fieldset, el('p', { class: 'muted' }, t.modeNote));
-  return details;
 }
 
 /** @returns {(() => void) | null} the function that stops the view's timers when the view is left */
@@ -118,7 +104,6 @@ export function renderToday(container, ctx) {
 
     const { profile, anchor, state, summary, tier, mood, game, homeDays, running } = snapshot;
     const today = localDate(new Date(nowMs));
-    const mode = relapseModeOf(profile);
     const review = morningReview({ checkins, relapses, profile, today });
     const system = systemOf(profile);
     const prompt = shouldPromptRiskDay(profile, runDayOf({ checkins, relapses, today }));
@@ -190,15 +175,7 @@ export function renderToday(container, ctx) {
         },
       }),
       ...(prompt ? [] : [riskSection({ prompt })]),
-      slipSection({ anchorMs: anchor?.ms ?? null, catalog, system, onSave: saveRelapse }),
-      modeSection({
-        mode,
-        onChange: (value) =>
-          run(async () => {
-            await saveProfile(db, profileWithRelapseMode(await getProfile(db), value));
-            await refresh(t.modeSaved);
-          }),
-      })
+      slipSection({ anchorMs: anchor?.ms ?? null, catalog, system, onSave: saveRelapse })
     );
   }
 

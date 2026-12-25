@@ -8,7 +8,7 @@ import {
   buildProfile, disclaimerAcceptedAt, formValues, hasAcceptedDisclaimer, profileWithDisclaimerAccepted,
   profileWithUnitPreference, splitList, withoutPersonalData,
 } from '../src/domain/profile.js';
-import { profileWithCurrency, profileWithRelapseMode } from '../src/domain/today.js';
+import { profileWithCurrency } from '../src/domain/today.js';
 import { cs } from '../src/i18n/cs.js';
 
 const read = (file) => JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'));
@@ -54,7 +54,18 @@ test('rejects out-of-range and incomplete values', () => {
 
 test('settings, consent and unknown keys are carried over; personal fields are replaced', () => {
   const existing = profileWithDisclaimerAccepted(
-    profileWithCurrency(profileWithRelapseMode({ age: 40, avatar_name: 'Old' }, 'log_lapse'), 'EUR'),
+    profileWithCurrency(
+      {
+        age: 40,
+        avatar_name: 'Old',
+        settings: {
+          relapse_mode: 'log_lapse', // written by a build before 36; carried over untouched, read by nobody
+          unit_preference: 'metric',
+          warnings: { enabled: false, streak_enabled: false, risk_day_enabled: false, threshold_days: [] },
+        },
+      },
+      'EUR'
+    ),
     '2026-12-08T10:00:00+01:00'
   );
   const next = buildProfile({ avatar_name: 'New' }, existing);

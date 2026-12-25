@@ -84,13 +84,18 @@ async def main():
             check('lapse: streak restarts, confirmed days kept', (await text(page, '#confirmed-days')) == 'Potvrzené dny celkem: 2', await text(page, '#confirmed-days'))
             check('lapse: reset mode shows no streak', 'Série začne' in await text(page, '#streak-days'), await text(page, '#streak-days'))
 
-            # switch mode -> log_lapse keeps the streak and reports the lapse
-            await page.click('summary:has-text("Jak se počítá série")')
-            await page.check('input[name=relapse_mode][value=log_lapse]')
-            await page.wait_for_selector("#today-message:text-is('Nastavení uloženo.')")
-            check('log_lapse: streak continues with the lapse reported', await text(page, '#streak-days') == 'Série: 4 dny' and 'zapsané jako neabstinentní' in await page.inner_text('#today-body'), await text(page, '#streak-days'))
+            # build 36 (MRD 12.43): there is no mode switch; the rule is stated on the summary card
+            check('no streak-mode switch any more', await page.locator('input[name=relapse_mode]').count() == 0 and 'Jak se počítá série' not in await page.inner_text('#today-body'))
+            check('the streak rule is stated under the series', 'Neabstinentní den sérii ukončí' in await text(page, '#streak-rule'), await text(page, '#streak-rule'))
+
+            # a profile from before build 36 may still say log_lapse: nobody reads it, the streak stays reset
+            await page.evaluate("""(async()=>{
+              const db=await import('/src/data/db.js'); const c=await db.openDb();
+              await db.saveProfile(c,{settings:{relapse_mode:'log_lapse',unit_preference:'metric',warnings:{enabled:false,streak_enabled:false,risk_day_enabled:false,threshold_days:[]}}});
+              c.close();})()""")
             await page.reload(); await page.wait_for_selector('#today-status')
-            check('mode persists', await text(page, '#streak-days') == 'Série: 4 dny')
+            check('legacy log_lapse is ignored: the streak stays reset', 'Série začne' in await text(page, '#streak-days'), await text(page, '#streak-days'))
+            check('legacy log_lapse is ignored: no lapse is folded into a streak', 'zapsané jako neabstinentní' not in await page.inner_text('#today-body'))
 
             # export round trip with the settings-only profile
             ok = await page.evaluate("""(async()=>{

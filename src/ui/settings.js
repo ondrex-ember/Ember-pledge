@@ -212,7 +212,6 @@ export function renderSettings(container, ctx) {
   container.append(
     headSlot, message, profileSlot,
     el('h3', { id: 'settings-heading', class: 'settings-heading' }, t.settingsHeading),
-    el('p', { class: 'muted' }, t.relapseModeNote),
     languageRow.node, appearanceRow.node, unitsRow.node, warningsRow.node, backupRow.node, privacyRow.node,
     disclaimerSlot, about
   );

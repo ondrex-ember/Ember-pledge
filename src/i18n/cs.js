@@ -161,6 +161,8 @@ export const cs = Object.freeze({
     thresholdNote: (days) => `Série dosáhla hranice, kterou sis zvolil/a: ${pluralDays(days)}.`,
     streakUnrecorded: (n) => `Z toho ${pluralDays(n)} bez záznamu; do potvrzených se nepočítají.`,
     streakLapses: (n) => `V sérii jsou ${pluralDays(n)} zapsané jako neabstinentní.`,
+    streakRule:
+      'Neabstinentní den sérii ukončí, série začne dalším dnem. Potvrzené dny, úspěchy a záznamy zůstávají. Den bez záznamu sérii nepřeruší, ale ani se nepočítá jako potvrzený. Potvrzené jsou jen dny, které jsi zapsal/a.',
     confirmed: (days) => `Potvrzené dny celkem: ${days}`,
     status: Object.freeze({
       open: 'Dnešek je zatím otevřený a do série se nepočítá. Po půlnoci ho zítra ráno potvrdíš podle toho, jak to opravdu bylo.',
@@ -251,16 +253,10 @@ export const cs = Object.freeze({
     saved: 'Uloženo.',
     saveFailed: 'Záznam se nepodařilo uložit. Zkontroluj údaje a zkus to znovu.',
     loadFailed: 'Data se nepodařilo načíst.',
-    modeSummary: 'Jak se počítá série',
-    modeIntro: 'Neabstinentní den nikdy nemaže historii ani získané úspěchy. Zvol, jak se zobrazuje aktuální série:',
-    modeLabels: Object.freeze({
-      reset_streak: 'Po neabstinentním dni série začne znovu',
-      log_lapse: 'Série se neresetuje, neabstinentní den se zobrazí zvlášť',
-    }),
     // "Uklouzl/a jsem": records a relapse event at the time it really happened (MRD 4.4b).
     slip: Object.freeze({
       summary: 'Dal/a jsem si',
-      intro: 'Stává se to. Nic se tím nemaže: série dnů, úspěchy i záznamy zůstávají. Plamen se jen znovu rozhoří od chvíle, kdy se to stalo.',
+      intro: 'Stává se to. Nic se tím nemaže: potvrzené dny, úspěchy i záznamy zůstávají. Plamen se znovu rozhoří od chvíle, kdy se to stalo, a série začne dalším dnem.',
       whenLegend: 'Kdy to bylo?',
       choices: Object.freeze({
         h1: 'Před hodinou',
@@ -285,9 +281,6 @@ export const cs = Object.freeze({
       saved: (when) => `Zapsáno. Plamen se znovu rozhořívá od ${when}.`,
       failed: 'Zápis se nepodařilo uložit.',
     }),
-    modeSaved: 'Nastavení uloženo.',
-    modeNote:
-      'Den bez záznamu sérii nepřeruší, ale ani se nepočítá jako potvrzený. Potvrzené jsou jen dny, které jsi zapsal/a.',
   }),
 
   feelings: Object.freeze({
@@ -358,7 +351,6 @@ export const cs = Object.freeze({
     languageNote: 'Anglická verze je pracovní překlad bez revize, včetně zdravotních a bezpečnostních textů. Region zůstává český: tísňová čísla, výchozí nápoje a ceny jsou české.',
     languageFailed: 'Volbu se nepodařilo uložit (úložiště prohlížeče je zablokované). Jazyk zůstává beze změny.',
     privacyIntro: 'Data zůstávají jen v tomto zařízení a nikam se neodesílají. Aplikace nemá účet ani analytiku.',
-    relapseModeNote: 'Režim počítání série najdeš v přehledu Dnes.',
     backupHeading: 'Záloha dat',
     backupIntro:
       'Všechna data jsou jen v tomto zařízení a prohlížeč je není šifrovaný. Export je jediná záloha. Soubor obsahuje osobní údaje, ulož ho na bezpečné místo.',
